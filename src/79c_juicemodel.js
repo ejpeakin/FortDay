@@ -34,10 +34,14 @@ const JuiceModel = {
   load() {
     if (this.state !== 'idle' || !THREE.GLTFLoader) return;
     this.state = 'loading';
-    new THREE.GLTFLoader().load(JUICE_URL, g => {
-      try { this.prepare(g); this.state = 'ready'; }
-      catch (e) { this.state = 'failed'; console.warn('Juice Earth model unavailable', e); }
-    }, undefined, e => { this.state = 'failed'; console.warn('Juice Earth model failed to load', e); });
+    const done = g => { try { this.prepare(g); this.state = 'ready'; } catch (e) { this.state = 'failed'; console.warn('Juice Earth model unavailable', e); } };
+    const fail = e => { this.state = 'failed'; console.warn('Juice Earth model failed to load', e); };
+    // hosts that won't serve .glb files get the same model as base64 text (JUICE_URL + '.txt')
+    const asText = () => fetch(JUICE_URL + '.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+      const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      new THREE.GLTFLoader().parse(u8.buffer, '', done, fail);
+    }).catch(fail);
+    new THREE.GLTFLoader().load(JUICE_URL, done, undefined, asText);
   },
   prepare(g) {
     const meshes = []; g.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
