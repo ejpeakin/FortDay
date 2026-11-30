@@ -579,7 +579,7 @@ const CharModel = {
     const o = cosById('outfit', eq.outfit), R = this.base(this.material(o), true);
     this.setBody(R, this.buildFor(o, eq.body || 'woman'), o);
     const A = buildCharacter(eq, true);
-    R.eq = A.eq; R.gunKey = null; R.heldKey = null;
+    R.eq = A.eq; R.gunKey = null; R.heldKey = null; R.outfitId = o.id; R.torsoKit = A.torso; A.torso.userData.pack = A.pack;
     A.head.position.set(0, 0, 0); R.mHead.add(A.head);
     A.torso.position.set(0, 0, 0); R.mTorso.add(A.torso); A.pack.position.y -= 0.06; A.pack.position.z += 0.035;
     A.pick.position.set(0, -0.005, 0.02); A.pick.rotation.x = 1.3; R.mHandR.add(A.pick); R.pick = A.pick;
@@ -773,7 +773,7 @@ const CharModel = {
   },
   setBody(R, build, o) { const v = this.variants[build] || this.variants.average; R.mesh.geometry = v.geo; R.shirt.geometry = this.shellOf(build, o); R.bodyK = (this.BUILDS[build] || {}).k || 1; R.build = build; },
   setLook(R, look) {
-    const o = cosById('outfit', look.outfit || 'ranger');
+    const o = cosById('outfit', look.outfit || 'ranger'); R.outfitId = o.id;
     this.setBody(R, this.buildFor(o, look.body), o);
     R.mesh.material = R.shirt.material = this.material(o);
     if (R.lite) this.dressLite(R, o, look);
@@ -831,6 +831,7 @@ const CharModel = {
   },
   // a crawling player glows red so everyone can see they are hurt
   redTint(R, a) {
+    if (R.juice) return;   // Juice Earth's detailed body glows on its own
     const want = !!(a.crawl && a.alive);
     if (want) {
       const base = R._redBase && R.mesh.material === R._redMat ? R._redBase : R.mesh.material;
@@ -1012,6 +1013,7 @@ const CharModel = {
       }
     }
     R.pick.visible = showPick; R.held.visible = showHeld; R.glider.visible = glider;
+    JuiceModel.sync(R, a);
   },
 };
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();
