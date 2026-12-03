@@ -41,6 +41,7 @@ const CloudSave = {
     sb.rpc('am_owner').then(({ data }) => { Players.owner = data === true; Players.db = null; Lobby.refresh(); }, () => {});   // the owner gets the Players tab
     try { localStorage.setItem('stormbreak.v1', JSON.stringify(d)); } catch (e) { /* ignore */ }
     if (typeof Profile.syncSeason === 'function') Profile.syncSeason();
+    if (Social.me) Gifts.apply(Social.me.username);   // src/89c_gifts.js: accounts that get everything
     Lobby.refresh(); HUD.dirty = true;
     await this.upload();
     if (msg) Social.note(msg);

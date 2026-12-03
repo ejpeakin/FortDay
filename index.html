@@ -1218,7 +1218,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1130-0241';
+const BUILD_ID = '1203-2300';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -9752,6 +9752,7 @@ const CloudSave = {
     sb.rpc('am_owner').then(({ data }) => { Players.owner = data === true; Players.db = null; Lobby.refresh(); }, () => {});   // the owner gets the Players tab
     try { localStorage.setItem('stormbreak.v1', JSON.stringify(d)); } catch (e) { /* ignore */ }
     if (typeof Profile.syncSeason === 'function') Profile.syncSeason();
+    if (Social.me) Gifts.apply(Social.me.username);   // src/89c_gifts.js: accounts that get everything
     Lobby.refresh(); HUD.dirty = true;
     await this.upload();
     if (msg) Social.note(msg);
@@ -9791,6 +9792,31 @@ Profile.onSave = () => CloudSave.dirty();
 // leaving the page: send what's left right away
 addEventListener('visibilitychange', () => { if (document.hidden && CloudSave.on && CloudSave.timer) CloudSave.upload(); if (document.hidden) CloudSave.sendTime(); });
 setInterval(() => CloudSave.tick(), 60000);
+
+// =====================================================================
+//  Gifted accounts: these player names get everything when they sign in. That's every
+//  cosmetic in every category (Shop, Battle Pass levels, code-only, chest-only and the win
+//  umbrella), the Battle Pass and the Music Concert Ticket for the current season, the top
+//  pass level and plenty of FortBux. It runs on every sign-in, so new items and new
+//  seasons are covered too. Only checked against the name on a signed-in account (from
+//  Supabase), never a guest's typed name. Called from CloudSave.signedIn (src/89b_cloudsave.js).
+// =====================================================================
+const GIFT_ALL_NAMES = ['darthmayo'], GIFT_COINS = 1000000;
+const Gifts = {
+  apply(username) {
+    if (!username || !GIFT_ALL_NAMES.includes(String(username).toLowerCase())) return false;
+    const d = Profile.d, sid = Season.id();
+    for (const [cat] of COS_CATS) for (const c of COS[cat]) d.owned[cat + ':' + c.id] = true;
+    d.umbrella = true;
+    d.passSeason = sid; d.passPick = sid; d.ticketSeason = sid;
+    d.seasonXp = Math.max(d.seasonXp || 0, (PASS_TIERS - 1) * XP_PER_LEVEL);
+    d.xp = Math.max(d.xp || 0, d.seasonXp);
+    d.rp = Math.max(d.rp || 0, Profile.passFloor());
+    d.coins = Math.max(d.coins || 0, GIFT_COINS);
+    Profile.save();
+    return true;
+  },
+};
 
 // =====================================================================
 //  Input (keyboard, mouse, touch), camera, player control
