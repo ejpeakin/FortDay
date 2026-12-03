@@ -31,6 +31,7 @@
       <button data-tab="locker" title="Change your skin, back bling, glider and more">Locker</button>
       <button data-tab="pass" title="Season levels and the rewards you unlock">Pass</button>
       <button data-tab="career" title="Your stats and rank">Career</button>
+      <button data-tab="armory" title="Every weapon you have found, and the rare finds you have claimed">Armory</button>
       <button data-tab="players" id="tabPlayers" title="Only on your computer: who played and for how long" hidden>Players</button>
       <button data-tab="shop" class="shop-tab" title="Buy skins and items with FortBux">Shop</button>
     </nav>
@@ -160,6 +161,9 @@
       <div class="shop-cards" id="shopGrid"></div>
       <p class="hint">FortBux are hard to earn: 50 for every new level, and up to 100 for a good Battle Royale match (a top finish and eliminations). The higher your rank, the more a good match pays. Every bird you shoot out of the sky pays 100. The Battle Pass puts you in Diamond. Everything in the shop is cosmetic only.</p>
     </section>
+
+    <!-- Armory: filled in by Armory.render (src/97b_armory.js) -->
+    <section class="panel arm" id="tab-armory" hidden></section>
 
     <section class="panel" id="tab-career" hidden>
       <h2>Career</h2>
@@ -393,6 +397,10 @@
     <div class="sf-btns"><button id="sfEquip">Equip it</button><button id="sfBtn">Keep playing</button></div>
   </div>
 </div>
+<!-- Armory: inspect a weapon or a special find -->
+<div id="armDlg" hidden role="dialog" aria-modal="true" aria-label="Armory item"><div class="arm-dlg" id="armBox"></div></div>
+<!-- Armory: the first time you find a Mythic or Exotic weapon -->
+<div id="armFound" hidden aria-live="assertive"><div class="af-in"><p class="af-k">Discovered!</p><div class="af-sym" id="afSym"></div><h2 id="afName"></h2><p class="af-r" id="afRar"></p><p class="af-ab" id="afAb"></p><p class="af-hint" id="afHint"></p></div></div>
 <div id="ticket" hidden>
   <div class="tk-rays"></div>
   <div class="tk-confetti" id="tkConf"></div>

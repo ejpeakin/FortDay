@@ -404,10 +404,11 @@ const Lobby = {
     [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     if (this.tab === 'players' && !Players.available()) this.tab = 'play';
     $('tabPlayers').hidden = !Players.available();   // only the owner's account (or a browser with the old Sheet link)
-    for (const t of ['play', 'locker', 'pass', 'career', 'shop', 'players']) $('tab-' + t).hidden = t !== this.tab;
+    for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'shop', 'players']) $('tab-' + t).hidden = t !== this.tab;
     if (this.tab === 'players') { Players.render(); Players.load(false); }
+    if (this.tab === 'armory') Armory.render();
     if (document.activeElement !== $('nameIn')) $('nameIn').value = Profile.d.name || '';
-    $('lobby').classList.toggle('shop-wide', this.tab === 'shop' || this.tab === 'locker');
+    $('lobby').classList.toggle('shop-wide', this.tab === 'shop' || this.tab === 'locker' || this.tab === 'armory');
     $('lobby').classList.toggle('play-view', this.tab === 'play');
     if (this.placedTab !== this.tab) { this.placedTab = this.tab; if (this.cam) this.place(); }
     { const room = Net.state === 'room';

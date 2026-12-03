@@ -382,6 +382,7 @@ const Match = {
     const xp = lines.reduce((s, l) => s + l[1], 0), lv = Profile.addXp(xp), tier0 = lv.l0;
     d.matches++; d.kills += p.kills; d.chests = (d.chests || 0) + (p.chests || 0);
     if (r.win) d.wins++;
+    if (r.win && this.mode !== 'rumble' && this.mode !== 'tutorial') Armory.recordFind('umbrella');
     if (place && place <= 10) d.top10++;
     const rankI = Profile.rankIdx();   // your rank going into this match decides the FortBux multiplier
     let rpTxt = '';

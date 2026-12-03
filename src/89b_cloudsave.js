@@ -21,10 +21,11 @@ const CloudSave = {
     if (cloud && (other || this.score(cloud) > this.score(d))) {
       // the account's save is the real one: take its progress, keep this device's settings
       const keep = {}; for (const k of CLOUD_LOCAL) if (k in d) keep[k] = d[k];
-      const ownedHere = other ? {} : Object.assign({}, d.owned);
+      const ownedHere = other ? {} : Object.assign({}, d.owned), armHere = other ? null : d.arm;
       for (const k of Object.keys(d)) if (!CLOUD_LOCAL.includes(k)) delete d[k];
       Object.assign(d, cloud, keep);
       d.eq = Object.assign({}, Profile.defEq, cloud.eq || {}); d.owned = Object.assign(ownedHere, cloud.owned || {});
+      if (armHere) d.arm = Armory.merge(armHere, cloud.arm);   // Armory records from both saves (src/97b_armory.js)
       msg = 'Your saved progress was loaded from your account.';
     } else if (other && !cloud) {
       // a brand-new account in a browser that holds someone else's progress: start this account fresh
@@ -33,7 +34,7 @@ const CloudSave = {
       Object.assign(d, JSON.parse(JSON.stringify(Profile.fresh)), keep);
       msg = 'New account: your progress starts here and is saved online.';
     } else {
-      if (cloud) d.owned = Object.assign({}, cloud.owned || {}, d.owned);   // this browser is ahead: keep it, plus anything the account owned
+      if (cloud) { d.owned = Object.assign({}, cloud.owned || {}, d.owned); d.arm = Armory.merge(d.arm, cloud.arm); }   // this browser is ahead: keep it, plus anything the account owned
       if (!mine) msg = 'Your progress is now saved to your account. Sign in on any device to keep playing where you left off.';
     }
     if (!other) d.lastDaily = Math.max(d.lastDaily || 0, daily0);   // today's daily bonus counts once, whichever save wins

@@ -192,6 +192,7 @@ function playerTakePickup(p) {
   const it = p.item, a = player;
   if (it.kind === 'tag') { Reboot.take(a, p); return; }
   if (it.kind === 'weapon') {
+    Guard.run('armory', () => Armory.recordWeapon(it));   // the Armory collection book (src/97b_armory.js)
     const left = giveItem(a, it);
     if (left) {
       const s = a.slot === 0 ? 1 : a.slot; const old = a.inv[s]; a.inv[s] = it; a.slot = s;
@@ -500,7 +501,7 @@ const ChestSkin = {
     if (Match.mode === 'tutorial' || Profile.d.owned['outfit:' + CHEST_SKIN]) return;   // once per player
     if (!(Math.random() < CHEST_SKIN_CHANCE || window.__forceSkin)) return;
     window.__forceSkin = false;
-    Profile.d.owned['outfit:' + CHEST_SKIN] = true; Profile.d.chestSkinAt = Date.now(); Profile.save();
+    Profile.d.owned['outfit:' + CHEST_SKIN] = true; Profile.d.chestSkinAt = Date.now(); Profile.save(); Armory.recordFind('chestskin');
     for (let i = 0; i < 4; i++) setTimeout(() => FX.burst(c.x, c.y + 1 + i * 0.4, c.z, i % 2 ? 0xd0101e : 0x111111, 26, 6, 1.1, 0.16, -2), i * 120);
     HUD.banner('Something rare is inside...', '', 1.2);
     setTimeout(() => this.show(), 800);
@@ -524,7 +525,7 @@ const ChestSkin = {
 const Ticket = {
   found(c) {
     window.__forceTicket = false;
-    Profile.d.ticketSeason = Season.id(); Profile.save();
+    Profile.d.ticketSeason = Season.id(); Profile.save(); Armory.recordFind('ticket');
     for (let i = 0; i < 4; i++) setTimeout(() => FX.burst(c.x, c.y + 1 + i * 0.4, c.z, i % 2 ? 0xff7ae0 : 0xffd84a, 26, 6, 1.1, 0.16, -2), i * 120);
     HUD.banner('Something golden is inside...', '', 1.2);
     setTimeout(() => this.show(), 700);
