@@ -205,7 +205,7 @@ const Match = {
   },
   setup() {
     Net.building = true;
-    genWorld(this.theme); Reboot.setup(this.mode); BossPulse.clear(); Playground.stop();
+    genWorld(this.theme); Reboot.setup(this.mode); BossPulse.clear(); WardenStrike.clear(); Playground.stop();
     if (this.mode === 'playground') Playground.setup();   // the islet with the weapon stands, arena and teleporter
     // 1 in 50 ordinary chests becomes an Exotic Crate this match. The host rolls it and sends the list, so everyone sees the same crates.
     this.exotics = [];
@@ -279,7 +279,7 @@ const Match = {
     const boss = newActor({
       name: isV ? 'Vaerius' : isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
       look: isV ? Vaerius.look()   // the Black-Hooded Rogue keeps his own dark look, Christmas or not (src/86c_voidgauntlets.js)
-        : XmasWorld.bossLook(isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066 }
+        : XmasWorld.bossLook(isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066, warden: 1 }
         : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, isW),   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
     boss.inv[1] = makeWeapon(isV ? 'voidgauntlets' : isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;

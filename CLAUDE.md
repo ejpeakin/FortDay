@@ -31,6 +31,7 @@ Your session may be out of date: the other person can push while you work.
 | Updates tab (the list of every update, by kind) | `src/97c_updates.js` |
 | Vaerius (boss of Vaerius's Sanctum: hood, cloak, look) and his Mythic Gauntlets of the Void Whisperer (Death Skulls, Death Ray, Shadow Shroud, their cooldown HUD) and his black-clad henchmen's look | `src/86c_voidgauntlets.js` |
 | Vaerius's Sanctum, his castle in the south (where it goes, walls, towers, keep, where he and his henchmen stand) | `src/31_castle.js`; spawned by `spawnVault` in `src/85_match.js` |
+| The Warden's Lightning Strike (yellow circles under the 3 closest players, then lightning) | `src/86d_wardenstrike.js` |
 | Building (walls, ramps, floors, cones): placing, health, collision | `src/70_build.js` |
 | How builds look (cartoony, to match the island): chunky framed shapes, bright wood / brick / metal drawn in code, dark outlines, bold cracks as they lose health | `src/71_buildlook.js` |
 | Characters and their size | `src/40_actors.js`, `src/79_charmodel.js` |
