@@ -32,6 +32,7 @@
       <button data-tab="pass" title="Season levels and the rewards you unlock">Pass</button>
       <button data-tab="career" title="Your stats and rank">Career</button>
       <button data-tab="armory" title="Every weapon you have found, and the rare finds you have claimed">Armory</button>
+      <button data-tab="updates" class="upd-tab" title="Everything new in FortDay: updates, bug fixes and new seasons">Updates</button>
       <button data-tab="players" id="tabPlayers" title="Only on your computer: who played and for how long" hidden>Players</button>
       <button data-tab="shop" class="shop-tab" title="Buy skins and items with FortBux">Shop</button>
     </nav>
@@ -178,6 +179,11 @@
     <!-- Armory: filled in by Armory.render (src/97b_armory.js) -->
     <section class="panel arm" id="tab-armory" hidden></section>
 
+    <section class="panel upd" id="tab-updates" hidden>
+      <h2>Updates</h2>
+      <p class="hint">Every change to FortDay, newest first.</p>
+      <div id="updList"></div>
+    </section>
     <section class="panel" id="tab-career" hidden>
       <h2>Career</h2>
       <div class="stat-grid" id="statGrid"></div>

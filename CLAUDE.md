@@ -28,6 +28,7 @@ Your session may be out of date: the other person can push while you work.
 | What | Files |
 |---|---|
 | Lobby (Play tab: Friends and Party panel on the right, mode picker + Unranked/Ranked + PLAY under it, party spots by your character; Locker, Shop, Pass) | `src/97_lobby.js`, `src/01_body.html`, `src/00_head.html` |
+| Updates tab (the list of every update, by kind) | `src/97c_updates.js` |
 | Building (walls, ramps, floors, cones): placing, health, collision | `src/70_build.js` |
 | How builds look (cartoony, to match the island): chunky framed shapes, bright wood / brick / metal drawn in code, dark outlines, bold cracks as they lose health | `src/71_buildlook.js` |
 | Characters and their size | `src/40_actors.js`, `src/79_charmodel.js` |
@@ -46,6 +47,7 @@ Your session may be out of date: the other person can push while you work.
 - Every part of the per-frame update in `step()` (`src/99_main.js`) runs inside `Guard`, so an error in one part is reported (once, with its name) and skipped instead of freezing the whole match. Wrap any new per-frame system the same way.
 - Crouch is held on Alt by default (not Ctrl: Ctrl+W closes the browser tab and a page can't stop it), the right stick click on a controller, and the CROUCH touch button. The pose is bent procedurally in `src/79_charmodel.js` because the character model has no crouch animation.
 - The car model's CC BY 4.0 credit must stay visible somewhere; it's at the bottom of Settings.
+- The lobby's Updates tab lists every change players can notice. When you push one, add an entry at the top of `UPDATES` in `src/97c_updates.js` (kind `small`, `fix`, `large` or `season`, with the date, a title and a few plain-words notes).
 
 ## Accounts, friends and party invites (Supabase)
 

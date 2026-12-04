@@ -137,7 +137,19 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 .tier.cur{outline:2px solid var(--sun)}
 .lb-coins{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid rgba(255,214,90,.45);border-radius:12px;padding:8px 12px;font-weight:800;color:#ffe9a6}
 .coin{display:inline-block;width:16px;height:16px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff6c4 0,#ffd84a 35%,#d99a12 75%);box-shadow:inset 0 0 0 2px rgba(150,95,0,.55)}
-.tabs button.shop-tab{color:#ffe08a}
+.tabs button.upd-tab{color:#22e5ff}
+.tabs button.upd-tab.on{background:linear-gradient(180deg,#0b4a5a,#06303c);color:#7ff4ff}
+#tab-updates h2{color:#22e5ff}
+.upd-cat{margin-top:12px}
+.upd-cat h3{display:flex;align-items:center;gap:8px;margin:0;color:#22e5ff}
+.upd-cat h3 span{font-size:12px;padding:1px 8px;border-radius:999px;background:rgba(34,229,255,.15);color:#a8f6ff}
+.upd-cat .hint{margin:2px 0 6px}
+.upd-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.upd-item{background:rgba(5,14,36,.55);border:1px solid rgba(34,229,255,.25);border-radius:10px;padding:8px 10px}
+.upd-top{display:flex;justify-content:space-between;gap:8px}
+.upd-top time{font-size:12px;color:var(--mute);white-space:nowrap}
+.upd-item ul{margin:4px 0 0;padding-left:18px;font-size:13px}
+.upd-none{font-size:13px;color:var(--mute);font-style:italic;padding:6px 10px;border:1px dashed rgba(34,229,255,.25);border-radius:10px}
 .tabs button.shop-tab.on{background:linear-gradient(180deg,#5a3a10,#3a2508);color:#ffe9a6}
 #lobby.shop-wide{grid-template-columns:1fr minmax(360px,600px)}
 @media (max-width: 760px){ #lobby.shop-wide{grid-template-columns:1fr} }   /* phones: the panel keeps the full width (Shop, Locker, Armory) */
@@ -939,6 +951,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <button data-tab="pass" title="Season levels and the rewards you unlock">Pass</button>
       <button data-tab="career" title="Your stats and rank">Career</button>
       <button data-tab="armory" title="Every weapon you have found, and the rare finds you have claimed">Armory</button>
+      <button data-tab="updates" class="upd-tab" title="Everything new in FortDay: updates, bug fixes and new seasons">Updates</button>
       <button data-tab="players" id="tabPlayers" title="Only on your computer: who played and for how long" hidden>Players</button>
       <button data-tab="shop" class="shop-tab" title="Buy skins and items with FortBux">Shop</button>
     </nav>
@@ -1085,6 +1098,11 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <!-- Armory: filled in by Armory.render (src/97b_armory.js) -->
     <section class="panel arm" id="tab-armory" hidden></section>
 
+    <section class="panel upd" id="tab-updates" hidden>
+      <h2>Updates</h2>
+      <p class="hint">Every change to FortDay, newest first.</p>
+      <div id="updList"></div>
+    </section>
     <section class="panel" id="tab-career" hidden>
       <h2>Career</h2>
       <div class="stat-grid" id="statGrid"></div>
@@ -1356,7 +1374,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-1504';
+const BUILD_ID = '1204-1552';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -11966,9 +11984,10 @@ const Lobby = {
     [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     if (this.tab === 'players' && !Players.available()) this.tab = 'play';
     $('tabPlayers').hidden = !Players.available();   // only the owner's account (or a browser with the old Sheet link)
-    for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'shop', 'players']) $('tab-' + t).hidden = t !== this.tab;
+    for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players']) $('tab-' + t).hidden = t !== this.tab;
     if (this.tab === 'players') { Players.render(); Players.load(false); }
     if (this.tab === 'armory') Armory.render();
+    if (this.tab === 'updates') Updates.render();
     if (document.activeElement !== $('nameIn')) $('nameIn').value = Profile.d.name || '';
     $('lobby').classList.toggle('shop-wide', this.tab === 'shop' || this.tab === 'locker' || this.tab === 'armory');
     $('lobby').classList.toggle('play-view', this.tab === 'play');
@@ -12368,6 +12387,33 @@ const Armory = {
     });
   },
   init() { this.data(); this.bind(); this.prewarm(); },
+};
+
+// =====================================================================
+//  Updates tab in the lobby: every change to FortDay, newest first, sorted into four kinds.
+//  To add one, put an entry at the TOP of UPDATES:
+//    { date: '2026-12-04', kind: 'small' | 'fix' | 'large' | 'season', title: 'Short title', notes: ['What changed, for players', ...] }
+//  It starts empty on purpose: entries are added from now on.
+// =====================================================================
+const UPDATE_KINDS = [
+  ['large', 'Large update', 'Big new features, modes and places', 'No large updates yet.'],
+  ['small', 'Small update', 'New items, tweaks and balance changes', 'No small updates yet.'],
+  ['fix', 'Bug fix', 'Things that were broken and now work', 'No bug fixes yet.'],
+  ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.'],
+];
+const UPDATES = [];
+const Updates = {
+  render() {
+    const box = $('updList'); if (!box) return;
+    const when = d => { const t = new Date(d + 'T12:00:00'); return isNaN(t) ? esc(String(d || '')) : t.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); };
+    box.innerHTML = UPDATE_KINDS.map(([k, name, sub, none]) => {
+      const list = UPDATES.filter(u => u.kind === k);
+      const items = list.length ? list.map(u => '<li class="upd-item"><div class="upd-top"><b>' + esc(u.title || '') + '</b><time>' + when(u.date) + '</time></div>'
+        + (u.notes && u.notes.length ? '<ul>' + u.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + '</li>').join('')
+        : '<li class="upd-none">' + none + '</li>';
+      return '<section class="upd-cat upd-' + k + '"><h3>' + name + ' <span>' + list.length + '</span></h3><p class="hint">' + sub + '</p><ul class="upd-items">' + items + '</ul></section>';
+    }).join('');
+  },
 };
 
 // =====================================================================
