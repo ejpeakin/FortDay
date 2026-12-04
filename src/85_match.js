@@ -363,7 +363,8 @@ const Match = {
     if (this.state !== 'play') return;
     this.time += dt;
     if (Bus.active) Bus.update(dt);
-    Storm.update(dt); LiveEvent.update(dt);
+    if (!(Dev.noStorm && Dev.on())) Storm.update(dt); else stormMesh.visible = false;   // Dev tools: storm off (src/89d_dev.js)
+    LiveEvent.update(dt);
     if (this.mode === 'rumble' && !this.ending) for (const a of actors) if (!a.alive && !a.npc && !a.remote && a.respawnT > 0) { a.respawnT -= dt; if (a.respawnT <= 0) this.respawn(a, false); }
     Victory.update(dt);
     if (this.ending) { this.endT -= dt; if (this.endT <= 0) { this.ending = false; this.showResults(); } }

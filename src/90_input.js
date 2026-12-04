@@ -334,6 +334,7 @@ function togglePause(force) {
   if (Match.state !== 'play') return;
   Match.paused = force === true ? true : !Match.paused;
   $('pause').hidden = !Match.paused;
+  if (Match.paused) Dev.sync();
   if (Match.paused) { if (document.pointerLockElement) document.exitPointerLock(); $('clickHint').hidden = true; Input.keys = {}; Input.lmb = Input.rmb = false; Input.pad.prev[9] = true; }
   else { Settings.close(); Input.requestLock(); }
 }

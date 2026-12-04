@@ -98,7 +98,8 @@ function physicsActor(a, dt) {
     if (a.crawl) speed = Math.min(speed, 1.8);   // crawling
     if (a.crouch) speed = Math.min(speed, 3.3);   // crouch-walking
     accel = a.onGround || a.inWater ? 14 : 3.5;
-    a.vel.y -= GRAV * dt;
+    if (a.devFly) { a.vel.y = inp.jump ? 16 : inp.crouch ? -16 : 0; speed *= 2.2; accel = 10; a.onGround = false; }   // Dev tools: fly (src/89d_dev.js)
+    else a.vel.y -= GRAV * dt;
   }
   a.crouchK = clamp((a.crouchK || 0) + ((a.crouch && a.state === 'ground' ? 1 : 0) - (a.crouchK || 0)) * Math.min(1, dt * 12), 0, 1);   // eases in and out
   const k = Math.min(1, (a.longJ && !a.onGround ? 0.9 : accel) * dt);   // a sprint-jump keeps its speed through the air

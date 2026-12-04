@@ -355,6 +355,14 @@ body.touch #chatHint,body.pad #chatHint{display:none}
 #channel{position:absolute;left:50%;top:calc(50% + 86px);transform:translateX(-50%);width:220px;text-align:center;font-size:13px;font-weight:600}
 #channel .cb{height:8px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:5px}
 #channel .cb i{display:block;height:100%;width:0;background:var(--shield)}
+#devBox{border:1px solid #d81e1e;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:rgba(216,30,30,.08)}
+#devBox h3{margin:0;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#ff8a8a}
+#devBox .hint{margin:0}
+.dev-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dev-grid .btn{padding:7px 8px;font-size:13px}
+.dev-grid .btn.on{background:#8a0303;border-color:#ff5a5a;color:#fff}
+.dev-row{display:flex;gap:6px}
+.dev-row select{flex:1;min-width:0;padding:6px;border-radius:8px;background:#0e1a33;color:#fff;border:1px solid var(--line);font:inherit;font-size:13px}
 #pulseChip{position:absolute;left:50%;top:calc(14% + var(--st));transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:linear-gradient(90deg,#4a0000,#8a0303);border:2px solid #d81e1e;color:#ffe9e9;font-weight:800;font-size:14px;letter-spacing:.02em;white-space:nowrap;box-shadow:0 0 18px rgba(216,30,30,.55);pointer-events:none;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #banner{position:absolute;left:50%;top:calc(22% + var(--st));transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .3s;max-width:92vw}
 #banner .bt{font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(22px,4.4vw,44px);line-height:1.05;text-shadow:0 3px 0 rgba(8,30,90,.8),0 0 24px rgba(70,150,255,.6)}
@@ -1195,6 +1203,21 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <kbd>D-pad</kbd><span>Up map · down emote</span>
       <kbd>Start</kbd><span>Pause</span>
     </div>
+    <div id="devBox" hidden>
+      <h3>Dev tools</h3>
+      <p class="hint" id="devNote" hidden>Dev tools work in offline matches only, so they never change an online match for other players.</p>
+      <div class="dev-grid">
+        <button class="btn" id="dev_god" type="button">God mode</button><button class="btn" id="dev_fly" type="button">Fly</button>
+        <button class="btn" id="dev_noStorm" type="button">Storm off</button><button class="btn" id="dev_refill" type="button">Never run out</button>
+      </div>
+      <div class="dev-row"><select id="devWpn" aria-label="Weapon"></select><select id="devRar" aria-label="Rarity"></select><button class="btn" id="devGive" type="button">Give</button></div>
+      <div class="dev-grid">
+        <button class="btn" id="devHeal" type="button">Full health + heals</button><button class="btn" id="devMats" type="button">999 mats + ammo</button>
+        <button class="btn" id="devLook" type="button">Teleport where I look</button><button class="btn" id="devBoss" type="button">Teleport to a boss</button>
+        <button class="btn" id="devPulse" type="button">Maria pulses now</button><button class="btn" id="devClear" type="button">Clear nearby bots</button>
+      </div>
+      <p class="hint" id="devMsg">Fly: hold jump to go up, crouch to go down.</p>
+    </div>
     <div class="btn-row"><button class="btn pri" id="resumeBtn">Resume</button><button class="btn" id="pauseSetBtn">Settings</button><button class="btn" id="quitBtn">Leave match</button></div>
   </div>
 </div>
@@ -1314,7 +1337,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-0038';
+const BUILD_ID = '1204-0051';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -4819,7 +4842,8 @@ function physicsActor(a, dt) {
     if (a.crawl) speed = Math.min(speed, 1.8);   // crawling
     if (a.crouch) speed = Math.min(speed, 3.3);   // crouch-walking
     accel = a.onGround || a.inWater ? 14 : 3.5;
-    a.vel.y -= GRAV * dt;
+    if (a.devFly) { a.vel.y = inp.jump ? 16 : inp.crouch ? -16 : 0; speed *= 2.2; accel = 10; a.onGround = false; }   // Dev tools: fly (src/89d_dev.js)
+    else a.vel.y -= GRAV * dt;
   }
   a.crouchK = clamp((a.crouchK || 0) + ((a.crouch && a.state === 'ground' ? 1 : 0) - (a.crouchK || 0)) * Math.min(1, dt * 12), 0, 1);   // eases in and out
   const k = Math.min(1, (a.longJ && !a.onGround ? 0.9 : accel) * dt);   // a sprint-jump keeps its speed through the air
@@ -8710,7 +8734,8 @@ const Match = {
     if (this.state !== 'play') return;
     this.time += dt;
     if (Bus.active) Bus.update(dt);
-    Storm.update(dt); LiveEvent.update(dt);
+    if (!(Dev.noStorm && Dev.on())) Storm.update(dt); else stormMesh.visible = false;   // Dev tools: storm off (src/89d_dev.js)
+    LiveEvent.update(dt);
     if (this.mode === 'rumble' && !this.ending) for (const a of actors) if (!a.alive && !a.npc && !a.remote && a.respawnT > 0) { a.respawnT -= dt; if (a.respawnT <= 0) this.respawn(a, false); }
     Victory.update(dt);
     if (this.ending) { this.endT -= dt; if (this.endT <= 0) { this.ending = false; this.showResults(); } }
@@ -10106,6 +10131,88 @@ const Gifts = {
 };
 
 // =====================================================================
+//  Dev tools: a Dev section in the pause menu for the developer accounts below. Only checked against the
+//  player name of a signed-in account (from Supabase), never a guest's typed name. They work in offline
+//  matches only, so they never change an online match for other people.
+//  - God mode: nothing hurts you. Fly: hold jump to rise and crouch to sink. Storm off. Never run out (ammo,
+//    materials and the magazine stay full).
+//  - Give any weapon at any rarity, full heals, teleport to where you look or to a boss, make Maria pulse now,
+//    clear the bots around you.
+// =====================================================================
+const DEV_NAMES = ['darthmayo'];
+const Dev = {
+  god: false, fly: false, noStorm: false, refill: false,
+  // a developer account is signed in
+  allowed() { const n = Social.me && Social.me.username; return !!n && DEV_NAMES.includes(String(n).toLowerCase().replace(/[\s_]/g, '')); },
+  // the tools are on right now (a developer, in an offline match)
+  on() { return this.allowed() && !Net.inMatch && Match.state === 'play'; },
+  init() {
+    const sel = $('devWpn'); if (!sel) return;
+    sel.innerHTML = Object.keys(WEAPONS).map(id => '<option value="' + id + '">' + esc(WEAPONS[id].name) + '</option>').join('');
+    $('devRar').innerHTML = RARITY.map((r, i) => '<option value="' + i + '">' + r.name + '</option>').join('');
+    $('devRar').value = '4';
+    for (const k of ['god', 'fly', 'noStorm', 'refill']) $('dev_' + k).addEventListener('click', () => { this[k] = !this[k]; if (k === 'fly' && !this.fly && player) player.devFly = false; this.say(this.labels[k] + (this[k] ? ' on' : ' off')); this.sync(); });
+    const act = (id, f) => $(id).addEventListener('click', () => { if (!this.on()) return this.say('Dev tools work in offline matches.'); f(); HUD.dirty = true; });
+    act('devGive', () => {
+      const id = $('devWpn').value, w = WEAPONS[id]; if (!w) return;
+      const r = w.exotic ? 6 : w.mythic ? 5 : Math.max(w.minR || 0, Math.min(4, +$('devRar').value || 0));
+      const it = makeWeapon(id, r), left = giveItem(player, it);
+      player.ammo[w.ammo] = Math.max(player.ammo[w.ammo] || 0, 300);
+      if (left) Pickups.spawn(left, player.pos.x, player.pos.y, player.pos.z);
+      Guard.run('armory', () => Armory.recordWeapon(it));
+      this.say((left ? 'Dropped at your feet (your slots are full): ' : 'Given: ') + RARITY[r].name + ' ' + w.name);
+    });
+    act('devHeal', () => { player.hp = 100; player.shield = 100; if (player.overMax) player.over = player.overMax; player.pulseLock = 0; player.pulseShield = 0; giveItem(player, { kind: 'heal', hid: 'medkit', count: 3 }); giveItem(player, { kind: 'heal', hid: 'shield', count: 3 }); this.say('Health and shield full, heals added'); });
+    act('devMats', () => { for (const m of MAT_ORDER) player.mats[m] = 999; for (const k in player.ammo) player.ammo[k] = 999; this.say('999 of every material and ammo'); });
+    act('devLook', () => {
+      const d = new THREE.Vector3(); camera.getWorldDirection(d);
+      const h = raycast(camera.position.x, camera.position.y, camera.position.z, d.x, d.y, d.z, 900, player, false);
+      const x = h.type ? h.x - d.x * 1.5 : camera.position.x + d.x * 300, z = h.type ? h.z - d.z * 1.5 : camera.position.z + d.z * 300;
+      this.tp(x, z); this.say('Teleported to where you were looking');
+    });
+    act('devBoss', () => {
+      const bs = actors.filter(a => a.boss && a.alive); if (!bs.length) return this.say('No boss is left this match');
+      this._bi = ((this._bi || 0) + 1) % bs.length; const b = bs[this._bi];
+      this.tp(b.pos.x, b.pos.z + 14); this.say('Teleported to ' + b.name);
+    });
+    act('devPulse', () => { const m = actors.find(a => BossPulse.isMaria(a) && a.alive); if (!m) return this.say('Maria is not in this match'); m.pulseCD = 0.01; this.say('Maria pulses when someone is near her'); });
+    act('devClear', () => {
+      let n = 0; for (const a of actors) if (a !== player && a.alive && a.ai && !a.boss && a.pos.distanceTo(player.pos) < 120 && (a.team !== player.team)) { a.invuln = 0; damageActor(a, 9999, player, { raw: true }); n++; }
+      this.say(n ? 'Cleared ' + n + ' bot' + (n > 1 ? 's' : '') + ' near you' : 'No bots within 120 m');
+    });
+    this.sync();
+  },
+  labels: { god: 'God mode', fly: 'Fly', noStorm: 'Storm off', refill: 'Never run out' },
+  tp(x, z) {
+    player.state = 'ground'; player.vehicle = null;
+    player.pos.set(x, Math.max(groundH(x, z), W.waterY) + 2, z); player.vel.set(0, 0, 0); player.noFallT = Match.time + 4;
+  },
+  say(t) { const m = $('devMsg'); if (m) m.textContent = t; },
+  // the pause menu shows the Dev section to a developer
+  sync() {
+    const box = $('devBox'); if (!box) return;
+    box.hidden = !this.allowed();
+    if (box.hidden) return;
+    $('devNote').hidden = !Net.inMatch;
+    for (const k of ['god', 'fly', 'noStorm', 'refill']) { const b = $('dev_' + k); b.classList.toggle('on', this[k]); b.textContent = this.labels[k] + ': ' + (this[k] ? 'ON' : 'off'); }
+  },
+  // every frame of a match
+  tick() {
+    if (!player) return;
+    if (!this.on()) { player.devFly = false; return; }
+    if (this.god && player.alive) { player.invuln = Math.max(player.invuln, 0.5); if (player.crawl) player.hp = Math.max(player.hp, 1); }
+    player.devFly = this.fly && player.alive && player.state === 'ground' && !player.vehicle;
+    if (player.devFly) player.noFallT = Match.time + 3;
+    if (this.refill && player.alive) {
+      for (const m of MAT_ORDER) if (player.mats[m] < 999) player.mats[m] = 999;
+      for (const k in player.ammo) if (player.ammo[k] < 999) player.ammo[k] = 999;
+      const w = player.inv[player.slot]; if (w && w.kind === 'weapon' && WEAPONS[w.wid] && w.mag < WEAPONS[w.wid].mag) w.mag = WEAPONS[w.wid].mag;
+    }
+  },
+  reset() { this.god = this.fly = this.noStorm = this.refill = false; this.sync(); },
+};
+
+// =====================================================================
 //  Input (keyboard, mouse, touch), camera, player control
 // =====================================================================
 const Input = {
@@ -10441,6 +10548,7 @@ function togglePause(force) {
   if (Match.state !== 'play') return;
   Match.paused = force === true ? true : !Match.paused;
   $('pause').hidden = !Match.paused;
+  if (Match.paused) Dev.sync();
   if (Match.paused) { if (document.pointerLockElement) document.exitPointerLock(); $('clickHint').hidden = true; Input.keys = {}; Input.lmb = Input.rmb = false; Input.pad.prev[9] = true; }
   else { Settings.close(); Input.requestLock(); }
 }
@@ -12276,7 +12384,7 @@ function boot() {
   try { CharModel.load(); } catch (e) { console.warn(e); }
   HUD.init();
   Input.init(); Settings.init(); Tutorial.init(); Inv.init();
-  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init();
+  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('dev', () => Dev.init());
   // back from the $1 checkout: ?bp=CODE in the address unlocks the Battle Pass, then the code is removed from the address
   (async () => {
     let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
@@ -12405,6 +12513,7 @@ function step(now) {
     Guard.run('rockets', () => Rockets.update(dt));
     Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('reboot', () => Reboot.update(dt));
     Guard.run('maria pulse', () => BossPulse.update(dt));
+    Guard.run('dev', () => Dev.tick());
     Guard.run('interact', () => Interact.find());
   }
   Guard.run('loot', () => Pickups.update(dt)); Guard.run('builds', () => Build.update(dt)); Guard.run('effects', () => FX.update(dt)); Guard.run('houses', () => Houses.update(dt)); Guard.run('breaks', () => flushStaticBreaks());

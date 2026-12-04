@@ -11,7 +11,7 @@ function boot() {
   try { CharModel.load(); } catch (e) { console.warn(e); }
   HUD.init();
   Input.init(); Settings.init(); Tutorial.init(); Inv.init();
-  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init();
+  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('dev', () => Dev.init());
   // back from the $1 checkout: ?bp=CODE in the address unlocks the Battle Pass, then the code is removed from the address
   (async () => {
     let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
@@ -140,6 +140,7 @@ function step(now) {
     Guard.run('rockets', () => Rockets.update(dt));
     Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('reboot', () => Reboot.update(dt));
     Guard.run('maria pulse', () => BossPulse.update(dt));
+    Guard.run('dev', () => Dev.tick());
     Guard.run('interact', () => Interact.find());
   }
   Guard.run('loot', () => Pickups.update(dt)); Guard.run('builds', () => Build.update(dt)); Guard.run('effects', () => FX.update(dt)); Guard.run('houses', () => Houses.update(dt)); Guard.run('breaks', () => flushStaticBreaks());

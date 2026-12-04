@@ -302,6 +302,21 @@
       <kbd>D-pad</kbd><span>Up map · down emote</span>
       <kbd>Start</kbd><span>Pause</span>
     </div>
+    <div id="devBox" hidden>
+      <h3>Dev tools</h3>
+      <p class="hint" id="devNote" hidden>Dev tools work in offline matches only, so they never change an online match for other players.</p>
+      <div class="dev-grid">
+        <button class="btn" id="dev_god" type="button">God mode</button><button class="btn" id="dev_fly" type="button">Fly</button>
+        <button class="btn" id="dev_noStorm" type="button">Storm off</button><button class="btn" id="dev_refill" type="button">Never run out</button>
+      </div>
+      <div class="dev-row"><select id="devWpn" aria-label="Weapon"></select><select id="devRar" aria-label="Rarity"></select><button class="btn" id="devGive" type="button">Give</button></div>
+      <div class="dev-grid">
+        <button class="btn" id="devHeal" type="button">Full health + heals</button><button class="btn" id="devMats" type="button">999 mats + ammo</button>
+        <button class="btn" id="devLook" type="button">Teleport where I look</button><button class="btn" id="devBoss" type="button">Teleport to a boss</button>
+        <button class="btn" id="devPulse" type="button">Maria pulses now</button><button class="btn" id="devClear" type="button">Clear nearby bots</button>
+      </div>
+      <p class="hint" id="devMsg">Fly: hold jump to go up, crouch to go down.</p>
+    </div>
     <div class="btn-row"><button class="btn pri" id="resumeBtn">Resume</button><button class="btn" id="pauseSetBtn">Settings</button><button class="btn" id="quitBtn">Leave match</button></div>
   </div>
 </div>
