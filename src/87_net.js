@@ -13,21 +13,22 @@ const NET_RANGE = 350;
 //  - servers: the list itself, e.g. [{ urls: 'turns:relay.example.com:443?transport=tcp', username: '...', credential: '...' }]
 // Metered relay for this game. The password's 13th character reads as O or 0 in the dashboard font, so both are listed;
 // the relay accepts the right one and the other is simply ignored.
-// Keep this list short: every address here is tried while two browsers link up, and five or more slow that down for
-// everyone (Chrome warns about it). Two addresses each: plain UDP on port 80, and the secure web port 443 over TCP for
-// networks that block everything else. A TURN relay also tells each browser its public address, so no STUN server is needed.
 const NET_TURN = { credentialsUrl: '', servers: [
-  { urls: ['turn:global.relay.metered.ca:80', 'turns:global.relay.metered.ca:443?transport=tcp'], username: 'efedb6974b3774c110dc20dc', credential: 'TSTL9rZq6cBJOT7X' },
-  { urls: ['turn:global.relay.metered.ca:80', 'turns:global.relay.metered.ca:443?transport=tcp'], username: 'efedb6974b3774c110dc20dc', credential: 'TSTL9rZq6cBJ0T7X' },
+  { urls: 'stun:stun.relay.metered.ca:80' },
+  { urls: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'], username: 'efedb6974b3774c110dc20dc', credential: 'TSTL9rZq6cBJOT7X' },
+  { urls: ['turn:global.relay.metered.ca:80', 'turn:global.relay.metered.ca:80?transport=tcp', 'turn:global.relay.metered.ca:443', 'turns:global.relay.metered.ca:443?transport=tcp'], username: 'efedb6974b3774c110dc20dc', credential: 'TSTL9rZq6cBJ0T7X' },
 ] };
-// with no relay set up, a public STUN server at least lets browsers on different home networks find each other
-const NET_STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
+// Free public relays that need no account, tried as a fallback. They are best effort: shared with everyone, and may be slow or offline.
+const NET_PUBLIC_TURN = [
+  { urls: ['turn:freeturn.net:3478', 'turn:freeturn.net:3478?transport=tcp', 'turns:freeturn.tel:5349'], username: 'free', credential: 'free' },
+  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' },
+];
 const P2P_CHUNK = 15000;   // characters per data-channel message: every browser accepts this size
 const P2P = {
-  peer: null, conn: null, hosting: false, room: null, nextId: 2, parts: new Map(), joinT: 0, retryT: 0,
+  peer: null, conn: null, hosting: false, room: null, nextId: 2, parts: new Map(), joinT: 0,
   ok() { return typeof Peer === 'function'; },
   turn: null,
-  opts() { const relay = this.turn || NET_TURN.servers || []; return Net.peerOpts || { debug: 0, config: { iceServers: relay.length ? relay : NET_STUN } }; },
+  opts() { return Net.peerOpts || { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }].concat(this.turn || NET_TURN.servers || [], NET_PUBLIC_TURN) } }; },
   // fetch the relay list once (it may hand out short-lived logins); a few seconds at most, then carry on without it
   loadTurn() {
     if (this.turn || !NET_TURN.credentialsUrl) return Promise.resolve();
@@ -44,7 +45,7 @@ const P2P = {
     return name;
   },
   clean(v, n) { return String(v == null ? '' : v).replace(/[^\w \-'.!]/g, '').trim().slice(0, n); },
-  reset() { const p = this.peer; this.peer = null; this.conn = null; this.hosting = false; this.room = null; this.parts.clear(); clearTimeout(this.joinT); clearTimeout(this.retryT); if (p) try { p.destroy(); } catch (e) { /* already gone */ } },
+  reset() { const p = this.peer; this.peer = null; this.conn = null; this.hosting = false; this.room = null; this.parts.clear(); clearTimeout(this.joinT); if (p) try { p.destroy(); } catch (e) { /* already gone */ } },
   why(e) {
     const t = e && e.type;
     if (t === 'peer-unavailable') return 'No room with that code. Check the letters and try again.';
@@ -114,20 +115,14 @@ const P2P = {
     const peer = new Peer(undefined, this.opts()); this.peer = peer;
     const giveUp = msg => { if (this.peer !== peer) return; this.reset(); Net.dropRoom(msg); };
     this.joinT = setTimeout(() => { if (Net.state !== 'room') giveUp('Could not connect to that room. The host may have left, or this network blocks online play.'); }, 20000);
-    // the link to the host's browser. If the room hasn't answered after 7 seconds, or the link closes first, the first
-    // try is usually lost (the host's browser was busy or briefly away from the broker): try once more instead of
-    // waiting out the whole 20 seconds.
-    const link = again => {
+    peer.on('open', () => {
       if (this.peer !== peer) return;
       const conn = peer.connect(this.pid(code), { reliable: true, serialization: 'raw' }); this.conn = conn;
-      conn.on('open', () => { if (this.conn === conn) this.put(conn, JSON.stringify({ t: 'join', name: me.name, eq: me.eq })); });
-      conn.on('data', raw => { if (this.conn !== conn) return; const m = this.got(conn, raw); if (!m) return; if (m.t === 'room') { clearTimeout(this.joinT); clearTimeout(this.retryT); } try { Net.onServer(m); } catch (e) { console.error(e); } });
-      const retry = () => { if (this.peer !== peer || this.conn !== conn || Net.state === 'room') return; clearTimeout(this.retryT); this.conn = null; try { conn.close(); } catch (e) { /* never opened */ } link(true); };
-      conn.on('close', () => { if (this.conn !== conn) return; if (!again && Net.state !== 'room') { retry(); return; } giveUp(Net.state === 'room' ? 'Lost the connection to the room.' : 'Could not connect to that room.'); });
+      conn.on('open', () => this.put(conn, JSON.stringify({ t: 'join', name: me.name, eq: me.eq })));
+      conn.on('data', raw => { const m = this.got(conn, raw); if (!m) return; if (m.t === 'room') clearTimeout(this.joinT); try { Net.onServer(m); } catch (e) { console.error(e); } });
+      conn.on('close', () => { if (this.conn !== conn) return; giveUp(Net.state === 'room' ? 'Lost the connection to the room.' : 'Could not connect to that room.'); });
       conn.on('error', () => {});
-      if (!again) this.retryT = setTimeout(retry, 7000);   // the room hasn't answered yet
-    };
-    peer.on('open', () => link(false));
+    });
     peer.on('error', e => { if (e.type === 'peer-unavailable' || !this.conn || !this.conn.open) giveUp(this.why(e)); });
   },
   // ---- what Net sends goes through here
@@ -138,7 +133,7 @@ const P2P = {
       else if (o.t === 'leave') { const r = this.room; if (r) for (const m of r.members.values()) if (m.conn) this.put(m.conn, '{"t":"closed"}'); this.room = null; this.hosting = false; const p = this.peer; this.peer = null; setTimeout(() => { if (p) try { p.destroy(); } catch (e) { /* gone */ } }, 600); }
       return;
     }
-    if (o.t === 'leave') { const c = this.conn, p = this.peer; this.conn = null; this.peer = null; clearTimeout(this.joinT); clearTimeout(this.retryT); if (c && c.open) this.put(c, '{"t":"leave"}'); setTimeout(() => { if (p) try { p.destroy(); } catch (e) { /* gone */ } }, 400); return; }
+    if (o.t === 'leave') { const c = this.conn, p = this.peer; this.conn = null; this.peer = null; clearTimeout(this.joinT); if (c && c.open) this.put(c, '{"t":"leave"}'); setTimeout(() => { if (p) try { p.destroy(); } catch (e) { /* gone */ } }, 400); return; }
     this.put(this.conn, JSON.stringify(o));
   },
 };
