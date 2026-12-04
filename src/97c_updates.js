@@ -16,6 +16,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T18:11Z', kind: 'fix', title: 'Faster joining of parties', notes: [
+    'Joining a friend\'s party connects much faster: your browser now tries a few good relay servers instead of a long list of slow ones.',
+    'If the first try to reach the party gets lost, the game tries again after a few seconds instead of making you wait 20 seconds for an error.',
+  ] },
   { date: '2026-12-04T18:03Z', kind: 'small', title: 'A simpler Updates tab', notes: [
     'No more Announcements card at the top: every update is listed under its own kind.',
     'New updates are marked NEW for a day, and new season changes for 3 days.',
