@@ -168,10 +168,10 @@ const CharModel = {
     }
     this.gltf = g;
   },
-  // ---- woman figure: narrower waist and shoulders, wider hips, slimmer limbs, a modest chest (bind pose, model units)
+  // ---- woman figure: a little smaller (k), narrower waist and shoulders, fuller hips, seat and chest, slimmer arms (bind pose, model units)
   // ---- body builds: the same rig reshaped. Numbers are scale factors on the figure (1 = the uploaded model).
   BUILDS: {
-    woman:   { waist: 0.85, waistZ: 0.91, hips: 1.13, shoulders: 0.85, chestX: 1, chestZ: 1, neck: 0.88, arms: 0.82, inset: 0.032, hands: 0.9, thigh: 0.94, calf: 0.95, legOut: 0.028, bust: 0.032, seat: 0.018, belly: 0, k: 0.95 },
+    woman:   { waist: 0.8, waistZ: 0.88, hips: 1.25, shoulders: 0.82, chestX: 1, chestZ: 1, neck: 0.86, arms: 0.79, inset: 0.034, hands: 0.88, thigh: 1.0, calf: 0.95, legOut: 0.04, bust: 0.06, seat: 0.032, belly: 0, k: 0.9 },
     slim:    { waist: 0.84, waistZ: 0.8, hips: 0.96, shoulders: 0.8, chestX: 0.85, chestZ: 0.78, neck: 0.86, arms: 0.7, inset: 0.042, hands: 0.9, thigh: 0.8, calf: 0.84, legOut: 0, bust: 0, seat: 0, belly: 0, k: 0.985 },
     average: { waist: 0.93, waistZ: 0.92, hips: 1.0, shoulders: 0.88, chestX: 0.91, chestZ: 0.85, neck: 0.93, arms: 0.81, inset: 0.026, hands: 0.94, thigh: 0.9, calf: 0.92, legOut: 0, bust: 0, seat: 0, belly: 0, k: 1 },
     heavy:   { waist: 1.24, waistZ: 1.3, hips: 1.1, shoulders: 1.02, chestX: 1.06, chestZ: 1.12, neck: 1.12, arms: 1.06, inset: -0.012, hands: 1.05, thigh: 1.1, calf: 1.05, legOut: 0.016, bust: 0, seat: 0.012, belly: 0.05, k: 1 },

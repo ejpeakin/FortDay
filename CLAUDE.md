@@ -33,7 +33,7 @@ Your session may be out of date: the other person can push while you work.
 | The Warden's Lightning Strike (yellow circles under the 3 closest players, then lightning) | `src/86d_wardenstrike.js` |
 | Building (walls, ramps, floors, cones): placing, health, collision | `src/70_build.js` |
 | How builds look (cartoony, to match the island): chunky framed shapes, bright wood / brick / metal drawn in code, dark outlines, bold cracks as they lose health | `src/71_buildlook.js` |
-| Characters and their size | `src/40_actors.js`, `src/79_charmodel.js` |
+| Characters and their size; the Woman and Man body choice (Woman: smaller, fuller hips and chest in `BUILDS.woman`, long hair from `womanHair`) | `src/40_actors.js`, `src/79_charmodel.js` |
 | Weapons and combat | `src/10_core.js` (weapon stats), `src/41_guns.js`, `src/60_combat.js` |
 | Match flow, bus, storm | `src/85_match.js` |
 | Inventory panel (left three quarters of the screen: items with stats, ammo, materials) and dropping items | `src/90b_inventory.js`; opened by `Inv` in `src/90_input.js` |

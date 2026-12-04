@@ -16,6 +16,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T23:54Z', kind: 'small', title: 'A more feminine Woman body', notes: [
+    'Skins worn with the Woman body (pick it under Body in the Locker) now have a more feminine figure: a little smaller, with fuller hips and chest.',
+    'They also get fuller, longer hair that frames the face and falls past the shoulders, in the skin\'s own hair colour.',
+    'It only changes how you look: your size for hits is the same as everyone else\'s.',
+  ] },
   { date: '2026-12-04T23:44Z', kind: 'small', title: 'The Warden has new armour', notes: [
     'The Warden now wears a full suit of knight\'s armour: black, with white steel plates and neon yellow trim.',
     'He keeps the same look all year, Christmas included.',
