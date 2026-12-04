@@ -16,6 +16,13 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T23:13Z', kind: 'large', title: 'A bigger inventory, dropping items, and a sky drop in the Playground', notes: [
+    'Open your inventory (Tab, the View button on a controller, or BAG on a touch screen) to see everything you carry. It covers the left of the screen.',
+    'Each weapon shows what it does and its stats: damage, headshots, fire rate, damage per second, magazine, reload, range, accuracy and its ammo. Heals show what they restore.',
+    'It also lists all your ammo and your wood, brick and metal.',
+    'Drop any item with its Drop button in the inventory, or press Y to drop what you are holding.',
+    'In the Playground, the teleporter now drops you from bus height over the middle of the full island, so you can glide anywhere you like.',
+  ] },
   { date: '2026-12-04T23:00Z', kind: 'large', title: 'Vaerius and his castle', notes: [
     'A new boss: Vaerius, the Black-Hooded Rogue. He waits on his throne inside Vaerius\'s Sanctum, a dark castle on the south of the island, below Old Mill Row.',
     'The castle has round towers with purple roofs, a gatehouse, a courtyard behind the walls and a tall keep with glowing windows. A stair inside the left wall takes you up to the battlements.',

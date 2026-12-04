@@ -10,7 +10,7 @@ function boot() {
   try { Creatures.load(); } catch (e) { console.warn(e); }
   try { CharModel.load(); } catch (e) { console.warn(e); }
   HUD.init();
-  Input.init(); Settings.init(); Tutorial.init(); Inv.init();
+  Input.init(); Settings.init(); Tutorial.init(); Inv.init(); InvPanel.init();
   Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('dev', () => Dev.init());
   // back from the $1 checkout: ?bp=CODE in the address unlocks the Battle Pass, then the code is removed from the address
   (async () => {
@@ -177,6 +177,7 @@ function step(now) {
   }
   if (Match.state === 'play' || Match.state === 'results') { Guard.run('hud', () => HUD.update(dt)); Guard.run('markers', () => Waypoints.update()); Guard.run('chat', () => Chat.update()); Guard.run('voice', () => Voice.update(dt)); }
   if (Inv.on && (Match.state !== 'play' || Match.paused || !player || !player.alive)) Inv.close();
+  Guard.run('inventory panel', () => InvPanel.tick(dt));
   renderer.render(scene, camera);
 }
 try { boot(); }

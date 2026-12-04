@@ -192,11 +192,11 @@ const Playground = {
     if (a === player) { HUD.dirty = true; Match.spectate = null; }
     Match.recount();
   },
-  // through the teleporter: drop in over a town on the full island, glider and all
+  // through the teleporter: drop in from bus height over the middle of the full island, so you can glide anywhere
   toIsland(a) {
-    const p = W.pois.length ? pick(W.pois) : { x: 0, z: 0, r: 30 }, ang = Math.random() * TAU, d = Math.random() * (p.r || 30) * 0.6, x = p.x + Math.cos(ang) * d, z = p.z + Math.sin(ang) * d;
+    const x = rnd(-4, 4), z = rnd(-4, 4);
     FX.burst(a.pos.x, a.pos.y + 1, a.pos.z, 0x3ff0d0, 30, 6, 0.9, 0.16, -1);
-    a.state = 'sky'; a.vehicle = null; a.vel.set(0, -10, 0); a.pos.set(x, Math.max(groundH(x, z), W.waterY) + 90, z); a.noFallT = Match.time + 6;
+    a.state = 'sky'; a.vehicle = null; a.vel.set(0, -10, 0); a.pos.set(x, Bus.start.y || 450, z); a.noFallT = Match.time + 30;
     [523, 784, 1046, 1568].forEach((f, i) => Sfx.tone(f, 0.2, 'sine', 0.1, 0, i * 0.06));
     HUD.banner('The full island', 'Pause and pick "Back to the Playground" to come back', 4);
   },

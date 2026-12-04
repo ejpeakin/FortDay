@@ -36,6 +36,7 @@ Your session may be out of date: the other person can push while you work.
 | Characters and their size | `src/40_actors.js`, `src/79_charmodel.js` |
 | Weapons and combat | `src/10_core.js` (weapon stats), `src/41_guns.js`, `src/60_combat.js` |
 | Match flow, bus, storm | `src/85_match.js` |
+| Inventory panel (left three quarters of the screen: items with stats, ammo, materials) and dropping items | `src/90b_inventory.js`; opened by `Inv` in `src/90_input.js` |
 | Controls and camera (crouch, field of view from Settings) | `src/90_input.js`, `src/50_physics.js` |
 | HUD | `src/95_hud.js` |
 | Multiplayer rooms | `src/87_net.js`, `server.js` |
