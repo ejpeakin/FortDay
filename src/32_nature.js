@@ -244,6 +244,7 @@ function scatterForest(R) {
   }
   const mat = Nature.matTree || (Nature.matTree = coverMat(false, 1e5, 1e6, 0.011)), gmat = Nature.matTreeGlow || (Nature.matTreeGlow = coverMat(true, 1e5, 1e6, 0.011));
   defs.forEach((K, ki) => {
+    if (th.xmas) XmasWorld.frostGeo(K.geo);   // Christmas Takeover: snow on the branches
     W.disp.push(K.geo); if (K.glow) W.disp.push(K.glow); const L = lists[ki]; if (!L.length) return;
     chunkInst(K.glow ? [[K.geo, mat], [K.glow, gmat]] : [[K.geo, mat]], L, 12, true);
     for (const t of L) {

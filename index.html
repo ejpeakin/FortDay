@@ -950,6 +950,34 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
   .arm-dlg h2{font-size:24px}
 }
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+/* ---- Christmas Takeover (December 1 – January 6; src/97d_xmaslobby.js) ---- */
+.logo.xmas{position:relative;display:flex;flex-direction:column;line-height:.92}
+.logo.xmas .xm-l1{color:inherit}.logo.xmas .xm-l1>span{color:#ff4a54;text-shadow:0 3px 0 #5a0a12}
+.logo.xmas small{display:block;font-size:13px;letter-spacing:.18em;font-style:normal;color:#ffe08a;text-shadow:0 2px 0 #0b2a6e;margin-top:3px}
+.xm-cap{position:absolute;left:-9px;top:-13px;width:30px;height:22px;transform:rotate(-18deg);pointer-events:none;
+  background:radial-gradient(circle at 92% 30%,#fff 0 4px,transparent 4.5px),linear-gradient(#0000 0 0);}
+.xm-cap::before{content:"";position:absolute;left:3px;bottom:5px;width:20px;height:16px;background:#d8202e;clip-path:polygon(0 100%,100% 100%,82% 0)}
+.xm-cap::after{content:"";position:absolute;left:0;bottom:0;width:26px;height:7px;border-radius:4px;background:#fff}
+.xmas-badge{position:fixed;left:max(16px,var(--sl));top:calc(78px + var(--st));z-index:21;display:grid;grid-template-columns:auto auto;column-gap:9px;align-items:center;
+  padding:7px 14px 7px 9px;border-radius:12px;background:linear-gradient(135deg,rgba(150,14,26,.92),rgba(18,92,52,.92));border:1px solid rgba(255,224,138,.65);
+  box-shadow:0 6px 22px rgba(0,0,0,.35),0 0 18px rgba(255,190,90,.25);pointer-events:none}
+.xmas-badge[hidden]{display:none}
+.xmas-badge i{grid-row:1 / 3;width:26px;height:30px;background:linear-gradient(#0000,#0000),
+  conic-gradient(from 150deg at 50% 0,#0000 0 60deg,#0000 0);position:relative}
+.xmas-badge i::before{content:"";position:absolute;inset:3px 2px 6px;background:#2fbf5a;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.xmas-badge i::after{content:"";position:absolute;left:10px;bottom:1px;width:6px;height:6px;background:#7a4a26;box-shadow:0 -27px 0 -1px #ffe066}
+.xmas-badge b{font:900 italic 17px/1 var(--f-display);letter-spacing:.06em;color:#fff}
+.xmas-badge span{font:700 11px/1.2 var(--f-body,inherit);letter-spacing:.14em;color:#ffe08a}
+#lobby.shop-wide ~ .xmas-badge,body.xmas #lobby.shop-wide .xmas-badge{display:none}
+@media (max-width:760px){.xmas-badge{display:none!important}.logo.xmas small{font-size:10px}}   /* phones: the title says it; the badge would cover PLAY */
+#shopFilters [data-xmas]{background:linear-gradient(135deg,#a8101c,#1a7a40);border-color:#ffe08a;color:#fff}
+#shopFilters [data-xmas].on{box-shadow:0 0 0 2px #ffe08a inset,0 0 14px rgba(255,200,100,.45)}
+.xm-shop-head{grid-column:1 / -1;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;
+  background:linear-gradient(120deg,rgba(168,16,28,.85),rgba(26,122,64,.85));border:1px solid rgba(255,224,138,.6)}
+.xm-shop-head b{font:900 italic 22px/1 var(--f-display);letter-spacing:.04em;color:#fff}
+.xm-shop-head span{font-size:13px;color:#ffeec0}
+.scard.xm{border-color:rgba(255,224,138,.55)}
+.xm-lim{position:absolute;top:6px;left:6px;z-index:1;padding:2px 6px;border-radius:6px;font:800 10px/1.2 var(--f-display);letter-spacing:.08em;color:#fff;background:linear-gradient(90deg,#c8102e,#1f8a3e)}
 </style>
 </head>
 <body>
@@ -1004,6 +1032,8 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <div class="lb-coins" title="FortBux"><i class="coin"></i><span id="coinLbl" class="num">0</span></div>
     <button class="lb-set" id="setBtn" type="button" title="Settings: keybinds, look sensitivity, graphics"><i aria-hidden="true"></i>Settings</button>
   </header>
+  <!-- Christmas Takeover badge, shown from December 1 to January 6 (src/97d_xmaslobby.js) -->
+  <div class="xmas-badge" id="xmasBadge" hidden><i aria-hidden="true"></i><b>CHRISTMAS EVENT</b><span>DECEMBER 1 – JANUARY 6</span></div>
 
   <div class="side">
     <section class="panel" id="tab-play">
@@ -1420,7 +1450,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-1603';
+const BUILD_ID = '1204-1651';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1959,6 +1989,137 @@ const Sfx = {
     [262, 330, 392, 523].forEach(f => this.tone(f, 1.8, 'sine', 0.07, 0, 0.88));
     [523, 659, 784].forEach(f => this.tone(f * 2, 0.9, 'square', 0.025, 0, 0.88));
     for (let i = 0; i < 4; i++) setTimeout(() => this.noise(0.28, 110, 1, 0.3, 'lowpass'), 880 + i * 230);
+  },
+};
+
+// =====================================================================
+//  Christmas Takeover: a looks-only event from December 1 to January 6, by the player's own clock.
+//  Nothing here changes how the game plays: no weapon stats, loot, drop rates, spawn spots, collision, AI,
+//  boss abilities or controls. Each part asks Xmas.live when it is built (the island at the start of every
+//  match, the lobby when the page loads), so on January 7 everything is back to its usual look by itself,
+//  and the Christmas items players bought stay in their lockers for good.
+//  To preview it outside those dates add ?xmas=1 to the page address (?xmas=0 turns it off).
+//  The rest of the event: src/34_xmasworld.js (island, chests, guns, bosses, snow) and src/97d_xmaslobby.js (lobby, shop).
+// =====================================================================
+const Xmas = {
+  live: false, _ov: undefined,
+  // ?xmas=1 / ?xmas=0 in the page address, for testing
+  forced() {
+    if (this._ov === undefined) { let v = null; try { const q = new URLSearchParams(location.search).get('xmas'); if (q === '1' || q === '0') v = q === '1'; } catch (e) {} this._ov = v; }
+    return this._ov;
+  },
+  // December 1, 12:00 AM through January 6, 11:59:59 PM, local time
+  inWindow(d) { const m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 6); },
+  on(now) { const f = this.forced(); return f != null ? f : this.inWindow(now || new Date()); },
+  check() { this.live = this.on(); return this.live; },
+  // an item from the Christmas Takeover shop that can't be bought any more (owned ones stay yours)
+  gone(it) { return !!(it && it.xmas && !this.live); },
+
+  // ---- the island in snow: same layout, heights, water level and seed; only colours change
+  theme(th) {
+    if (!this.live) return th;
+    const n = th.night;
+    return Object.assign({}, th, {
+      skyTop: n ? 0x140d3c : 0x5873d0, skyHor: n ? 0x4a3a8c : 0xdcd6f6, fog: n ? 0x2c2660 : 0xd9def4,
+      sun: n ? 0xc8b8ff : 0xfff0dc, hemiS: n ? 0x8a7ae0 : 0xdce6ff, hemiG: n ? 0x2a2450 : 0x8a93b8,
+      grass: n ? 0xc4cce4 : 0xf1f5fb, grass2: n ? 0xb4bed8 : 0xe2eaf5, sand: n ? 0xb8bccc : 0xe6e8ee, rock: 0x8f97a8,
+      snow: 0xffffff, plaza: n ? 0x5a5f78 : 0xc3ccda, water: 0x6fb8e0, xmas: true,
+    });
+  },
+  // the ground colours that come from the island's style (dry grass, dirt, forest floor, roads)
+  tc(TC) {
+    if (!this.live) return;
+    const n = W.theme.night, C = h => new THREE.Color(h);
+    TC.dry = C(n ? 0xc8d0e6 : 0xf6f9ff); TC.dirt = C(n ? 0x8a90a8 : 0xc8d0dc); TC.floor = C(n ? 0xaab4d0 : 0xd8e2ee); TC.path = C(n ? 0x4a4e64 : 0xa8b2c4);
+  },
+  // swap the style's nature colours (grass tufts, bushes, flowers, moss on rocks, clouds) for frosty ones, or put them back
+  _nat0: {},
+  nat(style) {
+    if (!this._nat0[style]) this._nat0[style] = NAT[style];
+    const o = this._nat0[style];
+    NAT[style] = !this.live ? o : Object.assign({}, o, {
+      path: 0xa8b2c4, dirt: 0xc8d0dc, dry: 0xf2f6fc, moss: 0xffffff, tuft: [0xe8eef8, 0xd6e2ef, 0xf6f9fd], bush: [0x2f6a4a, 0x3a7a52, 0x285e42],
+      berry: 0xd8202e, flowers: [0xd8202e, 0xffffff, 0xffd84a, 0x2f9a5a], cloud: o.glow ? 0x5a4a8a : 0xeef0fa, motes: 0xffffff,
+    });
+    return NAT[style];
+  },
+};
+Xmas.check();
+
+// ---- the Christmas Takeover shop: limited items, only on sale while the event is on
+const XMAS_CANDY_WRAP = 0xc8102f;
+const XMAS_COS = {
+  outfit: [
+    { id: 'kringle', build: 'heavy', name: 'Kringle Commander', r: 4, shirt: 0xc8102e, pants: 0xc8102e, skin: 0xf1c9a5, sleeve: 0xc8102e, hair: 0xf2f2f2, hat: 'santa', hatC: 0xc8102e, xbeard: true, boots: true, shoes: 0x141416, xmas: true, unlock: 'shop', price: 1500 },
+    { id: 'frosty', build: 'heavy', name: 'Frost Buddy', r: 3, shirt: 0xf4f8ff, pants: 0xeef3fb, skin: 0xf8fbff, sleeve: 0xf4f8ff, hair: 0xf4f8ff, hat: 'snowtop', hatC: 0x17171c, scarf: 0xd8202e, carrot: true, shoes: 0x2a2a30, xmas: true, unlock: 'shop', price: 1200 },
+    { id: 'jingle', build: 'slim', name: 'Jingle Elf', r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, hair: 0x8a4a1e, hat: 'elf', hatC: 0x1f8a3e, elfEars: true, boots: true, shoes: 0x1f6b32, xmas: true, unlock: 'shop', price: 1200 },
+    { id: 'rudy', build: 'average', name: 'Cozy Reindeer', r: 3, shirt: 0xb3161f, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0x1f6b3a, hair: 0x3a2414, hat: 'antlers', hatC: 0x8a5a2b, rednose: true, scarf: 0x1f6b3a, xmas: true, unlock: 'shop', price: 1200 },
+  ],
+  backpack: [{ id: 'giftsack', name: 'Gift Sack', r: 3, c: 0xc8102e, xmas: true, unlock: 'shop', price: 800 }],
+  pickaxe: [{ id: 'candycane', name: 'Candy Cane Crusher', r: 3, c: 0xd8202e, xmas: true, unlock: 'shop', price: 800 }],
+  glider: [{ id: 'candywing', name: 'Candy Wing', r: 2, c: 0xd8202e, xmas: true, unlock: 'shop', price: 700 }],
+  wrap: [
+    { id: 'candy', name: 'Candy Cane', r: 3, c: XMAS_CANDY_WRAP, xmas: true, unlock: 'shop', price: 600 },
+    { id: 'evergreen', name: 'Evergreen', r: 2, c: 0x1f6b3a, xmas: true, unlock: 'shop', price: 500 },
+  ],
+};
+for (const cat in XMAS_COS) for (const c of XMAS_COS[cat]) { c.cat = cat; COS[cat].push(c); }
+
+// ---- the Christmas skins' hats and extras, in the same head space as hatModel (src/40_actors.js)
+const XmasHats = {
+  // the white fur, the bent red cone and the pompom
+  santa(add, top, c) {
+    const fur = lam(0xf6f6f2), red = lam(c);
+    add(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 22), fur, 0, top - 0.02, 0);
+    const cone = add(new THREE.ConeGeometry(0.27, 0.42, 18), red, 0, top + 0.19, -0.03); cone.rotation.x = -0.3;
+    const tip = add(new THREE.ConeGeometry(0.1, 0.24, 12), red, 0.1, top + 0.33, -0.14); tip.rotation.z = -1.1; tip.rotation.x = -0.3;
+    add(new THREE.SphereGeometry(0.075, 12, 10), fur, 0.22, top + 0.27, -0.17);
+  },
+  elf(add, top, c) {
+    add(new THREE.CylinderGeometry(0.29, 0.29, 0.08, 22), lam(0xc8102e), 0, top - 0.02, 0);
+    const cone = add(new THREE.ConeGeometry(0.26, 0.6, 18), lam(c), 0, top + 0.28, -0.04); cone.rotation.x = -0.35;
+    add(new THREE.SphereGeometry(0.055, 12, 10), new THREE.MeshPhongMaterial({ color: 0xf0c64a, shininess: 90, specular: 0x8a6a20 }), 0, top + 0.53, -0.2);
+  },
+  antlers(add, top, c) {
+    const m = lam(c);
+    for (const sx of [-1, 1]) {
+      const a = add(new THREE.CylinderGeometry(0.025, 0.035, 0.36, 8), m, sx * 0.15, top + 0.12, -0.02); a.rotation.z = -sx * 0.45;
+      for (const [y, ang, len] of [[0.16, 1.0, 0.16], [0.26, 0.4, 0.14], [0.3, 1.3, 0.12]]) { const t = add(new THREE.CylinderGeometry(0.018, 0.022, len, 7), m, sx * (0.15 + Math.sin(0.45) * y), top - 0.02 + y + len * 0.3, -0.02); t.rotation.z = -sx * ang; }
+    }
+  },
+  snowtop(add, top, c, head, o, hs, skn) {
+    hatModel(Object.assign({}, o, { hat: 'tophat', _xh: true }), head, hs, skn);   // _xh: the extras are already on
+    const leaf = lam(0x1f7a3e), berry = basic(0xd8202e);
+    for (const [x, rz] of [[0.18, 0.5], [0.24, -0.4]]) { const l = add(new THREE.SphereGeometry(0.05, 8, 6), leaf, x, top + 0.0, 0.17); l.scale.set(1.4, 0.4, 0.6); l.rotation.z = rz; }
+    for (const [x, y] of [[0.2, 0.03], [0.225, 0.0], [0.195, -0.015]]) add(new THREE.SphereGeometry(0.022, 8, 6), berry, x, top + y, 0.2);
+  },
+  // pieces that go with any hat: scarf, carrot nose, red nose, pointed ears, white beard
+  extras(o, add, skin) {
+    if (o.scarf) {
+      const s = lam(o.scarf), k = lam(new THREE.Color(o.scarf).multiplyScalar(0.8).getHex());
+      const ring = add(new THREE.TorusGeometry(0.21, 0.055, 8, 22), s, 0, -0.34, 0.0); ring.rotation.x = Math.PI / 2;
+      const tail = add(new THREE.BoxGeometry(0.09, 0.26, 0.04), k, 0.1, -0.47, 0.2); tail.rotation.z = 0.12;
+      for (const y of [-0.42, -0.52]) add(new THREE.BoxGeometry(0.095, 0.02, 0.045), lam(0xf6f6f2), 0.105, y, 0.2);
+    }
+    if (o.carrot) { const n = add(new THREE.ConeGeometry(0.035, 0.2, 10), lam(0xff7a1a), 0, -0.05, 0.31); n.rotation.x = Math.PI / 2; }
+    if (o.rednose) add(new THREE.SphereGeometry(0.045, 12, 10), basic(0xff2a2a), 0, -0.04, 0.245);
+    if (o.elfEars) for (const sx of [-1, 1]) { const e = add(new THREE.ConeGeometry(0.05, 0.2, 8), lam(skin), sx * 0.29, 0.0, -0.02); e.rotation.z = -sx * 1.15; e.scale.set(1, 1, 0.45); }
+    if (o.xbeard) {
+      const w = lam(0xf4f4f2);
+      for (const [x, y, z, r] of [[0, -0.2, 0.17, 0.13], [-0.13, -0.13, 0.15, 0.1], [0.13, -0.13, 0.15, 0.1], [0, -0.3, 0.13, 0.1], [-0.2, -0.05, 0.08, 0.08], [0.2, -0.05, 0.08, 0.08]]) { const b = add(new THREE.SphereGeometry(r, 12, 10), w, x, y, z); b.scale.set(1, 1, 0.75); }
+      for (const sx of [-1, 1]) { const m = add(new THREE.SphereGeometry(0.06, 10, 8), w, sx * 0.06, -0.075, 0.24); m.scale.set(1.3, 0.55, 0.6); }
+    }
+  },
+  // called first by hatModel: true when it drew the hat itself
+  build(o, head, hs, skn) {
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; head.add(m); return m; };
+    const top = 0.25 * hs[1], c = o.hatC;
+    this.extras(o, add, o.skin);
+    if (o.hat === 'santa') { this.santa(add, top, c); return true; }
+    if (o.hat === 'elf') { this.elf(add, top, c); return true; }
+    if (o.hat === 'antlers') { this.antlers(add, top, c); return true; }
+    if (o.hat === 'snowtop') { this.snowtop(add, top, c, head, o, hs, skn); return true; }
+    return false;
   },
 };
 
@@ -2833,6 +2994,7 @@ function colorGeo(list) {
 }
 const _chestGeo = {}; let CHEST_MAT = null;
 function chestGeo(kind) {
+  if (Xmas.live) return XmasWorld.presentGeo(kind);   // Christmas Takeover: every chest is a wrapped present
   if (_chestGeo[kind]) return _chestGeo[kind];
   const [w1, w2, metal, dark, rivet] = { chest: [0xd9912a, 0xb9741f, 0xffc93a, 0x4a2a12, 0xfff3b0], exotic: [0x22a89c, 0x1a8a80, 0xd6eef0, 0x0e3d3a, 0xffffff], supply: [0x2f6fd0, 0x285fb4, 0xe6ebf2, 0x163a7a, 0xffffff] }[kind];
   const W = 1.1, H = 0.55, D = 0.72, R = D / 2, L = [];
@@ -2872,7 +3034,9 @@ function chestMesh(kind) {
     const lid = new THREE.Group(); lid.position.set(0, 0.55 * s, -0.35 * s); g.add(lid);
     const lm = new THREE.Mesh(GEO.unit, lam(C[1])); lm.scale.set(1.14 * s, 0.24 * s, 0.74 * s); lm.position.set(0, 0.12 * s, 0.35 * s); lid.add(lm);
     const lock = new THREE.Mesh(GEO.unit, basic(C[2])); lock.scale.set(0.16 * s, 0.2 * s, 0.06 * s); lock.position.set(0, 0.5 * s, 0.36 * s); g.add(lock);
-    base.castShadow = lm.castShadow = true; g.userData.lid = lid; g.userData.lock = lock; g.userData.s0 = 1.25; g.scale.setScalar(1.25); return g;
+    base.castShadow = lm.castShadow = true; g.userData.lid = lid; g.userData.lock = lock; g.userData.s0 = 1.25; g.scale.setScalar(1.25);
+    if (Xmas.live) XmasWorld.ammoPresent(g);
+    return g;
   }
   if (!CHEST_MAT) CHEST_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const G = chestGeo(kind);
@@ -2965,25 +3129,29 @@ function clearWorld() {
 
 function genWorld(key) {
   clearWorld();
-  const th = THEMES[key]; W.theme = th; W.key = key; W.waterY = th.waterY; W.noise = makeNoise(th.seed);
-  const nat = NAT[th.style], C = h => new THREE.Color(h);
+  Xmas.check();   // the Christmas Takeover look, from December 1 to January 6 (src/11_xmas.js); colours only
+  const th = Xmas.theme(THEMES[key]); W.theme = th; W.key = key; W.waterY = th.waterY; W.noise = makeNoise(th.seed);
+  const nat = Xmas.nat(th.style), C = h => new THREE.Color(h);
   W.TC = { grass: C(th.grass), grass2: C(th.grass2), sand: C(th.sand), sand2: C(th.sand).multiplyScalar(0.92), rock: C(th.rock), rock2: C(th.rock).multiplyScalar(0.76), snow: C(th.snow || 0xffffff), plaza: C(th.plaza), under: C(th.sand).multiplyScalar(0.7),
     deep: C(th.water).multiplyScalar(0.32), dry: C(nat.dry), dirt: C(nat.dirt), floor: C(th.grass2).multiplyScalar(0.7), path: C(nat.path) };
+  Xmas.tc(W.TC);
   const R = mulberry32(th.seed * 7 + 3), RN = mulberry32(th.seed * 13 + 5);
   W.group = new THREE.Group(); scene.add(W.group);
   placeSites(R); computeHeights(); buildPaths(RN); planLandmarks(RN); buildTerrain();
   for (const s of W.pois.concat(W.vaults)) {
     const b = new Batch(), eb = new Batch();
     if (s.kind === 'vault') { b.tough = true; buildVault(s, b, eb, R); } else buildPOI(s, b, eb, R);   // vault walls can't be mined through
+    Guard.run('xmas roofs', () => XmasWorld.frostBatch(b));   // snow on the roofs (Christmas Takeover)
     if (b.count) W.group.add(b.mesh(MAT.batch, true));
     if (eb.count) W.group.add(eb.mesh(MAT.glow, false));
   }
-  { const b = new Batch(), eb = new Batch(); buildPathMesh(eb); buildLandmarks(RN, b, eb); if (b.count) W.group.add(b.mesh(MAT.batch, true)); if (eb.count) W.group.add(eb.mesh(MAT.glow, false)); }
+  { const b = new Batch(), eb = new Batch(); buildPathMesh(eb); buildLandmarks(RN, b, eb); Guard.run('xmas roofs', () => XmasWorld.frostBatch(b)); if (b.count) W.group.add(b.mesh(MAT.batch, true)); if (eb.count) W.group.add(eb.mesh(MAT.glow, false)); }
   scatterChests(RN); scatterForest(RN); scatterBoulders(RN); if (!Net.inMatch) placeCars();   // cars are not shared between players yet
   GroundCover.build(); Nature.buildSky(RN);
   // exotic crates near three plazas
   const ps = W.pois.slice().sort(() => R() - 0.5).slice(0, 3);
   for (const p of ps) { const a = R() * TAU; addChest('exotic', p.x + Math.cos(a) * 11, p.h + 0.3, p.z + Math.sin(a) * 11, a, null); }
+  Guard.run('xmas decorations', () => XmasWorld.decorate());   // its own random numbers, no collision
   buildMapCanvas(); applyTheme(th); Nature.placeSun(); Nature.collectStatics();
 }
 
@@ -3233,6 +3401,7 @@ function scatterForest(R) {
   }
   const mat = Nature.matTree || (Nature.matTree = coverMat(false, 1e5, 1e6, 0.011)), gmat = Nature.matTreeGlow || (Nature.matTreeGlow = coverMat(true, 1e5, 1e6, 0.011));
   defs.forEach((K, ki) => {
+    if (th.xmas) XmasWorld.frostGeo(K.geo);   // Christmas Takeover: snow on the branches
     W.disp.push(K.geo); if (K.glow) W.disp.push(K.glow); const L = lists[ki]; if (!L.length) return;
     chunkInst(K.glow ? [[K.geo, mat], [K.glow, gmat]] : [[K.geo, mat]], L, 12, true);
     for (const t of L) {
@@ -3726,6 +3895,345 @@ function buildLandmarks(R, b, eb) {
 }
 
 // =====================================================================
+//  Christmas Takeover on the island (looks only; see src/11_xmas.js for the dates).
+//  - snow on roofs, rock tops, cars and tree crowns; the ground, sky and water colours come from Xmas.theme
+//  - decorations: a big tree with presents in every town square, wreaths and candy canes by front doors,
+//    string lights under the eaves, small trees inside two-storey houses, snowmen, and lanterns along the roads.
+//    None of them has collision, so they never block a path, a shot or a build; they use their own random
+//    numbers, so loot, spawn spots and cars land exactly where they would without the event.
+//  - every chest is a wrapped present (Exotic chests a shimmering exotic present, supply drops a big present)
+//  - every weapon in its Factory Finish gets a festive finish; the rarity parts keep their rarity colour
+//  - the bosses wear Santa hats, red and white, a cape, snowy shoulder pads and lights
+//  - gentle falling snow with an occasional light snowstorm that never thickens the fog
+// =====================================================================
+const XMAS_SNOW = new THREE.Color(0xfbfdff);
+const XmasWorld = {
+  // ---- snow settles on anything that faces up: geo is a merged, coloured geometry (trees)
+  frostGeo(geo, k = 0.85) {
+    const P = geo.attributes.position, N = geo.attributes.normal, Cl = geo.attributes.color; if (!N || !Cl) return;
+    const c = new THREE.Color();
+    for (let i = 0; i < P.count; i++) {
+      const ny = N.getY(i); if (ny < 0.3 || P.getY(i) < 1.2) continue;
+      const t = smooth(0.3, 0.8, ny) * k; c.setRGB(Cl.getX(i), Cl.getY(i), Cl.getZ(i)).lerp(XMAS_SNOW, t); Cl.setXYZ(i, c.r, c.g, c.b);
+    }
+    Cl.needsUpdate = true;
+  },
+  // ---- snow on roofs and ledges in a batch of buildings, before it becomes a mesh (inside floors stay clean)
+  frostBatch(b) {
+    if (!Xmas.live || !b.count) return;
+    const P = b.p, N = b.n, C = b.c, hs = W.houses.filter(h => h.b === b), c = new THREE.Color();
+    for (let i = 0; i < P.length; i += 9) {
+      const ny = N[i + 1]; if (ny < 0.45) continue;
+      const cx = (P[i] + P[i + 3] + P[i + 6]) / 3, cy = (P[i + 1] + P[i + 4] + P[i + 7]) / 3, cz = (P[i + 2] + P[i + 5] + P[i + 8]) / 3;
+      if (cy < groundH(cx, cz) + 2.2) continue;
+      let inside = false;
+      for (const h of hs) if (cx > h.x0 - 0.1 && cx < h.x1 + 0.1 && cz > h.z0 - 0.1 && cz < h.z1 + 0.1 && cy < h.y1 - (h.y1 - h.y0 > 12 ? 6.2 : 3.1)) { inside = true; break; }
+      if (inside) continue;
+      const t = smooth(0.45, 0.85, ny) * 0.92;
+      for (let v = 0; v < 3; v++) { const j = i + v * 3; c.setRGB(C[j], C[j + 1], C[j + 2]).lerp(XMAS_SNOW, t); C[j] = c.r; C[j + 1] = c.g; C[j + 2] = c.b; }
+    }
+  },
+  // ---- the decorations, all in two batches (lit and glowing) for the whole island
+  decorate() {
+    if (!Xmas.live) return;
+    const R = mulberry32(W.theme.seed * 31 + 11), b = new Batch(), eb = new Batch(), fast = GFX.fast || Perf.on;
+    const LIGHTS = [0xff3a3a, 0x3aff6a, 0xffd23a, 0x3ab8ff, 0xff7ad8];
+    const clearOf = (x, z, r) => !W.chests.some(c => Math.hypot(c.x - x, c.z - z) < r) && !W.carList.some(c => Math.hypot(c.x - x, c.z - z) < r + 2.5) && !Pickups.list.some(q => Math.hypot(q.x - x, q.z - z) < r);   // never over loot on the floor
+    // a big decorated tree with presents in each town square
+    for (const p of W.pois) {
+      for (let t = 0; t < 12; t++) {
+        const a = R() * TAU, x = p.x + Math.cos(a) * 7.5, z = p.z + Math.sin(a) * 7.5;
+        if (!clearOf(x, z, 3.5) || W.footprints.some(f => x > f[0] - 3 && x < f[2] + 3 && z > f[1] - 3 && z < f[3] + 3)) continue;
+        this.tree(b, eb, x, p.h + 0.3, z, 1.25, R, fast); break;
+      }
+      // snowmen at the edge of town
+      for (let k = 0, made = 0; k < 10 && made < 2; k++) {
+        const a = R() * TAU, r = p.r * (0.75 + R() * 0.25), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = groundH(x, z);
+        if (y < W.waterY + 0.5 || !clearOf(x, z, 2) || W.footprints.some(f => x > f[0] - 1.5 && x < f[2] + 1.5 && z > f[1] - 1.5 && z < f[3] + 1.5)) continue;
+        this.snowman(b, x, y, z, Math.atan2(p.x - x, p.z - z)); made++;
+      }
+    }
+    // houses: lights under the eaves, wreaths and candy canes by the front door, a little tree inside the big ones
+    for (const h of W.houses) {
+      const tower = h.y1 - h.y0 > 12, y = tower ? h.y1 - 5.6 : h.y1 - 3.25, gap = fast ? 3 : 2, o = 0.14;
+      const sides = [[h.x0 - o, h.z0 - o, h.x1 + o, h.z0 - o], [h.x1 + o, h.z0 - o, h.x1 + o, h.z1 + o], [h.x1 + o, h.z1 + o, h.x0 - o, h.z1 + o], [h.x0 - o, h.z1 + o, h.x0 - o, h.z0 - o]];
+      let n = 0;
+      for (const [ax, az, bx, bz] of sides) {
+        const L = Math.hypot(bx - ax, bz - az), cnt = Math.max(2, Math.floor(L / gap));
+        b.box(Math.min(ax, bx) - 0.015, y + 0.07, Math.min(az, bz) - 0.015, Math.max(ax, bx) + 0.015, y + 0.1, Math.max(az, bz) + 0.015, 0x1c3a24);   // the wire
+        for (let i = 0; i < cnt; i++) { const t = (i + 0.5) / cnt, sag = Math.sin(t * Math.PI * cnt) * 0.0; eb.geo(new THREE.OctahedronGeometry(0.12, 0).scale(1, 1.3, 1).translate(lerp(ax, bx, t), y - sag, lerp(az, bz, t)), LIGHTS[n++ % LIGHTS.length]); }
+      }
+      if (tower || !h.doorOut) continue;
+      const dx = h.doorOut.x - h.x, dz = h.doorOut.z - h.z, alongX = Math.abs(dz) >= Math.abs(dx);
+      const fx = alongX ? h.x : (dx > 0 ? h.x1 + 0.06 : h.x0 - 0.06), fz = alongX ? (dz > 0 ? h.z1 + 0.06 : h.z0 - 0.06) : h.z, nx = alongX ? 0 : Math.sign(dx), nz = alongX ? Math.sign(dz) : 0;
+      for (const s of [-1, 1]) {
+        const wx = fx + (alongX ? s * 1.9 : 0), wz = fz + (alongX ? 0 : s * 1.9);
+        this.wreath(b, eb, wx, h.y0 + 2.1, wz, alongX ? 0 : Math.PI / 2);
+        const cx = fx + (alongX ? s * 1.45 : 0) + nx * 0.7, cz = fz + (alongX ? 0 : s * 1.45) + nz * 0.7;
+        this.candyCane(b, cx, h.y0, cz, Math.atan2(nx, nz) + (s > 0 ? Math.PI : 0));
+      }
+      if (h.y1 - h.y0 > 9 && h.doorIn) {   // two storeys: a small tree in the corner furthest from the door
+        const cs = [[h.x0 + 1.1, h.z0 + 1.1], [h.x1 - 1.1, h.z0 + 1.1], [h.x0 + 1.1, h.z1 - 1.1], [h.x1 - 1.1, h.z1 - 1.1]].sort((p, q) => Math.hypot(q[0] - h.doorIn.x, q[1] - h.doorIn.z) - Math.hypot(p[0] - h.doorIn.x, p[1] - h.doorIn.z));
+        for (const [x, z] of cs) if (!W.chests.some(c => Math.hypot(c.x - x, c.z - z) < 2.6)) { this.tree(b, eb, x, h.y0, z, 0.42, R, true); break; }
+      }
+    }
+    // warm lanterns along the roads
+    let acc = 0, side = 1;
+    for (const path of W.paths) for (let i = 1; i < path.pts.length; i++) {
+      const [ax, az] = path.pts[i - 1], [bx, bz] = path.pts[i], L = Math.hypot(bx - ax, bz - az); if (!L) continue;
+      acc += L; if (acc < (fast ? 40 : 26)) continue; acc = 0; side = -side;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, x = bx - uz * 4.2 * side, z = bz + ux * 4.2 * side, y = groundH(x, z);
+      if (y < W.waterY + 0.4 || nearSite(x, z, 1) || W.footprints.some(f => x > f[0] - 1 && x < f[2] + 1 && z > f[1] - 1 && z < f[3] + 1)) continue;
+      this.lantern(b, eb, x, y, z);
+    }
+    if (b.count) W.group.add(b.mesh(MAT.batch, !fast));
+    if (eb.count) W.group.add(eb.mesh(MAT.glow, false));
+  },
+  tree(b, eb, x, y, z, s, R, few) {
+    b.geo(new THREE.CylinderGeometry(0.22 * s, 0.3 * s, 1.0 * s, 7).translate(x, y + 0.5 * s, z), 0x5a3a22);
+    const tiers = 4, lights = [0xff3a3a, 0xffd23a, 0x3ab8ff, 0xffffff, 0xff7ad8];
+    let top = y;
+    for (let i = 0; i < tiers; i++) {
+      const r = (2.1 - i * 0.45) * s, h = 1.9 * s, cy = y + (0.8 + i * 1.15) * s;
+      b.geo(new THREE.ConeGeometry(r, h, 12).translate(x, cy + h / 2, z), i % 2 ? 0x1f6b3a : 0x237a44);
+      b.geo(new THREE.ConeGeometry(r * 0.55, h * 0.3, 12).translate(x, cy + h * 0.85, z), 0xf4f8fc);   // snow on the tip of each tier
+      const nb = few ? 2 : 7;
+      for (let k = 0; k < nb; k++) {
+        const a = k / nb * TAU + i * 0.7 + R() * 0.4, f = 0.25 + R() * 0.4, rr = r * (1 - f) + 0.05 * s, oy = cy + h * f;
+        eb.geo(new THREE.OctahedronGeometry(0.14 * s, 0).translate(x + Math.cos(a) * rr, oy, z + Math.sin(a) * rr), lights[(k + i) % lights.length]);
+      }
+      top = cy + h;
+    }
+    eb.geo(new THREE.OctahedronGeometry(0.38 * s, 0).scale(1, 1.25, 0.45).translate(x, top + 0.2 * s, z), 0xffe066);
+    eb.geo(new THREE.OctahedronGeometry(0.3 * s, 0).scale(1.25, 0.45, 0.45).translate(x, top + 0.2 * s, z), 0xffe066);
+    // presents round the trunk
+    const cols = [[0xc8202e, 0xffd24a], [0x1f8a4a, 0xffffff], [0x3a6fd8, 0xffd24a], [0xffd24a, 0xc8202e], [0xf4f4f4, 0xc8202e]];
+    for (let k = 0; k < (few ? 2 : 5); k++) {
+      const a = k / 5 * TAU + 0.4, d = (1.3 + R() * 0.5) * s, w = (0.5 + R() * 0.3) * s, hh = (0.4 + R() * 0.3) * s, [wc, rc] = cols[k % cols.length];
+      this.present(b, x + Math.cos(a) * d, y, z + Math.sin(a) * d, w, hh, wc, rc);
+    }
+  },
+  present(b, x, y, z, w, h, wc, rc) {
+    b.box(x - w / 2, y, z - w / 2, x + w / 2, y + h, z + w / 2, wc);
+    b.box(x - w / 2 - 0.01, y, z - w * 0.08, x + w / 2 + 0.01, y + h + 0.01, z + w * 0.08, rc);
+    b.box(x - w * 0.08, y, z - w / 2 - 0.01, x + w * 0.08, y + h + 0.01, z + w / 2 + 0.01, rc);
+    for (const s of [-1, 1]) b.geo(new THREE.TorusGeometry(w * 0.14, w * 0.04, 4, 8).rotateY(s * 0.8).translate(x + s * w * 0.1, y + h + w * 0.1, z), rc);
+  },
+  wreath(b, eb, x, y, z, ry) {
+    b.geo(new THREE.TorusGeometry(0.3, 0.075, 4, 10).rotateY(ry).translate(x, y, z), 0x1f6b3a);
+    b.geo(new THREE.BoxGeometry(0.22, 0.12, 0.06).rotateY(ry).translate(x, y - 0.36, z), 0xc8202e);   // bow
+    for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; const ox = Math.cos(a) * 0.3, oy = Math.sin(a) * 0.3; eb.geo(new THREE.OctahedronGeometry(0.06, 0).translate(x + Math.cos(ry) * ox, y + oy, z - Math.sin(ry) * ox), i % 2 ? 0xff3a3a : 0xffd23a); }
+  },
+  candyCane(b, x, y, z, ry) {
+    const H = 1.2;
+    for (let i = 0; i < 5; i++) b.geo(new THREE.CylinderGeometry(0.06, 0.06, H / 5, 6, 1, true).translate(x, y + (i + 0.5) * H / 5, z), i % 2 ? 0xd8202e : 0xf6f6f2);
+    b.geo(new THREE.TorusGeometry(0.16, 0.06, 4, 6, Math.PI).rotateY(ry).translate(x + Math.sin(ry) * 0.16, y + H, z + Math.cos(ry) * 0.16), 0xd8202e);
+  },
+  snowman(b, x, y, z, ry) {
+    const W2 = 0xf6f8fc, m = new THREE.Matrix4().makeRotationY(ry), put = (g, hex) => b.geo(g.applyMatrix4(m).translate(x, y, z), hex);
+    put(new THREE.SphereGeometry(0.75, 10, 7).translate(0, 0.62, 0), W2); put(new THREE.SphereGeometry(0.55, 10, 7).translate(0, 1.55, 0), W2); put(new THREE.SphereGeometry(0.38, 10, 7).translate(0, 2.25, 0), W2);
+    for (const sx of [-1, 1]) put(new THREE.SphereGeometry(0.05, 6, 4).translate(sx * 0.13, 2.33, 0.33), 0x16161a);
+    for (const yy of [1.4, 1.62, 1.84]) put(new THREE.SphereGeometry(0.05, 6, 4).translate(0, yy, 0.53), 0x16161a);
+    put(new THREE.ConeGeometry(0.06, 0.32, 8).rotateX(Math.PI / 2).translate(0, 2.22, 0.5), 0xff7a1a);
+    put(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 14).translate(0, 2.58, 0), 0x16161a); put(new THREE.CylinderGeometry(0.24, 0.26, 0.4, 14).translate(0, 2.8, 0), 0x16161a);
+    put(new THREE.CylinderGeometry(0.265, 0.265, 0.08, 14).translate(0, 2.66, 0), 0xc8202e);
+    put(new THREE.TorusGeometry(0.36, 0.08, 6, 14).rotateX(Math.PI / 2).translate(0, 1.95, 0), 0xc8202e);
+    for (const sx of [-1, 1]) put(new THREE.CylinderGeometry(0.025, 0.035, 0.9, 5).rotateZ(sx * 1.0).translate(sx * 0.85, 1.85, 0), 0x5a3a22);
+  },
+  lantern(b, eb, x, y, z) {
+    b.geo(new THREE.CylinderGeometry(0.06, 0.09, 3.0, 6).translate(x, y + 1.5, z), 0x24262e);
+    b.box(x - 0.2, y + 3.0, z - 0.2, x + 0.2, y + 3.06, z + 0.2, 0x24262e);
+    eb.box(x - 0.15, y + 3.06, z - 0.15, x + 0.15, y + 3.42, z + 0.15, 0xffd27a);
+    b.geo(new THREE.ConeGeometry(0.26, 0.24, 4).rotateY(Math.PI / 4).translate(x, y + 3.54, z), 0xf4f8fc);
+    b.geo(new THREE.TorusGeometry(0.13, 0.035, 5, 10).translate(x, y + 2.6, z + 0.08), 0x1f6b3a);
+    b.box(x - 0.08, y + 2.38, z + 0.06, x + 0.08, y + 2.48, z + 0.12, 0xc8202e);
+  },
+  // ---- a little snow on the roof of every parked car
+  snowCar(mesh) {
+    if (!Xmas.live || !mesh) return;
+    mesh.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(mesh), inv = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+    const top = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2).applyMatrix4(inv);
+    const sz = bb.getSize(new THREE.Vector3()), k = 1 / (mesh.scale.x || 1), long = Math.max(sz.x, sz.z), short = Math.min(sz.x, sz.z);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 6, 0, TAU, 0, Math.PI / 2), lam(0xf8fbff));
+    cap.scale.set(short * 0.34 * k, 0.12 * k, long * 0.22 * k); cap.position.set(top.x, top.y - 0.05 * k, top.z); mesh.add(cap);
+  },
+  // ---- chests are presents (same size, same lid and glow, so they read as loot exactly as before)
+  _pg: {},
+  presentGeo(kind) {
+    if (this._pg[kind]) return this._pg[kind];
+    const S = { chest: [0xc8202e, 0xa81822, 0xffd24a, 0xffef9a], exotic: [0x1fb0a4, 0x168a80, 0xf6f0ff, 0xff5fd0], supply: [0x2f6fd0, 0x2559b0, 0xf4f8ff, 0xffffff] }[kind];
+    const [w1, w2, rib, dec] = S, W2 = 1.1, H = 0.55, D = 0.72, R = D / 2, L = [], LL = [];
+    const box = (list, sx, sy, sz, x, y, z, hex, rx = 0, ry = 0, rz = 0) => { const g = new THREE.BoxGeometry(sx, sy, sz); if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); list.push([g.translate(x, y, z), hex]); };
+    box(L, W2, H, D, 0, H / 2, 0, w1);
+    // the wrapping paper's pattern: stripes on the Exotic present, snowflake dots on the others
+    if (kind === 'exotic') for (let i = -3; i <= 3; i++) { box(L, 0.07, H * 1.3, 0.012, i * 0.16, H / 2, R + 0.003, dec, 0, 0, 0.6); box(L, 0.07, H * 1.3, 0.012, i * 0.16, H / 2, -R - 0.003, dec, 0, 0, -0.6); }
+    else for (const [x, y] of [[-0.38, 0.14], [-0.26, 0.4], [0.27, 0.15], [0.4, 0.38], [-0.42, 0.42], [0.36, 0.08]]) for (const zz of [R + 0.004, -R - 0.004]) L.push([new THREE.OctahedronGeometry(0.035, 0).scale(1, 1, 0.3).translate(x, y, zz), dec]);
+    box(L, W2 + 0.02, H + 0.01, 0.14, 0, H / 2, 0, rib); box(L, 0.14, H + 0.01, D + 0.02, 0, H / 2, 0, rib);   // ribbon round the box
+    box(L, W2 + 0.04, 0.03, D + 0.04, 0, 0.015, 0, w2);
+    // lid, in pivot space (pivot = back top edge of the base)
+    box(LL, W2 + 0.06, 0.16, D + 0.06, 0, 0.06, R, w2);
+    box(LL, W2 + 0.08, 0.165, 0.15, 0, 0.06, R, rib); box(LL, 0.15, 0.165, D + 0.08, 0, 0.06, R, rib);
+    for (const s of [-1, 1]) { LL.push([new THREE.TorusGeometry(0.13, 0.04, 6, 14).rotateY(s * 0.9).scale(1, 0.8, 1).translate(s * 0.12, 0.25, R), rib]); LL.push([new THREE.BoxGeometry(0.06, 0.2, 0.03).rotateZ(s * 0.5).translate(s * 0.1, 0.04, R + D / 2 + 0.04), rib]); }
+    LL.push([new THREE.SphereGeometry(0.07, 10, 8).translate(0, 0.17, R), rib]);
+    if (kind === 'exotic') for (const [x, z] of [[-0.4, 0.15], [0.4, 0.15], [-0.4, 0.6], [0.4, 0.6]]) LL.push([new THREE.OctahedronGeometry(0.05, 0).translate(x, 0.15, z), dec]);
+    return (this._pg[kind] = { base: colorGeo(L), lid: colorGeo(LL) });
+  },
+  // the ammo box is a small green present (same lid and lock as before)
+  ammoPresent(g) {
+    const s = 0.75, put = (sx, sy, sz, x, y, z, hex, parent = g) => { const m = new THREE.Mesh(GEO.unit, lam(hex)); m.scale.set(sx * s, sy * s, sz * s); m.position.set(x * s, y * s, z * s); parent.add(m); return m; };
+    const base = g.children[0], lid = g.userData.lid; base.material = lam(0x1f8a4a); if (lid.children[0]) lid.children[0].material = lam(0x18703c);
+    put(1.12, 0.56, 0.12, 0, 0.275, 0, 0xc8202e); put(0.12, 0.56, 0.72, 0, 0.275, 0, 0xc8202e);
+    put(1.16, 0.25, 0.12, 0, 0.12, 0.35, 0xc8202e, lid); put(0.12, 0.25, 0.76, 0, 0.12, 0.35, 0xc8202e, lid);
+    const bow = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 5, 10), lam(0xc8202e)); bow.position.set(0, 0.3 * s, 0.35 * s); lid.add(bow);
+  },
+  // opening a present: a puff of ribbon colours as well as the usual sparkle
+  opened(c) {
+    if (!Xmas.live || !c) return;
+    const cols = c.kind === 'exotic' ? [0xff5fd0, 0xf6f0ff] : c.kind === 'supply' ? [0xffffff, 0x8fc8ff] : [0xc8202e, 0xffd24a, 0x1f8a4a];
+    for (const col of cols) FX.burst(c.x, c.y + 0.9, c.z, col, Perf.on ? 4 : 9, 3.2, 0.9, 0.09, 4);
+  },
+
+  // ---- the bosses: same fight, festive look
+  bossLook(look, isW) {
+    if (!Xmas.live) return look;
+    return Object.assign({}, look, isW ? { outfit: 'kringle', shirt: 0x9e1420, sleeve: 0xf2f2f2, pants: 0x1a1c24, hat: 0xd81e1e, pack: 0xf2f2f2 } : { shirt: 0xa8101c, sleeve: 0xf2f2f2, hat: 0xd81e1e, pack: 0xf2f2f2 }, { xmasBoss: 1 });
+  },
+  _bk: null,
+  bossKit(R) {
+    if (R.xkitH) { R.xkitH.parent && R.xkitH.parent.remove(R.xkitH); R.xkitH = null; }
+    if (R.xkitT) { R.xkitT.parent && R.xkitT.parent.remove(R.xkitT); R.xkitT = null; }
+    const a = R.actor; if (!a || !a.look || !a.look.xmasBoss || !R.mHead || !R.mTorso) return;
+    if (!this._bk) {
+      const H = new THREE.Group(), hg = new THREE.Group(); hg.scale.setScalar(0.6); hg.position.y = 0.005; H.add(hg);
+      XmasHats.santa((geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); hg.add(m); return m; }, 0.25, 0xd81e1e);
+      const T = new THREE.Group(), fur = lam(0xf6f6f2), red = new THREE.MeshLambertMaterial({ color: 0xb0101c, side: THREE.DoubleSide });
+      const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.78, 1, 4), red); cape.position.set(0, 0.24, -0.2); cape.rotation.x = 0.1; T.add(cape);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.03), fur); trim.position.set(0, -0.15, -0.24); T.add(trim);
+      for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 6, 0, TAU, 0, Math.PI / 2), fur); p.position.set(sx * 0.2, 0.6, 0); p.scale.set(1, 0.6, 1.1); T.add(p); }
+      const LB = [0xff3a3a, 0x3aff6a, 0xffd23a, 0x3ab8ff];
+      for (let i = 0; i < 9; i++) { const t = i / 8, ang = (t - 0.5) * 2.3, bulb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), basic(LB[i % 4])); bulb.position.set(Math.sin(ang) * 0.2, 0.55 - Math.abs(Math.sin(ang)) * 0.05, Math.cos(ang) * 0.17); T.add(bulb); }
+      this._bk = { H, T };
+    }
+    if (cosById('outfit', a.look.outfit || 'ranger').hat !== 'santa') { R.xkitH = this._bk.H.clone(); R.mHead.add(R.xkitH); }   // the Warden's suit has its own hat
+    R.xkitT = this._bk.T.clone(); R.mTorso.add(R.xkitT);
+  },
+};
+
+// ---- festive weapon finishes. Called by gunGeo before it merges the parts: L is its list of [geometry, colour],
+// B and C its box and cylinder helpers. Only colours of the body are swapped; parts in the rarity colour stay.
+const XMAS_GUN = {
+  ar: { main: 0xb3161f, second: 0x1f6b3a }, smg: { main: 0x1f7a3e, second: 0xc0202a }, shotgun: { main: 0xf2eee8, second: 0xc8102e },
+  sniper: { main: 0xe4ebf2, second: 0x9cc4e0 }, pistol: { main: 0xd4a72c, second: 0x7a0f18 }, rocket: { main: 0xc8102e, second: 0x1f8a3e },
+  shock: { main: 0x1f7a3e, second: 0xc8102e }, katana: { main: 0xf4f0ea, second: 0xc8102e },
+};
+// a receiver's side, for stripes: [half width, y, z from, z to]
+const XMAS_RECV = { ar: [0.034, 0.035, -0.11, 0.15], smg: [0.031, 0.02, -0.07, 0.2], pistol: [0.0175, 0.035, -0.02, 0.15], shotgun: [0.0285, 0.02, -0.08, 0.13], sniper: [0.026, -0.005, 0.13, 0.44], shock: [0.036, 0.02, -0.1, 0.22], rocket: [0.067, 0.06, -0.38, 0.58] };
+const XmasGuns = {
+  wanted(wrap) { return wrap === XMAS_CANDY_WRAP || (Xmas.live && wrap === 0x3a3a42); },
+  deco(type, L, B, C, o) {
+    const candy = o.wrap === XMAS_CANDY_WRAP, P = candy ? { main: 0xf4f0ea, second: 0xc8102e } : XMAS_GUN[type]; if (!P) return;
+    const gold = 0xe0b443, white = 0xf6f8fc, icy = 0x8fd0ff, map = new Map();
+    for (const k of [1, 0.82, 0.92, 0.85, 1.05, 0.9, 0.72, 0.6]) map.set(shadeHex(o.body, k), shadeHex(P.main, k));
+    map.set(0x4a5a3a, P.main);                                                                       // the rocket launcher's olive tube
+    for (const k of [1, 0.72]) map.set(shadeHex(0x7a4a26, k), shadeHex(P.second, k));                // wood
+    map.set(0x25262b, P.second);                                                                     // polymer grips and stocks
+    if (type === 'shock') map.set(0x23272e, P.main);
+    if (type === 'katana') { map.set(0x17131a, P.main); map.set(0xc9ced6, 0xcfe6f6); }              // candy-cane handle, icy blade
+    for (const e of L) if (e[1] !== o.acc && map.has(e[1])) e[1] = map.get(e[1]);
+    const det = o.detail, rv = XMAS_RECV[type];
+    // stripes down each side of the receiver: candy cane in red and white, gold engraving on the others
+    if (rv && (candy || type === 'shotgun' || type === 'pistol')) { const [hx, y, z0, z1] = rv, col = candy || type === 'shotgun' ? 0xc8102e : gold, n = Math.max(3, Math.round((z1 - z0) / 0.05)); for (let i = 0; i < n; i++) for (const sx of [-1, 1]) B(0.003, type === 'pistol' ? 0.03 : 0.07, type === 'pistol' ? 0.006 : 0.016, sx * hx, y, z0 + (i + 0.5) * (z1 - z0) / n, col, 0.7); }
+    if (candy) return;
+    if (type === 'ar') {
+      for (const z of [0.23, 0.41]) C(0.0395, 0.014, 0, 0.03, z, gold, 0.0395, 10);
+      if (det) for (const sx of [-1, 1]) { B(0.002, 0.006, 0.22, sx * 0.034, 0.06, 0.02, gold); for (const z of [-0.33, -0.28]) B(0.004, 0.024, 0.024, sx * 0.024, 0.0, z, white, Math.PI / 4); }
+      C(0.016, 0.03, 0, -0.035, 0.44, gold, 0.022, 10, 'y');                                         // a little bell under the front sight
+    } else if (type === 'smg') {
+      for (let i = 0; i < 4; i++) C(0.0235, 0.022, 0, 0.02, 0.23 + i * 0.044, i % 2 ? white : 0xc0202a, 0.0235, 10);
+      C(0.014, 0.026, 0, -0.095, 0.21, gold, 0.02, 10, 'y');
+      if (det) for (const sx of [-1, 1]) B(0.004, 0.02, 0.02, sx * 0.031, 0.03, 0.12, white, Math.PI / 4);
+    } else if (type === 'shotgun') {
+      for (let z = 0.18; z < 0.62; z += 0.06) C(0.0172, 0.024, 0, 0.046, z, 0xc8102e, 0.0172, 10);
+      if (det) for (const sx of [-1, 1]) B(0.004, 0.026, 0.026, sx * 0.024, -0.04, -0.3, icy, Math.PI / 4);
+    } else if (type === 'sniper') {
+      const patches = [[-0.005, 0.2, 0.05, icy], [-0.005, 0.33, 0.04, 0xb8c4d0], [-0.01, -0.22, 0.05, icy], [-0.06, -0.33, 0.04, 0xb8c4d0], [0.04, -0.27, 0.035, icy]];
+      for (const [y, z, l, col] of patches) B(0.054, 0.026, l, 0, y, z, col);
+      for (const z of [-0.06, 0.12]) C(0.0225, 0.012, 0, 0.115, z, icy, 0.0225, 12);
+      for (const z of [0.3, 0.5, 0.7]) C(0.0135, 0.016, 0, 0.03, z, white, 0.0135, 8);
+    } else if (type === 'pistol') {
+      B(0.036, 0.006, 0.05, 0, 0.058, -0.0, 0x1f7a3e); C(0.008, 0.01, 0, 0.064, 0.0, 0xd8202e, 0.008, 6, 'y');   // a sprig of holly on the slide
+    } else if (type === 'rocket' || type === 'shock') {
+      const r = type === 'rocket' ? 0.067 : 0.052, y = type === 'rocket' ? 0.06 : 0.03, z = type === 'rocket' ? 0.1 : 0.06, len = type === 'rocket' ? 1.0 : 0.36;
+      C(r + 0.002, 0.05, 0, y, z, gold, r + 0.002, 14);
+      B(0.03, 0.004, len, 0, y + r + 0.002, z, gold); B(0.03, 0.004, len, 0, y - r - 0.002, z, gold);
+      for (const s of [-1, 1]) L.push([new THREE.TorusGeometry(0.035, 0.012, 5, 10).rotateY(s * 0.9).translate(s * 0.03, y + r + 0.03, z), gold]);
+    } else if (type === 'katana') {
+      for (let z = -0.13; z < 0.1; z += 0.05) C(0.0185, 0.018, 0, 0, z, 0xc8102e, 0.0185, 8);
+    }
+  },
+};
+
+// ---- the Christmas Takeover back bling and harvest tool
+const XmasCos = {
+  pack(id, K, c, Z) {
+    if (id === 'giftsack') {   // a full sack tied with gold cord, presents poking out of the top
+      K.sph(0.3, 0, -0.02, Z - 0.02, c, 0.95, 1.05, 0.7); K.sph(0.17, 0, 0.27, Z - 0.02, c, 0.8, 0.6, 0.65);
+      K.tor(0.1, 0.022, 0, 0.32, Z - 0.02, 0xe0b443, Math.PI / 2, 0, 0);
+      K.box(0.14, 0.14, 0.14, -0.06, 0.42, Z, 0x1f8a4a, 0, 0.4, 0); K.box(0.15, 0.03, 0.03, -0.06, 0.42, Z, 0xffd24a, 0, 0.4, 0);
+      K.box(0.11, 0.12, 0.11, 0.08, 0.44, Z - 0.04, 0x3a6fd8, 0, -0.3, 0); K.box(0.03, 0.125, 0.115, 0.08, 0.44, Z - 0.04, 0xffffff, 0, -0.3, 0);
+      for (const [x, y] of [[-0.15, 0.05], [0.12, -0.1], [-0.05, -0.2], [0.16, 0.12]]) K.oct(0.03, 0.03, 0.01, x, y, Z - 0.23, 0xffffff);
+    }
+  },
+  pick(id, K, pc) {
+    if (id === 'candycane') {   // a giant candy cane, the hook is the striking end
+      const R = Math.PI / 2;
+      for (let i = 0; i < 10; i++) K.cyl(0.04, 0.04, 0.09, 0, 0, -0.05 + i * 0.09, i % 2 ? 0xf6f6f2 : pc.c, R, 0, 0, 12);
+      for (let i = 0; i < 9; i++) K.tor(0.16, 0.04, 0, 0.16, 0.85, i % 2 ? 0xf6f6f2 : pc.c, 0, R, i * Math.PI / 6, Math.PI / 6 + 0.01);   // the hook, in stripes
+      K.tor(0.12, 0.012, 0, 0, 0.0, 0x1f8a4a); K.sph(0.035, 0.04, 0.03, 0.0, 0xd8202e);   // a ribbon and a bow at the grip
+    }
+  },
+};
+
+// ---- falling snow round the camera, and now and then a light snowstorm (wind and more flakes, never thicker fog)
+const XmasSnow = {
+  pts: null, N: 0, t: 0, storm: 0, next: 150, wind: 0,
+  make() {
+    this.N = GFX.fast || Perf.on ? 700 : 1800;
+    const pos = new Float32Array(this.N * 3), cam = camera.position;
+    for (let i = 0; i < this.N; i++) { pos[i * 3] = cam.x + rnd(-30, 30); pos[i * 3 + 1] = cam.y + rnd(-12, 22); pos[i * 3 + 2] = cam.z + rnd(-30, 30); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+    const tex = new THREE.CanvasTexture(c);
+    this.pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.12, map: tex, transparent: true, opacity: 0.85, depthWrite: false, color: 0xffffff }));
+    this.pts.frustumCulled = false; this.pts.renderOrder = 3; scene.add(this.pts);
+  },
+  update(dt) {
+    const on = Xmas.live && W.theme && W.theme.xmas && Match.state === 'play';
+    if (!on) { if (this.pts) this.pts.visible = false; return; }
+    if (!this.pts) this.make();
+    this.pts.visible = true; this.t += dt;
+    // a light snowstorm for about 35 seconds every 4 to 7 minutes
+    if (this.storm > 0) { this.storm -= dt; if (this.storm <= 0) this.next = 240 + Math.random() * 180; }
+    else if ((this.next -= dt) <= 0) this.storm = 35;
+    const k = this.storm > 0 ? Math.min(1, Math.min(35 - this.storm, this.storm) / 6) : 0;
+    this.wind = lerp(0.6, 6.5, k);
+    this.pts.geometry.setDrawRange(0, Math.round(this.N * lerp(0.45, 1, k)));
+    const a = this.pts.geometry.attributes.position.array, cam = camera.position, fall = lerp(1.4, 2.6, k);
+    for (let i = 0; i < a.length; i += 3) {
+      a[i + 1] -= dt * (fall + (i % 5) * 0.12); a[i] += dt * (this.wind + Math.sin(this.t * 0.7 + i) * 0.5); a[i + 2] += dt * Math.cos(this.t * 0.5 + i * 0.3) * 0.4;
+      let dx = a[i] - cam.x, dy = a[i + 1] - cam.y, dz = a[i + 2] - cam.z;
+      if (dx > 30) a[i] -= 60; else if (dx < -30) a[i] += 60;
+      if (dz > 30) a[i + 2] -= 60; else if (dz < -30) a[i + 2] += 60;
+      if (dy < -12) a[i + 1] += 34; else if (dy > 22) a[i + 1] -= 34;
+      dx = a[i] - cam.x; dy = a[i + 1] - cam.y; dz = a[i + 2] - cam.z;
+      if (dx * dx + dy * dy + dz * dz < 16) a[i + 1] += 30;   // never right in front of your eyes (or your scope)
+    }
+    this.pts.geometry.attributes.position.needsUpdate = true;
+  },
+};
+
+// =====================================================================
 //  Actors: data, poses, instanced bot bodies, cosmetic player rig
 // =====================================================================
 const actors = []; let player = null; let nextId = 1;
@@ -3916,7 +4424,7 @@ const BotRig = {
   },
 };
 function randomLook() {
-  const o = pick(COS.outfit.filter(c => !c.personal)), bp = pick(COS.backpack.filter(b => b.c)), gl = pick(COS.glider.filter(g => g.id !== 'umbrella'));
+  const o = pick(COS.outfit.filter(c => !c.personal && !Xmas.gone(c))), bp = pick(COS.backpack.filter(b => b.c && !Xmas.gone(b))), gl = pick(COS.glider.filter(g => g.id !== 'umbrella' && !Xmas.gone(g)));
   return { outfit: o.id, body: Math.random() < 0.5 ? 'woman' : 'man', shirt: o.shirt, pants: o.pants, skin: o.skin, sleeve: o.sleeve, hat: o.hair != null ? o.hair : o.hatC, pack: bp.c, glider: gl.c, gun: 0x444444 };
 }
 
@@ -4100,6 +4608,7 @@ function hornsModel(o, head, hs, c, k = 1, w = 1) {   // k: longer horns so they
   for (const sx of [-1, 1]) { const g = new THREE.ConeGeometry(0.075 * w, 0.396 * k, 10).translate(0, 0.188 * k, 0); const m = new THREE.Mesh(g, mat); m.position.set(sx * 0.12, top - 0.07, 0.02); m.rotation.z = -sx * 0.55; m.rotation.x = -0.12; m.castShadow = true; head.add(m); }
 }
 function hatModel(o, head, hs, skn) {
+  if (!o._xh && XmasHats.build(o, head, hs, skn)) return;   // the Christmas Takeover skins' hats (src/11_xmas.js)
   if (o.hat === 'dreads') { dreadsModel(o, head, skn); if (o.horns) hornsModel(o, head, hs, o.horns, 1.44, 1.2); return; }
   if (o.hat === 'afro') { afroModel(o, head); return; }
   if (o.hat === 'spikes') { spikesModel(o, head); return; }
@@ -4262,7 +4771,7 @@ function packModel(id, torso) {
       for (const x of [0.22, 0.27]) K.cyl(0.018, 0.018, 0.03, x, 0.2, cz + 0.03, 0xc8ccd4);
       K.tor(0.21, 0.018, 0, 0.2, cz + 0.04, 0x1a1a1e, 0, 0, 0, Math.PI); for (const sx of [-1, 1]) K.box(0.04, 0.04, 0.04, sx * 0.21, 0.2, cz + 0.04, 0x8a8f9a);   // handle
       K.cyl(0.006, 0.004, 0.5, -0.36, 0.38, cz + 0.05, 0xc8ccd4, 0, 0, 0.55); K.sph(0.012, -0.5, 0.6, cz + 0.05, 0xc8ccd4);   // antenna
-    }
+    } else if (b.xmas) XmasCos.pack(id, K, c, Z);   // Christmas Takeover back bling (src/34_xmasworld.js)
   });
   torso.add(m);
 }
@@ -4310,7 +4819,7 @@ function pickModel(id, parent) {
       const bg = new THREE.ExtrudeGeometry(g, { depth: 0.07, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }); bg.rotateX(R); bg.translate(0, 0.008, 0.56); K.geo(bg, pc.c);
       K.box(0.08, 0.02, 0.22, 0, 0.045, 0.78, 0xf2f2f2); for (const z of [0.72, 0.82]) { K.box(0.06, 0.016, 0.03, 0, 0.056, z, 0x1a1a1e); for (let i = 0; i < 6; i++) K.cyl(0.003, 0.003, 0.004, -0.0125 + i * 0.005, 0.066, z, 0xd8dce4); }   // pickguard + pickups
       K.box(0.06, 0.02, 0.025, 0, 0.05, 0.92, 0xb8bec6); for (const [x, z] of [[0.08, 0.86], [0.1, 0.94]]) K.cyl(0.016, 0.016, 0.02, x, 0.05, z, 0x1a1a1e);   // bridge + knobs
-    }
+    } else if (pc.xmas) XmasCos.pick(id, K, pc);   // Christmas Takeover harvest tool (src/34_xmasworld.js)
   });
   parent.add(m);
 }
@@ -4646,7 +5155,7 @@ function shadeHex(hex, k) { return _c2.setHex(hex).multiplyScalar(k).getHex(); }
 const GUN_ANCH = { ar: { m: [0.03, 0.69], d: [-0.12, 0.08], t: [0.165, -0.01] }, smg: { m: [0.02, 0.4], d: [-0.12, 0.1], t: [0.17, 0.02] }, pistol: { m: [0.035, 0.17], d: [-0.105, -0.04], t: [0.075, 0.06] },
   shotgun: { m: [0.046, 0.66], d: [-0.07, 0.06], t: [0.095, 0.02] }, sniper: { m: [0.03, 0.82], d: [-0.09, 0.06], t: [0.16, 0.03] }, rocket: { m: [0.06, 0.66], d: [-0.05, 0.1], t: [0.16, 0.1] } };
 function gunGeo(type, rarity, wrap, simple, vis) {
-  const key = type + '|' + rarity + '|' + wrap + '|' + (simple ? 1 : 0) + '|' + (vis ? vis.mods.join(',') + vis.tone : '');
+  const xg = XmasGuns.wanted(wrap), key = type + '|' + rarity + '|' + wrap + '|' + (simple ? 1 : 0) + '|' + (vis ? vis.mods.join(',') + vis.tone : '') + (xg ? '|x' : '');
   if (_gunGeo.has(key)) return _gunGeo.get(key);
   const L = [], seg = simple ? 7 : 14, detail = !simple;
   const factory = wrap === 0x3a3a42, rc = RARITY[rarity].hex, body = factory && vis && vis.tone ? vis.tone : wrap, dark = 0x1c1d21, metal = 0x2c2f35, poly = 0x25262b, glass = 0x7fd8ff, wood = 0x7a4a26, brass = 0xc8a040;
@@ -4807,6 +5316,7 @@ function gunGeo(type, rarity, wrap, simple, vis) {
   }
   if (EQ) { const n = 7, z0 = -0.12, len = type === 'pistol' ? 0.16 : type === 'rocket' ? 0.6 : 0.34, cols = [0x2fe7ff, 0x7cff4f, 0xffe14a, 0xff7a2a, 0xff3fa6, 0x9b6bff, 0x2fe7ff];
     for (let i = 0; i < n; i++) { const h = 0.012 + 0.03 * Math.abs(Math.sin(i * 1.7 + 0.6)); for (const sx of [-1, 1]) B(0.004, h, len / n * 0.7, sx * (type === 'rocket' ? 0.07 : type === 'pistol' ? 0.018 : 0.034), (type === 'rocket' ? 0.06 : 0.03) - 0.015 + h / 2, z0 + (i + 0.5) * len / n, cols[i]); } }
+  if (xg) XmasGuns.deco(type, L, B, C, { wrap, body, acc, detail });   // Christmas Takeover finish (src/34_xmasworld.js); rarity colours stay
   // merge into one coloured geometry
   const P = [], N = [], Cc = [], c = new THREE.Color();
   for (const [g0, hex] of L) {
@@ -6166,7 +6676,7 @@ function openChest(c, a) {
     const per = 5;
     items.forEach((it, i) => { const row = Math.floor(i / per), inRow = Math.min(per, items.length - row * per), sp = (i % per - (inRow - 1) / 2) * 0.75, fd = 1.3 + row * 0.8; const x = c.x + fx * fd + fz * sp, z = c.z + fz * fd - fx * sp; Pickups.spawn(it, x, Math.max(c.y, groundAt(x, z, c.y + 0.6)), z); });
   } else botGive(a, items, near ? { x: c.x, y: c.y, z: c.z } : null);
-  if (near) { FX.burst(c.x, c.y + 0.8, c.z, c.kind === 'exotic' ? 0x2fe0d0 : 0xffd84a, 16, 3, 0.8, 0.12, -1); if (Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest(); }
+  if (near) { FX.burst(c.x, c.y + 0.8, c.z, c.kind === 'exotic' ? 0x2fe0d0 : 0xffd84a, 16, 3, 0.8, 0.12, -1); if (Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest(); XmasWorld.opened(c); }
   if (a === player) HUD.dirty = true;
   // Music Concert Ticket: one per season, a tiny chance in any chest you open
   if (a === player && !Profile.ticket() && (Math.random() < TICKET_CHANCE || window.__forceTicket)) Ticket.found(c);
@@ -6379,7 +6889,7 @@ const Vehicles = {
   list: [],
   clear() { for (const v of this.list) { if (v.mesh.parent) v.mesh.parent.remove(v.mesh); } this.list = []; },
   add(c) {
-    const mesh = buildStreetCar(c.color); W.group.add(mesh);
+    const mesh = buildStreetCar(c.color); W.group.add(mesh); XmasWorld.snowCar(mesh);
     const v = { x: c.x, y: c.y, z: c.z, yaw: c.rot, pitch: 0, speed: 0, vy: 0, mesh, hp: 420, driver: null, wrecked: false, col: null, spin: 0, steer: 0 };
     this.makeCol(v); this.sync(v); this.list.push(v); return v;
   },
@@ -7779,6 +8289,7 @@ const CharPool = {
         for (let i = 0; i < cand.length && free.length; i++) {
           const R = free.pop(), a = cand[i][1]; R.actor = a; a._cm = R; a._dieT = null;
           CharModel.setLook(R, a.look || {}); CharModel.reset(R); R.gunKey = null; R.root.visible = true; BotRig.hide(a.ri);
+          Guard.run('xmas boss', () => XmasWorld.bossKit(R));   // Santa hat, cape and lights on the bosses (Christmas Takeover)
         }
       }
     }
@@ -8727,8 +9238,8 @@ const Match = {
     const isW = v.boss === 'warden';
     const boss = newActor({
       name: isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
-      look: isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066 }
-        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 },   // far away; up close she wears her own body (src/79d_mariamodel.js)
+      look: XmasWorld.bossLook(isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066 }
+        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, isW),   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
     boss.inv[1] = makeWeapon(isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
     boss.pos.set(v.x, v.fy, v.z + 2); initBotAI(boss, 0.5); boss.ai.err = 0.06; boss.ai.home = boss.pos.clone();
@@ -11626,6 +12137,7 @@ const LOBBY_PAL = { sky: ['#071634', '#0b1f4a', '#0b1f4a', '#0e2656', '#123064']
 const Lobby = {
   scene: null, cam: null, rig: null, fake: null, t: 0, tab: 'play', cat: 'outfit', bus: null,
   init() {
+    XmasLobby.pal();   // Christmas Takeover colours for the stage (src/97d_xmaslobby.js)
     const s = this.scene = new THREE.Scene(); s.background = this.skyTex(); s.fog = new THREE.Fog(0x0b1f4a, 24, 80);
     s.add(new THREE.HemisphereLight(0xb8d4ff, 0x10284f, 0.85));
     const key = new THREE.DirectionalLight(0xffd9b0, 1.05); key.position.set(3, 6, 6); s.add(key);
@@ -11633,6 +12145,7 @@ const Lobby = {
     const plat = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.4, 0.4, 40), lam(0x163a7a)); plat.position.y = -0.2; s.add(plat);
     const ring = this.ring = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.05, 8, 64), basic(0x4fb0ff)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; s.add(ring);
     this.festival(s);
+    Guard.run('xmas lobby', () => XmasLobby.decorate(s));
     const isl = new THREE.Group(); const rock = new THREE.Mesh(new THREE.ConeGeometry(7, 9, 7), lam(0x4a5a7a)); rock.rotation.x = Math.PI; rock.position.y = -4.5; isl.add(rock);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 1.2, 7), lam(0x4f9a5a)); isl.add(top); isl.position.set(-14, 3, -30); isl.visible = false; s.add(isl); this.isl = isl;   // (the festival stage stands where the island used to float)
     const sp = []; for (let i = 0; i < 400; i++) sp.push(rnd(-60, 60), rnd(-5, 40), rnd(-60, -20));
@@ -11658,6 +12171,7 @@ const Lobby = {
     this.fake = newActor({ state: 'ground', onGround: true, inv: [{ kind: 'pick' }, makeWeapon('ar', 4), null, null, null, null], slot: 0 });
     this.rebuild();
     this.bindUI(); this.refresh();
+    Guard.run('xmas lobby', () => XmasLobby.dom());
     // the × on the Nautiq ad hides it until the page is reloaded (and doesn't open the game)
     $('adNautiqX').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('adNautiq').hidden = true; });
   },
@@ -11672,8 +12186,8 @@ const Lobby = {
     const gr = g.createLinearGradient(0, 0, 1024, 320); gr.addColorStop(0, '#06122c'); gr.addColorStop(1, '#0b1f4a'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 320);
     g.fillStyle = 'rgba(255,255,255,0.04)'; for (let y = 0; y < 320; y += 6) g.fillRect(0, y, 1024, 2);   // LED rows
     g.textAlign = 'center'; g.textBaseline = 'middle'; const sid = Season.id();
-    g.font = '900 italic 62px "Barlow Condensed", Impact, sans-serif'; g.fillStyle = LOBBY_PAL.accent; g.fillText('SEASON ' + (sid + 1) + ' · LIVE NOW', 512, 82);
-    let fs = 150; const nm = Season.name().toUpperCase(); do { g.font = '900 italic ' + fs + 'px "Barlow Condensed", Impact, sans-serif'; fs -= 8; } while (g.measureText(nm).width > 960 && fs > 60);
+    g.font = '900 italic 62px "Barlow Condensed", Impact, sans-serif'; g.fillStyle = LOBBY_PAL.accent; g.fillText(Xmas.live ? 'CHRISTMAS EVENT · DEC 1 – JAN 6' : 'SEASON ' + (sid + 1) + ' · LIVE NOW', 512, 82);
+    let fs = 150; const nm = Xmas.live ? 'CHRISTMAS TAKEOVER' : Season.name().toUpperCase(); do { g.font = '900 italic ' + fs + 'px "Barlow Condensed", Impact, sans-serif'; fs -= 8; } while (g.measureText(nm).width > 960 && fs > 60);
     g.shadowColor = LOBBY_PAL.glow; g.shadowBlur = 26; g.fillStyle = '#ffffff'; g.fillText(nm, 512, 205); g.shadowBlur = 0;
     if (this.scrTex) this.scrTex.needsUpdate = true; this.scrSeason = sid; return c;
   },
@@ -11712,6 +12226,7 @@ const Lobby = {
   },
   festivalTick(dt) {
     const F = this.fest; if (!F) return;
+    Guard.run('xmas lobby', () => XmasLobby.tick(dt, this.t));
     if (Season.id() !== this.scrSeason) this.screenTex();
     F.scr.visible = F.frame.visible = innerWidth > 760;   // on phones the screen would sit behind the logo; the season card says it instead
     const on = !Perf.on; for (const b of F.beams) b.pivot.visible = on; F.spark.visible = on;
@@ -11849,9 +12364,9 @@ const Lobby = {
     $('scFill').style.width = (xp / XP_PER_LEVEL * 100).toFixed(1) + '%';
     $('scDaily').innerHTML = (d.lastDaily || 0) >= Profile.today() ? 'Daily bonus <b>+' + DAILY_XP + ' XP collected</b> · come back tomorrow' : 'Open FortDay each day for <b>+' + DAILY_XP + ' XP</b>';
     // one shop item in the spotlight each day
-    const pool = COS.outfit.filter(c => c.unlock === 'shop' && !Profile.owns(c) && !(c.limitedSeason != null && sid > c.limitedSeason));
+    const pool = COS.outfit.filter(c => c.unlock === 'shop' && !Profile.owns(c) && !(c.limitedSeason != null && sid > c.limitedSeason) && !Xmas.gone(c));
     const f = $('scFeat'); f.hidden = !pool.length;
-    if (pool.length) { const it = pool.find(c => c.id === 'nova') || pool[Profile.today() % pool.length]; this.featured = it; f.innerHTML = '<i>FEATURED</i><span></span><em>' + (it.price || 0).toLocaleString() + ' FortBux</em>'; f.querySelector('span').textContent = it.name; }
+    if (pool.length) { const it = (Xmas.live && pool.find(c => c.xmas)) || pool.find(c => c.id === 'nova') || pool[Profile.today() % pool.length]; this.featured = it; f.innerHTML = '<i>FEATURED</i><span></span><em>' + (it.price || 0).toLocaleString() + ' FortBux</em>'; f.querySelector('span').textContent = it.name; }
   },
   // what PLAY will start, in plain words (shown on the button)
   summary() {
@@ -11953,6 +12468,7 @@ const Lobby = {
     if (Profile.canClaim(it)) { Profile.claimPassSkin(it); Sfx.chest(); msg.textContent = it.name + ' is yours for free with the Battle Pass, and equipped.'; this.refresh(); return; }
     if (Profile.unlocked(it)) { d.eq[cat] = id; Profile.save(); msg.textContent = it.name + ' equipped.' + (cat === 'car' ? ' Get into any car to drive it.' : ''); this.refresh(); return; }
     if (it.limitedSeason != null && Season.id() > it.limitedSeason) { msg.textContent = it.name + ' was only available in ' + Season.name(it.limitedSeason) + '.'; return; }
+    if (Xmas.gone(it)) { msg.textContent = it.name + ' was only in the Christmas Takeover shop (December 1 – January 6).'; return; }
     if (d.coins < price) { msg.textContent = 'You need ' + (price - d.coins).toLocaleString() + ' more ' + COIN + '. Play matches to earn them.'; return; }
     d.coins -= price; d.owned[cat + ':' + id] = true; d.eq[cat] = id; Profile.save(); Sfx.chest();
     msg.textContent = 'Purchased and equipped. It is in your locker under ' + COS_CATS.find(c => c[0] === cat)[1] + '.'; this.refresh();
@@ -11973,6 +12489,7 @@ const Lobby = {
     } else $('shopDesc').textContent = DESC[sel.cat] || '';
     if (it.music) feats.unshift('Music Festival 2026 collection');
     if (it.limitedSeason != null) feats.unshift('Limited: only available in ' + Season.name(it.limitedSeason) + '. Once the season ends it leaves the Item Shop and will never return.');
+    if (it.xmas) feats.unshift('Christmas Takeover: limited. In the Item Shop until January 6, then it leaves for good. Once you have it, it stays yours.');
     if (it.unlock && it.unlock.startsWith('tier:')) feats.push('Also unlocks free at level ' + it.unlock.slice(5));
     if (it.unlock === 'win') feats.push('Also earned free by winning a match');
     if (!it.unlock) feats.push('Included with every account');
@@ -12009,12 +12526,12 @@ const Lobby = {
     $('lkTag').textContent = it.premium ? 'Premium' : RARITY[it.r].name;
     $('lkName').textContent = it.name;
     $('lkSub').textContent = catName + (own ? ' · In your collection' : ' · Not owned yet');
-    $('lkDesc').textContent = DESC[cat] + (it.limitedSeason != null ? ' Limited to ' + Season.name(it.limitedSeason) + ': it will never return once the season ends.' : '') + (own ? '' : it.unlock === 'chest' ? ' Get it: every chest you open has a 1 in 1,000 chance to hold it. Only one per player, and it is never sold in the Shop.' : ' Get it: ' + (how(it) ? how(it) + ', or ' : '') + 'buy it in the Item Shop for ' + itemPrice(it).toLocaleString() + ' ' + COIN + '.');
+    $('lkDesc').textContent = DESC[cat] + (it.limitedSeason != null ? ' Limited to ' + Season.name(it.limitedSeason) + ': it will never return once the season ends.' : '') + (it.xmas ? ' From the Christmas Takeover (December 1 – January 6).' : '') + (own ? '' : it.unlock === 'chest' ? ' Get it: every chest you open has a 1 in 1,000 chance to hold it. Only one per player, and it is never sold in the Shop.' : ' Get it: ' + (how(it) ? how(it) + ', or ' : '') + 'buy it in the Item Shop for ' + itemPrice(it).toLocaleString() + ' ' + COIN + '.');
     $('lkState').textContent = eq ? 'Equipped' : own ? 'Owned' : 'Locked';
     $('lkState').className = 'sd-price' + (own ? ' owned' : '');
     const bodyOk = cat === 'outfit' && !it.personal; $('lkBody').hidden = !bodyOk;
     if (bodyOk) for (const b of $('lkBody').querySelectorAll('button')) { const on = (d.eq.body || 'woman') === b.dataset.body; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
-    const gone = !own && it.limitedSeason != null && Season.id() > it.limitedSeason;   // a limited item after its season
+    const gone = !own && ((it.limitedSeason != null && Season.id() > it.limitedSeason) || Xmas.gone(it));   // a limited item after its season or event
     const btn = $('lkBtn'); btn.textContent = eq ? 'Equipped' : own ? 'Equip' : gone ? 'No longer available' : it.unlock === 'chest' ? 'Find it in a chest' : 'Get it in the Shop'; btn.disabled = eq || gone || (!own && it.unlock === 'chest'); btn.className = 'buy' + (eq ? ' owned' : own ? ' equip' : '');
   },
   shopIcon(cat, item) {
@@ -12046,18 +12563,19 @@ const Lobby = {
     if (this.tab === 'shop') {
       this.shopHero();
       $('shopBal').textContent = d.coins.toLocaleString();
-      const all = []; for (const [cat] of COS_CATS) for (const c of COS[cat]) if (c.unlock !== 'chest' && !(c.limitedSeason != null && Season.id() > c.limitedSeason && !Profile.owns(c))) all.push(c);   // chest finds are never sold; limited items leave after their season
+      const all = []; for (const [cat] of COS_CATS) for (const c of COS[cat]) if (c.unlock !== 'chest' && !(c.limitedSeason != null && Season.id() > c.limitedSeason && !Profile.owns(c)) && !(Xmas.gone(c) && !Profile.owns(c))) all.push(c);   // chest finds are never sold; limited items leave after their season
       const featured = c => c.premium || c.music || c.r >= 4;
       const filters = [['all', 'All', all.length], ['featured', 'Featured', all.filter(featured).length], ...COS_CATS.map(([k, n]) => [k, n, COS[k].length])];
-      $('shopFilters').innerHTML = filters.map(([k, n, c]) => `<button role="tab" aria-selected="${this.shopFilter === k}" class="${this.shopFilter === k ? 'on' : ''}" data-f="${k}">${n}<i>${c}</i></button>`).join('');
+      if (Xmas.live) filters.unshift(['xmas', 'Christmas Takeover', all.filter(c => c.xmas).length]); else if (this.shopFilter === 'xmas') this.shopFilter = 'all';
+      $('shopFilters').innerHTML = filters.map(([k, n, c]) => `<button role="tab" aria-selected="${this.shopFilter === k}" class="${this.shopFilter === k ? 'on' : ''}" data-f="${k}"${k === 'xmas' ? ' data-xmas="1"' : ''}>${n}<i>${c}</i></button>`).join('');
       const order = COS_CATS.map(c => c[0]);
-      const list = all.filter(c => this.shopFilter === 'all' ? true : this.shopFilter === 'featured' ? featured(c) : c.cat === this.shopFilter)
+      const list = all.filter(c => this.shopFilter === 'all' ? true : this.shopFilter === 'xmas' ? c.xmas : this.shopFilter === 'featured' ? featured(c) : c.cat === this.shopFilter)
         .sort((a, b) => (featured(b) && this.shopFilter === 'all') - (featured(a) && this.shopFilter === 'all') || order.indexOf(a.cat) - order.indexOf(b.cat) || a.r - b.r || a.name.localeCompare(b.name));
-      $('shopGrid').innerHTML = list.map(c => {
+      $('shopGrid').innerHTML = (this.shopFilter === 'xmas' ? XmasLobby.shopHead() : '') + list.map(c => {
         const own = Profile.unlocked(c), eq = d.eq[c.cat] === c.id, on = this.shopSel.cat === c.cat && this.shopSel.id === c.id, rc = c.premium ? '#ffd23a' : RARITY[c.r].css;
         const foot = Profile.canClaim(c) ? '<span class="scard-foot free">FREE · Pass</span>' : eq ? '<span class="scard-foot eq">Equipped</span>' : own ? '<span class="scard-foot owned">Owned</span>' : `<span class="scard-foot"><i class="coin"></i>${itemPrice(c).toLocaleString()}</span>`;
         const cat = COS_CATS.find(x => x[0] === c.cat)[1];
-        return `<button class="scard ${on ? 'on' : ''}" data-cat="${c.cat}" data-id="${c.id}" style="--rc:${rc}">${c.premium ? '<span class="prem">PREMIUM</span>' : ''}<span class="scard-art">${this.shopIcon(c.cat, c)}</span><span class="scard-body"><b>${esc(c.name)}</b><span>${c.premium ? 'Premium' : RARITY[c.r].name} · ${cat}</span></span>${foot}</button>`;
+        return `<button class="scard ${on ? 'on' : ''}${c.xmas ? ' xm' : ''}" data-cat="${c.cat}" data-id="${c.id}" style="--rc:${rc}">${c.premium ? '<span class="prem">PREMIUM</span>' : ''}${c.xmas ? '<span class="xm-lim">LIMITED</span>' : ''}<span class="scard-art">${this.shopIcon(c.cat, c)}</span><span class="scard-body"><b>${esc(c.name)}</b><span>${c.premium ? 'Premium' : RARITY[c.r].name} · ${cat}</span></span>${foot}</button>`;
       }).join('');
     }
     const tier = Profile.tier();
@@ -12454,7 +12972,18 @@ const UPDATE_KINDS = [
   ['fix', 'Bug fix', 'Things that were broken and now work', 'No bug fixes yet.', 1],
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 7],
 ];
-const UPDATES = [];
+const UPDATES = [
+  { date: '2026-12-04T16:55Z', kind: 'season', title: 'Christmas Takeover', notes: [
+    'From December 1 to January 6 the island is snowed in: snowy ground, frosted trees, snow on roofs, rocks and cars, icy water and a winter sky.',
+    'Christmas trees with presents in every town square, wreaths, candy canes, string lights, snowmen and lanterns along the roads.',
+    'Gentle falling snow, with the odd light snowstorm that never makes it harder to see.',
+    'Every chest is a wrapped present, Exotic chests are shimmering exotic presents and supply drops are big presents. Loot is exactly the same.',
+    'Festive finishes on every weapon. Rarity colours stay, and every stat is unchanged.',
+    'The Warden and Maria dress up for Christmas: Santa hats, red and white, capes and lights. Same fight as always.',
+    'A new limited Christmas Takeover section in the Item Shop: 4 skins, a Gift Sack, a Candy Cane Crusher, the Candy Wing glider and 2 wraps. Once you have them, they stay yours.',
+    'A Christmas lobby with a big tree, presents, snow and warm lights. Everything goes back to normal by itself on January 7.',
+  ] },
+];
 const Updates = {
   // when an entry went live (ms), or NaN
   at(u) { const d = String(u.date || ''); return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00Z' : d); },
@@ -12480,6 +13009,92 @@ const Updates = {
       return '<section class="upd-cat upd-' + k + '"><h3>' + name + ' <span>' + list.length + '</span></h3><p class="hint">' + sub + '</p><ul class="upd-items">' + items + '</ul></section>';
     }).join('');
     this.badge();
+  },
+};
+
+// =====================================================================
+//  Christmas Takeover in the lobby (see src/11_xmas.js for the dates): the title FORTDAY: CHRISTMAS EDITION,
+//  the CHRISTMAS EVENT badge, red, green and gold stage lights on a winter-night sky, a big decorated tree with
+//  presents, a snowman, snow on the stage, falling snow, a warm glow, a little bell when you change tab,
+//  and the limited Christmas Takeover section of the Item Shop. Every button and menu works as before.
+// =====================================================================
+Object.assign(SKIN_SHOW, { kringle: 'wave', frosty: 'groove', jingle: 'jacks', rudy: 'groove' });
+const XmasLobby = {
+  snow: null, bulbs: [],
+  pal() {
+    if (!Xmas.live) return;
+    Object.assign(LOBBY_PAL, { sky: ['#120a30', '#1f1650', '#2a1f62', '#3a2c78', '#4b3a8a'], arcA: 0xd8202e, arcB: 0x1f9a4a, beams: [0xffd27a, 0xffffff], spark: [0xffffff, 0xffe6a8, 0xffd27a], accent: '#ffd27a', glow: '#ff3a4a', ring: 0xffd27a, side: 0x1f9a4a });
+  },
+  decorate(s) {
+    if (!Xmas.live) return;
+    const Z = -9, snowC = 0xeef3fb, L = [], G = [];
+    // snow on the stage floor and on your platform
+    { const g = new THREE.CylinderGeometry(10.95, 10.95, 0.05, 48, 1, false, Math.PI * 0.08, Math.PI * 0.84); g.rotateY(Math.PI); L.push([g.translate(0, -0.3, Z + 1), snowC]); }
+    L.push([new THREE.CylinderGeometry(2.09, 2.09, 0.02, 40).translate(0, 0.0, 0), 0xf4f8fd]);
+    for (let i = 0; i < 16; i++) { const a = Math.PI * (0.12 + i / 15 * 0.76), r = 10.5 + (i % 3) * 0.2; L.push([new THREE.SphereGeometry(0.6 + (i % 4) * 0.15, 10, 6).scale(1.6, 0.45, 1.2).translate(-r * Math.sin(a), -0.3, Z + 1 - r * Math.cos(a)), snowC]); }   // drifts along the stage's edge
+    // the big tree, back left
+    const tx = -6.1, tz = -5.6, th = [0x1f6b3a, 0x237a44];
+    L.push([new THREE.CylinderGeometry(0.22, 0.3, 0.9, 8).translate(tx, 0.15, tz), 0x5a3a22]);
+    let top = 0;
+    for (let i = 0; i < 5; i++) { const r = 1.9 - i * 0.34, h = 1.5, y = 0.45 + i * 0.95; L.push([new THREE.ConeGeometry(r, h, 16).translate(tx, y + h / 2, tz), th[i % 2]]); L.push([new THREE.ConeGeometry(r * 0.5, h * 0.28, 16).translate(tx, y + h * 0.86, tz), 0xf4f8fc]); top = y + h; }
+    // ornaments and lights in three sets that twinkle in turn
+    const cols = [[0xff3a3a, 0xffd23a], [0x3ab8ff, 0xffffff], [0x3aff6a, 0xff7ad8]];
+    this.bulbs = cols.map(() => []);
+    for (let i = 0; i < 5; i++) for (let k = 0; k < 9; k++) {
+      const r = 1.9 - i * 0.34, f = 0.2 + ((k * 7) % 5) / 10, a = k / 9 * TAU + i, rr = r * (1 - f) + 0.06, y = 0.45 + i * 0.95 + 1.5 * f, set = (k + i) % 3;
+      this.bulbs[set].push([new THREE.SphereGeometry(k % 2 ? 0.09 : 0.06, 8, 6).translate(tx + Math.cos(a) * rr, y, tz + Math.sin(a) * rr), cols[set][k % 2]]);
+    }
+    this.bulbs = this.bulbs.map(list => { const m = mergedColored(list); m.material = new THREE.MeshBasicMaterial({ vertexColors: true }); s.add(m); return m; });
+    G.push([new THREE.OctahedronGeometry(0.34, 0).scale(1, 1.3, 0.45).translate(tx, top + 0.22, tz), 0xffe066], [new THREE.OctahedronGeometry(0.28, 0).scale(1.3, 0.45, 0.45).translate(tx, top + 0.22, tz), 0xffe066]);
+    // presents round the tree and in front of the speakers
+    const P = [[0xc8202e, 0xffd24a], [0x1f8a4a, 0xffffff], [0x3a6fd8, 0xffd24a], [0xffd24a, 0xc8202e], [0xf4f4f4, 0xc8202e], [0x8a3fd0, 0xffffff]];
+    const gift = (x, z, w, h, k, ry = 0) => {
+      const [wc, rc] = P[k % P.length], m = new THREE.Matrix4().makeRotationY(ry), put = (g, c) => L.push([g.applyMatrix4(m).translate(x, -0.28, z), c]);
+      put(new THREE.BoxGeometry(w, h, w).translate(0, h / 2, 0), wc); put(new THREE.BoxGeometry(w + 0.02, h + 0.01, w * 0.16).translate(0, h / 2, 0), rc); put(new THREE.BoxGeometry(w * 0.16, h + 0.01, w + 0.02).translate(0, h / 2, 0), rc);
+      for (const sx of [-1, 1]) put(new THREE.TorusGeometry(w * 0.15, w * 0.045, 6, 12).rotateY(sx * 0.8).translate(sx * w * 0.1, h + w * 0.1, 0), rc);
+    };
+    [[-4.6, -4.4, 0.7, 0.55], [-5.4, -3.9, 0.5, 0.42], [-7.3, -4.3, 0.6, 0.7], [-6.6, -3.7, 0.45, 0.35], [-4.9, -6.4, 0.55, 0.5], [-7.6, -6.2, 0.5, 0.45], [6.3, -7.6, 0.6, 0.5], [7.4, -7.0, 0.45, 0.38], [-7.4, -7.8, 0.5, 0.6]].forEach(([x, z, w, h], i) => gift(x, z, w, h + 0.28, i, i * 0.6));
+    // a snowman, back right
+    { const x = 7.0, z = -5.2, W2 = 0xf6f8fc; L.push([new THREE.SphereGeometry(0.7, 16, 12).translate(x, 0.25, z), W2], [new THREE.SphereGeometry(0.5, 16, 12).translate(x, 1.1, z), W2], [new THREE.SphereGeometry(0.36, 16, 12).translate(x, 1.75, z), W2]);
+      for (const sx of [-1, 1]) L.push([new THREE.SphereGeometry(0.045, 8, 6).translate(x + sx * 0.12 - 0.1, 1.83, z + 0.32), 0x16161a]);
+      L.push([new THREE.ConeGeometry(0.06, 0.3, 10).rotateX(Math.PI / 2).rotateY(-0.35).translate(x - 0.1, 1.73, z + 0.45), 0xff7a1a]);
+      L.push([new THREE.TorusGeometry(0.34, 0.075, 8, 18).rotateX(Math.PI / 2).translate(x, 1.45, z), 0xc8202e], [new THREE.CylinderGeometry(0.34, 0.34, 0.04, 16).translate(x, 2.06, z), 0x16161a], [new THREE.CylinderGeometry(0.22, 0.24, 0.38, 16).translate(x, 2.26, z), 0x16161a], [new THREE.CylinderGeometry(0.245, 0.245, 0.07, 16).translate(x, 2.12, z), 0xc8202e]);
+      for (const sx of [-1, 1]) L.push([new THREE.CylinderGeometry(0.025, 0.035, 0.85, 6).rotateZ(sx * 1.05).translate(x + sx * 0.78, 1.3, z), 0x5a3a22]);
+    }
+    // candy canes either side of the stage
+    for (const sx of [-1, 1]) { const x = sx * 3.6, z = -2.2; for (let i = 0; i < 8; i++) L.push([new THREE.CylinderGeometry(0.07, 0.07, 0.18, 10).translate(x, i * 0.18 - 0.15, z), i % 2 ? 0xf6f6f2 : 0xd8202e]); L.push([new THREE.TorusGeometry(0.2, 0.07, 8, 14, Math.PI).translate(x - sx * 0.2, 1.3, z), 0xd8202e]); }
+    const m = mergedColored(L); s.add(m);
+    if (G.length) { const g = mergedColored(G); g.material = new THREE.MeshBasicMaterial({ vertexColors: true }); s.add(g); }
+    // warm golden light by the tree
+    const warm = new THREE.PointLight(0xffb86a, 1.3, 13, 1.6); warm.position.set(tx + 1.2, 2.2, tz + 1.6); s.add(warm);
+    // falling snow over the whole stage
+    const N = 520, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { pos[i * 3] = rnd(-16, 16); pos[i * 3 + 1] = rnd(-1, 13); pos[i * 3 + 2] = rnd(-16, 6); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.snow = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.9, depthWrite: false })); s.add(this.snow);
+  },
+  tick(dt, t) {
+    if (!this.snow) return;
+    const still = Perf.on; this.snow.visible = !still;
+    this.bulbs.forEach((m, i) => { const k = still ? 1 : 0.55 + 0.45 * Math.max(0, Math.sin(t * 2.2 - i * 2.1)); m.material.color.setScalar(k); });
+    if (still) return;
+    const a = this.snow.geometry.attributes.position.array;
+    for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * (0.7 + (i % 5) * 0.08); a[i] += Math.sin(t * 0.6 + i) * dt * 0.2; if (a[i + 1] < -1) { a[i + 1] = 13; a[i] = rnd(-16, 16); } }
+    this.snow.geometry.attributes.position.needsUpdate = true;
+  },
+  // the title, the event badge, the page title, a bell on tab changes, and the shop opens on the Christmas section
+  dom() {
+    document.body.classList.toggle('xmas', Xmas.live);
+    if (!Xmas.live) return;
+    document.title = 'FortDay: Christmas Edition';
+    const lg = document.querySelector('#lobby .logo');
+    if (lg) { lg.classList.add('xmas'); lg.setAttribute('aria-label', 'FortDay: Christmas Edition'); lg.innerHTML = '<i class="xm-cap" aria-hidden="true"></i><span class="xm-l1">FORT<span>DAY:</span></span><small aria-hidden="true">CHRISTMAS EDITION</small>'; }
+    const b = $('xmasBadge'); if (b) b.hidden = false;
+    $('tabs').addEventListener('click', e => { if (!e.target.closest('button')) return; Sfx.init(); [1568, 2093, 2637].forEach((f, i) => Sfx.tone(f, 0.22, 'sine', 0.035, 0, i * 0.045)); });   // a little sleigh bell
+    Lobby.shopFilter = 'xmas'; Lobby.shopSel = { cat: 'outfit', id: 'kringle' };
+  },
+  shopHead() {
+    return '<div class="xm-shop-head"><b>Christmas Takeover</b><span>Limited Christmas skins and items. In the shop until January 6, then they leave for good. Cosmetic only.</span></div>';
   },
 };
 
@@ -12694,6 +13309,7 @@ function step(now) {
     Guard.run('rockets', () => Rockets.update(dt));
     Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('reboot', () => Reboot.update(dt));
     Guard.run('maria pulse', () => BossPulse.update(dt));
+    Guard.run('xmas snow', () => XmasSnow.update(dt));   // Christmas Takeover snowfall (looks only)
     Guard.run('dev', () => Dev.tick());
     Guard.run('interact', () => Interact.find());
   }

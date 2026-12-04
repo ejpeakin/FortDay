@@ -189,7 +189,7 @@ const BotRig = {
   },
 };
 function randomLook() {
-  const o = pick(COS.outfit.filter(c => !c.personal)), bp = pick(COS.backpack.filter(b => b.c)), gl = pick(COS.glider.filter(g => g.id !== 'umbrella'));
+  const o = pick(COS.outfit.filter(c => !c.personal && !Xmas.gone(c))), bp = pick(COS.backpack.filter(b => b.c && !Xmas.gone(b))), gl = pick(COS.glider.filter(g => g.id !== 'umbrella' && !Xmas.gone(g)));
   return { outfit: o.id, body: Math.random() < 0.5 ? 'woman' : 'man', shirt: o.shirt, pants: o.pants, skin: o.skin, sleeve: o.sleeve, hat: o.hair != null ? o.hair : o.hatC, pack: bp.c, glider: gl.c, gun: 0x444444 };
 }
 
@@ -373,6 +373,7 @@ function hornsModel(o, head, hs, c, k = 1, w = 1) {   // k: longer horns so they
   for (const sx of [-1, 1]) { const g = new THREE.ConeGeometry(0.075 * w, 0.396 * k, 10).translate(0, 0.188 * k, 0); const m = new THREE.Mesh(g, mat); m.position.set(sx * 0.12, top - 0.07, 0.02); m.rotation.z = -sx * 0.55; m.rotation.x = -0.12; m.castShadow = true; head.add(m); }
 }
 function hatModel(o, head, hs, skn) {
+  if (!o._xh && XmasHats.build(o, head, hs, skn)) return;   // the Christmas Takeover skins' hats (src/11_xmas.js)
   if (o.hat === 'dreads') { dreadsModel(o, head, skn); if (o.horns) hornsModel(o, head, hs, o.horns, 1.44, 1.2); return; }
   if (o.hat === 'afro') { afroModel(o, head); return; }
   if (o.hat === 'spikes') { spikesModel(o, head); return; }
@@ -535,7 +536,7 @@ function packModel(id, torso) {
       for (const x of [0.22, 0.27]) K.cyl(0.018, 0.018, 0.03, x, 0.2, cz + 0.03, 0xc8ccd4);
       K.tor(0.21, 0.018, 0, 0.2, cz + 0.04, 0x1a1a1e, 0, 0, 0, Math.PI); for (const sx of [-1, 1]) K.box(0.04, 0.04, 0.04, sx * 0.21, 0.2, cz + 0.04, 0x8a8f9a);   // handle
       K.cyl(0.006, 0.004, 0.5, -0.36, 0.38, cz + 0.05, 0xc8ccd4, 0, 0, 0.55); K.sph(0.012, -0.5, 0.6, cz + 0.05, 0xc8ccd4);   // antenna
-    }
+    } else if (b.xmas) XmasCos.pack(id, K, c, Z);   // Christmas Takeover back bling (src/34_xmasworld.js)
   });
   torso.add(m);
 }
@@ -583,7 +584,7 @@ function pickModel(id, parent) {
       const bg = new THREE.ExtrudeGeometry(g, { depth: 0.07, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }); bg.rotateX(R); bg.translate(0, 0.008, 0.56); K.geo(bg, pc.c);
       K.box(0.08, 0.02, 0.22, 0, 0.045, 0.78, 0xf2f2f2); for (const z of [0.72, 0.82]) { K.box(0.06, 0.016, 0.03, 0, 0.056, z, 0x1a1a1e); for (let i = 0; i < 6; i++) K.cyl(0.003, 0.003, 0.004, -0.0125 + i * 0.005, 0.066, z, 0xd8dce4); }   // pickguard + pickups
       K.box(0.06, 0.02, 0.025, 0, 0.05, 0.92, 0xb8bec6); for (const [x, z] of [[0.08, 0.86], [0.1, 0.94]]) K.cyl(0.016, 0.016, 0.02, x, 0.05, z, 0x1a1a1e);   // bridge + knobs
-    }
+    } else if (pc.xmas) XmasCos.pick(id, K, pc);   // Christmas Takeover harvest tool (src/34_xmasworld.js)
   });
   parent.add(m);
 }

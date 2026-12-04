@@ -273,8 +273,8 @@ const Match = {
     const isW = v.boss === 'warden';
     const boss = newActor({
       name: isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
-      look: isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066 }
-        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 },   // far away; up close she wears her own body (src/79d_mariamodel.js)
+      look: XmasWorld.bossLook(isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066 }
+        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, isW),   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
     boss.inv[1] = makeWeapon(isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
     boss.pos.set(v.x, v.fy, v.z + 2); initBotAI(boss, 0.5); boss.ai.err = 0.06; boss.ai.home = boss.pos.clone();

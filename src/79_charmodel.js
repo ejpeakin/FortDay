@@ -1076,6 +1076,7 @@ const CharPool = {
         for (let i = 0; i < cand.length && free.length; i++) {
           const R = free.pop(), a = cand[i][1]; R.actor = a; a._cm = R; a._dieT = null;
           CharModel.setLook(R, a.look || {}); CharModel.reset(R); R.gunKey = null; R.root.visible = true; BotRig.hide(a.ri);
+          Guard.run('xmas boss', () => XmasWorld.bossKit(R));   // Santa hat, cape and lights on the bosses (Christmas Takeover)
         }
       }
     }

@@ -946,4 +946,32 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
   .arm-dlg h2{font-size:24px}
 }
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+/* ---- Christmas Takeover (December 1 – January 6; src/97d_xmaslobby.js) ---- */
+.logo.xmas{position:relative;display:flex;flex-direction:column;line-height:.92}
+.logo.xmas .xm-l1{color:inherit}.logo.xmas .xm-l1>span{color:#ff4a54;text-shadow:0 3px 0 #5a0a12}
+.logo.xmas small{display:block;font-size:13px;letter-spacing:.18em;font-style:normal;color:#ffe08a;text-shadow:0 2px 0 #0b2a6e;margin-top:3px}
+.xm-cap{position:absolute;left:-9px;top:-13px;width:30px;height:22px;transform:rotate(-18deg);pointer-events:none;
+  background:radial-gradient(circle at 92% 30%,#fff 0 4px,transparent 4.5px),linear-gradient(#0000 0 0);}
+.xm-cap::before{content:"";position:absolute;left:3px;bottom:5px;width:20px;height:16px;background:#d8202e;clip-path:polygon(0 100%,100% 100%,82% 0)}
+.xm-cap::after{content:"";position:absolute;left:0;bottom:0;width:26px;height:7px;border-radius:4px;background:#fff}
+.xmas-badge{position:fixed;left:max(16px,var(--sl));top:calc(78px + var(--st));z-index:21;display:grid;grid-template-columns:auto auto;column-gap:9px;align-items:center;
+  padding:7px 14px 7px 9px;border-radius:12px;background:linear-gradient(135deg,rgba(150,14,26,.92),rgba(18,92,52,.92));border:1px solid rgba(255,224,138,.65);
+  box-shadow:0 6px 22px rgba(0,0,0,.35),0 0 18px rgba(255,190,90,.25);pointer-events:none}
+.xmas-badge[hidden]{display:none}
+.xmas-badge i{grid-row:1 / 3;width:26px;height:30px;background:linear-gradient(#0000,#0000),
+  conic-gradient(from 150deg at 50% 0,#0000 0 60deg,#0000 0);position:relative}
+.xmas-badge i::before{content:"";position:absolute;inset:3px 2px 6px;background:#2fbf5a;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.xmas-badge i::after{content:"";position:absolute;left:10px;bottom:1px;width:6px;height:6px;background:#7a4a26;box-shadow:0 -27px 0 -1px #ffe066}
+.xmas-badge b{font:900 italic 17px/1 var(--f-display);letter-spacing:.06em;color:#fff}
+.xmas-badge span{font:700 11px/1.2 var(--f-body,inherit);letter-spacing:.14em;color:#ffe08a}
+#lobby.shop-wide ~ .xmas-badge,body.xmas #lobby.shop-wide .xmas-badge{display:none}
+@media (max-width:760px){.xmas-badge{display:none!important}.logo.xmas small{font-size:10px}}   /* phones: the title says it; the badge would cover PLAY */
+#shopFilters [data-xmas]{background:linear-gradient(135deg,#a8101c,#1a7a40);border-color:#ffe08a;color:#fff}
+#shopFilters [data-xmas].on{box-shadow:0 0 0 2px #ffe08a inset,0 0 14px rgba(255,200,100,.45)}
+.xm-shop-head{grid-column:1 / -1;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;
+  background:linear-gradient(120deg,rgba(168,16,28,.85),rgba(26,122,64,.85));border:1px solid rgba(255,224,138,.6)}
+.xm-shop-head b{font:900 italic 22px/1 var(--f-display);letter-spacing:.04em;color:#fff}
+.xm-shop-head span{font-size:13px;color:#ffeec0}
+.scard.xm{border-color:rgba(255,224,138,.55)}
+.xm-lim{position:absolute;top:6px;left:6px;z-index:1;padding:2px 6px;border-radius:6px;font:800 10px/1.2 var(--f-display);letter-spacing:.08em;color:#fff;background:linear-gradient(90deg,#c8102e,#1f8a3e)}
 </style>

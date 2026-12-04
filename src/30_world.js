@@ -619,6 +619,7 @@ function colorGeo(list) {
 }
 const _chestGeo = {}; let CHEST_MAT = null;
 function chestGeo(kind) {
+  if (Xmas.live) return XmasWorld.presentGeo(kind);   // Christmas Takeover: every chest is a wrapped present
   if (_chestGeo[kind]) return _chestGeo[kind];
   const [w1, w2, metal, dark, rivet] = { chest: [0xd9912a, 0xb9741f, 0xffc93a, 0x4a2a12, 0xfff3b0], exotic: [0x22a89c, 0x1a8a80, 0xd6eef0, 0x0e3d3a, 0xffffff], supply: [0x2f6fd0, 0x285fb4, 0xe6ebf2, 0x163a7a, 0xffffff] }[kind];
   const W = 1.1, H = 0.55, D = 0.72, R = D / 2, L = [];
@@ -658,7 +659,9 @@ function chestMesh(kind) {
     const lid = new THREE.Group(); lid.position.set(0, 0.55 * s, -0.35 * s); g.add(lid);
     const lm = new THREE.Mesh(GEO.unit, lam(C[1])); lm.scale.set(1.14 * s, 0.24 * s, 0.74 * s); lm.position.set(0, 0.12 * s, 0.35 * s); lid.add(lm);
     const lock = new THREE.Mesh(GEO.unit, basic(C[2])); lock.scale.set(0.16 * s, 0.2 * s, 0.06 * s); lock.position.set(0, 0.5 * s, 0.36 * s); g.add(lock);
-    base.castShadow = lm.castShadow = true; g.userData.lid = lid; g.userData.lock = lock; g.userData.s0 = 1.25; g.scale.setScalar(1.25); return g;
+    base.castShadow = lm.castShadow = true; g.userData.lid = lid; g.userData.lock = lock; g.userData.s0 = 1.25; g.scale.setScalar(1.25);
+    if (Xmas.live) XmasWorld.ammoPresent(g);
+    return g;
   }
   if (!CHEST_MAT) CHEST_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const G = chestGeo(kind);
@@ -751,24 +754,28 @@ function clearWorld() {
 
 function genWorld(key) {
   clearWorld();
-  const th = THEMES[key]; W.theme = th; W.key = key; W.waterY = th.waterY; W.noise = makeNoise(th.seed);
-  const nat = NAT[th.style], C = h => new THREE.Color(h);
+  Xmas.check();   // the Christmas Takeover look, from December 1 to January 6 (src/11_xmas.js); colours only
+  const th = Xmas.theme(THEMES[key]); W.theme = th; W.key = key; W.waterY = th.waterY; W.noise = makeNoise(th.seed);
+  const nat = Xmas.nat(th.style), C = h => new THREE.Color(h);
   W.TC = { grass: C(th.grass), grass2: C(th.grass2), sand: C(th.sand), sand2: C(th.sand).multiplyScalar(0.92), rock: C(th.rock), rock2: C(th.rock).multiplyScalar(0.76), snow: C(th.snow || 0xffffff), plaza: C(th.plaza), under: C(th.sand).multiplyScalar(0.7),
     deep: C(th.water).multiplyScalar(0.32), dry: C(nat.dry), dirt: C(nat.dirt), floor: C(th.grass2).multiplyScalar(0.7), path: C(nat.path) };
+  Xmas.tc(W.TC);
   const R = mulberry32(th.seed * 7 + 3), RN = mulberry32(th.seed * 13 + 5);
   W.group = new THREE.Group(); scene.add(W.group);
   placeSites(R); computeHeights(); buildPaths(RN); planLandmarks(RN); buildTerrain();
   for (const s of W.pois.concat(W.vaults)) {
     const b = new Batch(), eb = new Batch();
     if (s.kind === 'vault') { b.tough = true; buildVault(s, b, eb, R); } else buildPOI(s, b, eb, R);   // vault walls can't be mined through
+    Guard.run('xmas roofs', () => XmasWorld.frostBatch(b));   // snow on the roofs (Christmas Takeover)
     if (b.count) W.group.add(b.mesh(MAT.batch, true));
     if (eb.count) W.group.add(eb.mesh(MAT.glow, false));
   }
-  { const b = new Batch(), eb = new Batch(); buildPathMesh(eb); buildLandmarks(RN, b, eb); if (b.count) W.group.add(b.mesh(MAT.batch, true)); if (eb.count) W.group.add(eb.mesh(MAT.glow, false)); }
+  { const b = new Batch(), eb = new Batch(); buildPathMesh(eb); buildLandmarks(RN, b, eb); Guard.run('xmas roofs', () => XmasWorld.frostBatch(b)); if (b.count) W.group.add(b.mesh(MAT.batch, true)); if (eb.count) W.group.add(eb.mesh(MAT.glow, false)); }
   scatterChests(RN); scatterForest(RN); scatterBoulders(RN); if (!Net.inMatch) placeCars();   // cars are not shared between players yet
   GroundCover.build(); Nature.buildSky(RN);
   // exotic crates near three plazas
   const ps = W.pois.slice().sort(() => R() - 0.5).slice(0, 3);
   for (const p of ps) { const a = R() * TAU; addChest('exotic', p.x + Math.cos(a) * 11, p.h + 0.3, p.z + Math.sin(a) * 11, a, null); }
+  Guard.run('xmas decorations', () => XmasWorld.decorate());   // its own random numbers, no collision
   buildMapCanvas(); applyTheme(th); Nature.placeSun(); Nature.collectStatics();
 }

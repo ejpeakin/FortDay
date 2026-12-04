@@ -9,7 +9,7 @@ function shadeHex(hex, k) { return _c2.setHex(hex).multiplyScalar(k).getHex(); }
 const GUN_ANCH = { ar: { m: [0.03, 0.69], d: [-0.12, 0.08], t: [0.165, -0.01] }, smg: { m: [0.02, 0.4], d: [-0.12, 0.1], t: [0.17, 0.02] }, pistol: { m: [0.035, 0.17], d: [-0.105, -0.04], t: [0.075, 0.06] },
   shotgun: { m: [0.046, 0.66], d: [-0.07, 0.06], t: [0.095, 0.02] }, sniper: { m: [0.03, 0.82], d: [-0.09, 0.06], t: [0.16, 0.03] }, rocket: { m: [0.06, 0.66], d: [-0.05, 0.1], t: [0.16, 0.1] } };
 function gunGeo(type, rarity, wrap, simple, vis) {
-  const key = type + '|' + rarity + '|' + wrap + '|' + (simple ? 1 : 0) + '|' + (vis ? vis.mods.join(',') + vis.tone : '');
+  const xg = XmasGuns.wanted(wrap), key = type + '|' + rarity + '|' + wrap + '|' + (simple ? 1 : 0) + '|' + (vis ? vis.mods.join(',') + vis.tone : '') + (xg ? '|x' : '');
   if (_gunGeo.has(key)) return _gunGeo.get(key);
   const L = [], seg = simple ? 7 : 14, detail = !simple;
   const factory = wrap === 0x3a3a42, rc = RARITY[rarity].hex, body = factory && vis && vis.tone ? vis.tone : wrap, dark = 0x1c1d21, metal = 0x2c2f35, poly = 0x25262b, glass = 0x7fd8ff, wood = 0x7a4a26, brass = 0xc8a040;
@@ -170,6 +170,7 @@ function gunGeo(type, rarity, wrap, simple, vis) {
   }
   if (EQ) { const n = 7, z0 = -0.12, len = type === 'pistol' ? 0.16 : type === 'rocket' ? 0.6 : 0.34, cols = [0x2fe7ff, 0x7cff4f, 0xffe14a, 0xff7a2a, 0xff3fa6, 0x9b6bff, 0x2fe7ff];
     for (let i = 0; i < n; i++) { const h = 0.012 + 0.03 * Math.abs(Math.sin(i * 1.7 + 0.6)); for (const sx of [-1, 1]) B(0.004, h, len / n * 0.7, sx * (type === 'rocket' ? 0.07 : type === 'pistol' ? 0.018 : 0.034), (type === 'rocket' ? 0.06 : 0.03) - 0.015 + h / 2, z0 + (i + 0.5) * len / n, cols[i]); } }
+  if (xg) XmasGuns.deco(type, L, B, C, { wrap, body, acc, detail });   // Christmas Takeover finish (src/34_xmasworld.js); rarity colours stay
   // merge into one coloured geometry
   const P = [], N = [], Cc = [], c = new THREE.Color();
   for (const [g0, hex] of L) {

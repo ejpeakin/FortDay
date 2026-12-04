@@ -181,7 +181,7 @@ function openChest(c, a) {
     const per = 5;
     items.forEach((it, i) => { const row = Math.floor(i / per), inRow = Math.min(per, items.length - row * per), sp = (i % per - (inRow - 1) / 2) * 0.75, fd = 1.3 + row * 0.8; const x = c.x + fx * fd + fz * sp, z = c.z + fz * fd - fx * sp; Pickups.spawn(it, x, Math.max(c.y, groundAt(x, z, c.y + 0.6)), z); });
   } else botGive(a, items, near ? { x: c.x, y: c.y, z: c.z } : null);
-  if (near) { FX.burst(c.x, c.y + 0.8, c.z, c.kind === 'exotic' ? 0x2fe0d0 : 0xffd84a, 16, 3, 0.8, 0.12, -1); if (Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest(); }
+  if (near) { FX.burst(c.x, c.y + 0.8, c.z, c.kind === 'exotic' ? 0x2fe0d0 : 0xffd84a, 16, 3, 0.8, 0.12, -1); if (Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest(); XmasWorld.opened(c); }
   if (a === player) HUD.dirty = true;
   // Music Concert Ticket: one per season, a tiny chance in any chest you open
   if (a === player && !Profile.ticket() && (Math.random() < TICKET_CHANCE || window.__forceTicket)) Ticket.found(c);
@@ -394,7 +394,7 @@ const Vehicles = {
   list: [],
   clear() { for (const v of this.list) { if (v.mesh.parent) v.mesh.parent.remove(v.mesh); } this.list = []; },
   add(c) {
-    const mesh = buildStreetCar(c.color); W.group.add(mesh);
+    const mesh = buildStreetCar(c.color); W.group.add(mesh); XmasWorld.snowCar(mesh);
     const v = { x: c.x, y: c.y, z: c.z, yaw: c.rot, pitch: 0, speed: 0, vy: 0, mesh, hp: 420, driver: null, wrecked: false, col: null, spin: 0, steer: 0 };
     this.makeCol(v); this.sync(v); this.list.push(v); return v;
   },

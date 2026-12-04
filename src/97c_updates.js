@@ -15,7 +15,18 @@ const UPDATE_KINDS = [
   ['fix', 'Bug fix', 'Things that were broken and now work', 'No bug fixes yet.', 1],
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 7],
 ];
-const UPDATES = [];
+const UPDATES = [
+  { date: '2026-12-04T16:55Z', kind: 'season', title: 'Christmas Takeover', notes: [
+    'From December 1 to January 6 the island is snowed in: snowy ground, frosted trees, snow on roofs, rocks and cars, icy water and a winter sky.',
+    'Christmas trees with presents in every town square, wreaths, candy canes, string lights, snowmen and lanterns along the roads.',
+    'Gentle falling snow, with the odd light snowstorm that never makes it harder to see.',
+    'Every chest is a wrapped present, Exotic chests are shimmering exotic presents and supply drops are big presents. Loot is exactly the same.',
+    'Festive finishes on every weapon. Rarity colours stay, and every stat is unchanged.',
+    'The Warden and Maria dress up for Christmas: Santa hats, red and white, capes and lights. Same fight as always.',
+    'A new limited Christmas Takeover section in the Item Shop: 4 skins, a Gift Sack, a Candy Cane Crusher, the Candy Wing glider and 2 wraps. Once you have them, they stay yours.',
+    'A Christmas lobby with a big tree, presents, snow and warm lights. Everything goes back to normal by itself on January 7.',
+  ] },
+];
 const Updates = {
   // when an entry went live (ms), or NaN
   at(u) { const d = String(u.date || ''); return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00Z' : d); },

@@ -140,6 +140,7 @@ function step(now) {
     Guard.run('rockets', () => Rockets.update(dt));
     Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('reboot', () => Reboot.update(dt));
     Guard.run('maria pulse', () => BossPulse.update(dt));
+    Guard.run('xmas snow', () => XmasSnow.update(dt));   // Christmas Takeover snowfall (looks only)
     Guard.run('dev', () => Dev.tick());
     Guard.run('interact', () => Interact.find());
   }
