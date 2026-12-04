@@ -51,6 +51,7 @@ function rawHeight(x, z) {
 }
 
 function groundH(x, z) {
+  const P = W.pg; if (P && x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1) return P.y;   // the Playground's islet (src/88b_playground.js)
   const fx = (x + W.half) / W.cell, fz = (z + W.half) / W.cell;
   const ix = Math.floor(fx), iz = Math.floor(fz);
   if (ix < 0 || iz < 0 || ix >= W.N || iz >= W.N) return -12;
@@ -748,7 +749,7 @@ function clearWorld() {
   if (W.group) scene.remove(W.group);
   for (const g of W.disp) g.dispose(); W.disp = [];
   if (waterMesh) { waterMesh.material.dispose(); waterMesh = null; }
-  Grid.clear(); W.harv = []; W.houses = []; Houses.reset(); W.chests = []; W.footprints = []; W.carList = []; W.paths = []; W.pathGrid = null; W.spots = []; W.cls = null; Nature.clear();
+  W.pg = null; Grid.clear(); W.harv = []; W.houses = []; Houses.reset(); W.chests = []; W.footprints = []; W.carList = []; W.paths = []; W.pathGrid = null; W.spots = []; W.cls = null; Nature.clear();
   Pickups.clear(); Build.clear(); FX.clear(); Rockets.clear(); Vehicles.clear();
 }
 

@@ -89,7 +89,7 @@ const Armory = {
     return { w, wt: Object.keys(ARM_INFO).length, r, rt, f, ft: ARM_FINDS.length };
   },
   // ---- recording
-  practice() { return typeof Match !== 'undefined' && Match.mode === 'tutorial'; },
+  practice() { return typeof Match !== 'undefined' && (Match.mode === 'tutorial' || Match.mode === 'playground'); },
   recordWeapon(it) {
     if (!it || it.kind !== 'weapon' || !ARM_INFO[it.wid] || this.practice()) return;
     const A = this.data(), now = Date.now(); let rec = A.w[it.wid]; const isNew = !rec || !rec.n;

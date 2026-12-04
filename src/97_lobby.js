@@ -243,17 +243,18 @@ const Lobby = {
   // what PLAY will start, in plain words (shown on the button)
   summary() {
     const d = Profile.d, m = MODE_NAME[d.mode] || 'Solo';
+    if (d.mode === 'playground') return 'Playground · Free play';
     return [m, d.build ? 'Build' : 'No-Build', d.ranked && d.mode !== 'rumble' && Net.state !== 'room' ? 'Ranked' : ''].filter(Boolean).join(' · ');
   },
   // the mode card and the Unranked / Ranked switch next to PLAY
   modeBar() {
-    const d = Profile.d, room = typeof Net !== 'undefined' && Net.state === 'room', guest = room && !Net.isHost, br = d.mode !== 'rumble';
-    $('modeName').textContent = br ? 'Battle Royale' : 'Storm Rumble';
-    $('modeSub').textContent = [(d.mode === 'rumble' ? '16 vs 16' : MODE_NAME[d.mode]) || 'Solo', d.build ? 'Build' : 'No-Build'].join(' · ');
+    const d = Profile.d, room = typeof Net !== 'undefined' && Net.state === 'room', guest = room && !Net.isHost, pg = d.mode === 'playground', br = d.mode !== 'rumble' && !pg;
+    $('modeName').textContent = pg ? 'Playground' : br ? 'Battle Royale' : 'Storm Rumble';
+    $('modeSub').textContent = pg ? (room ? 'Free play · with your room' : 'Free play · Build') : [(d.mode === 'rumble' ? '16 vs 16' : MODE_NAME[d.mode]) || 'Solo', d.build ? 'Build' : 'No-Build'].join(' · ');
     $('modeBtn').disabled = guest; $('modeBtn').title = guest ? 'The host picks the mode' : 'Change mode';
     const off = !br || room, ranked = !!d.ranked && !off;
     for (const b of $('rankSeg').children) { const on = (b.dataset.ranked === '1') === ranked; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.disabled = off && b.dataset.ranked === '1'; }
-    $('rankSeg').title = !br ? 'Storm Rumble is always unranked' : room ? 'Matches with friends are unranked' : '';
+    $('rankSeg').title = pg ? 'The Playground is always unranked' : !br ? 'Storm Rumble is always unranked' : room ? 'Matches with friends are unranked' : '';
     $('lbFoot').classList.toggle('ranked', ranked);
     if (guest && !$('modeMenu').hidden) $('modeMenu').hidden = true;
   },
@@ -331,7 +332,7 @@ const Lobby = {
       Sfx.init(); Sfx.horn();
       Net.inMatch = Net.state === 'room';
       MapRotation.began(); Profile.d.theme = MapRotation.current();
-      Match.start({ mode: Profile.d.mode, build: Profile.d.mode === 'rumble' ? Profile.d.build : Profile.d.build, ranked: Profile.d.ranked && Profile.d.mode !== 'rumble' && !Net.inMatch, theme: Profile.d.theme });
+      Match.start({ mode: Profile.d.mode, build: Profile.d.mode === 'playground' ? true : Profile.d.build, ranked: Profile.d.ranked && Profile.d.mode !== 'rumble' && Profile.d.mode !== 'playground' && !Net.inMatch, theme: Profile.d.theme });
     });
     Net.initUI();
   },

@@ -291,10 +291,10 @@ function eliminate(t, src, o) {
   if (t.vehicle) Vehicles.exit(t, true);
   // the elimination drone takes the body (it stays visible until the flash); too far away to see: it just vanishes
   if (!ElimFX.start(t)) { if (t.ri >= 0) BotRig.hide(t.ri); FX.burst(t.pos.x, t.pos.y + 1.2, t.pos.z, 0x6fd0ff, 16, 4, 0.7, 0.14, -2); }
-  if (!Net.inMatch) { if (Match.mode !== 'tutorial') dropLoot(t); }
+  if (!Net.inMatch) { if (Match.mode !== 'tutorial' && Match.mode !== 'playground') dropLoot(t); }
   else if (!Net.applying) {   // this game owns the character: tell the others, and get its loot onto the ground
     const ev = { k: 'elim', id: t.id, src: src ? src.id : 0, o: Net.slim(o) };
-    if (Net.guest) ev.items = lootOf(t); else dropLoot(t);
+    if (Match.mode === 'playground') { /* you keep your loadout */ } else if (Net.guest) ev.items = lootOf(t); else dropLoot(t);
     Net.emit(ev);
   }
   if (src && src !== t) src.kills++;

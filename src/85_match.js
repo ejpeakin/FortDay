@@ -194,7 +194,7 @@ const Match = {
   state: 'lobby', mode: 'solo', build: true, ranked: false, theme: 'greenvale', time: 0, aliveCount: 0, teamsAlive: 0,
   score: [0, 0], ending: false, endT: 0, spectate: null, paused: false, result: null, deathShown: false, hasWinner: false,
   start(o) {
-    Object.assign(this, o); if (this.mode !== 'tutorial') { MapRotation.began(); Track.matches++; CloudSave.logPlay('match'); }   // the 30-day island timer starts with a player's first match
+    Object.assign(this, o); if (this.mode !== 'tutorial' && this.mode !== 'playground') { MapRotation.began(); Track.matches++; CloudSave.logPlay('match'); }   // the 30-day island timer starts with a player's first match
     this.state = 'loading'; $('loading').hidden = false; $('lobby').hidden = true; $('ldFill').style.width = '15%';
     $('ldMsg').textContent = 'Raising ' + THEMES[this.theme].name + '…';
     Sfx.init();
@@ -205,7 +205,8 @@ const Match = {
   },
   setup() {
     Net.building = true;
-    genWorld(this.theme); Reboot.setup(this.mode); BossPulse.clear();
+    genWorld(this.theme); Reboot.setup(this.mode); BossPulse.clear(); Playground.stop();
+    if (this.mode === 'playground') Playground.setup();   // the islet with the weapon stands, arena and teleporter
     // 1 in 50 ordinary chests becomes an Exotic Crate this match. The host rolls it and sends the list, so everyone sees the same crates.
     this.exotics = [];
     if (this.mode !== 'tutorial') {
@@ -220,11 +221,12 @@ const Match = {
     Net.humans.clear();
     player = newActor({ name: 'You', isPlayer: true, team: 0 });
     actors.push(player);
-    const N = this.mode === 'tutorial' ? 1 : this.mode === 'rumble' ? 32 : this.mode === 'trios' ? 99 : 100;   // Trios: 33 full teams of 3
+    const N = this.mode === 'tutorial' ? 1 : this.mode === 'playground' ? 1 + (Net.hosting ? Net.members.filter(m => m.id !== Net.me).length : 0) : this.mode === 'rumble' ? 32 : this.mode === 'trios' ? 99 : 100;   // Trios: 33 full teams of 3
     for (let i = 1; i < N; i++) {
-      const team = this.mode === 'rumble' ? (i < 16 ? 0 : 1) : Math.floor(i / (TEAM_SIZE[this.mode] || 1));
+      const team = this.mode === 'playground' ? i : this.mode === 'rumble' ? (i < 16 ? 0 : 1) : Math.floor(i / (TEAM_SIZE[this.mode] || 1));
       const hm = Net.hosting ? Net.slotMember(i, this.mode) : null;
       if (hm) { const h = newActor({ name: hm.name, team, ri: i - 1, look: Net.lookFromEq(hm.eq), remote: true, human: hm.id, friend: true }); BotRig.setLook(h.ri, h.look); actors.push(h); Net.humans.set(hm.id, h); continue; }   // a friend takes this spot
+      if (this.mode === 'playground') continue;   // no bots in the Playground
       const b = newActor({ name: botName(), team, ri: i - 1, look: randomLook() });
       initBotAI(b, clamp(rnd(0.15, 0.85) + (this.ranked ? 0.18 : 0), 0, 1));
       if (isTeamMode(this.mode) && team === 0) b.leader = player;
@@ -235,6 +237,7 @@ const Match = {
     this.time = 0; this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false;
     Storm.init(this.mode);
     if (this.mode === 'tutorial') Tutorial.setup();
+    else if (this.mode === 'playground') Playground.start();
     else if (this.mode === 'rumble') {
       Bus.active = false; if (Bus.mesh) Bus.mesh.visible = false;
       for (const a of actors) if (!a.npc) this.respawn(a, true);
@@ -255,8 +258,9 @@ const Match = {
     }
     }
     this.time = this.time || 0; this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; if (Net.guest) { this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false; }
-    if (this.mode !== 'rumble') player.shield = 50;   // everyone drops in with half a shield
+    if (this.mode !== 'rumble' && this.mode !== 'playground') player.shield = 50;   // everyone drops in with half a shield
     LiveEvent.init(this.mode); if (Net.inMatch || this.mode === 'tutorial') LiveEvent.state = 'off'; else Creatures.spawn();
+    if (this.mode === 'playground') { LiveEvent.state = 'off'; stormMesh.visible = false; }
     if (PlayerRig) scene.remove(PlayerRig.root);
     PlayerRig = makeRig(Profile.d.eq); scene.add(PlayerRig.root);
     sun.castShadow = GFX.shadows(); GFX.pr = GFX.base; renderer.setPixelRatio(GFX.pr); renderer.setSize(innerWidth, innerHeight);
@@ -266,6 +270,7 @@ const Match = {
     $('loading').hidden = true; HUD.startMatch();
     Input.requestLock();
     if (this.mode === 'tutorial') { /* the step box explains everything */ }
+    else if (this.mode === 'playground') HUD.banner('Playground', 'Grab any weapon, build with unlimited materials, and 1v1 friends in the arena', 5);
     else if (this.mode !== 'rumble') HUD.banner('Welcome aboard the Sky Coach', Input.pad.on ? 'Press A to jump out' : Input.touch.on ? 'Tap JUMP to leave the bus' : 'Press ' + Keys.of('jump').toUpperCase() + ' to jump out', 4);
     else HUD.banner('Storm Rumble', 'First team to 40 eliminations wins. You respawn.', 4);
   },
@@ -321,6 +326,7 @@ const Match = {
   onElim(t, src, o = {}) {
     if (this.mode === 'tutorial') return;   // targets only; the tutorial puts you back on your feet itself
     if (t.npc) { if (t.boss) HUD.banner(t.name + ' has fallen', (t.look && t.look.maria ? 'Her' : 'Its') + ' Mythic weapon is on the floor of the vault', 4); return; }
+    if (this.mode === 'playground') { Playground.onElim(t, src); return; }   // back in 3 seconds, no winner
     if (this.mode === 'rumble') {
       if (src && src !== t && src.team !== t.team) this.score[src.team]++; else this.score[1 - t.team]++;
       t.respawnT = 5;
@@ -363,8 +369,10 @@ const Match = {
     if (this.state !== 'play') return;
     this.time += dt;
     if (Bus.active) Bus.update(dt);
-    if (!(Dev.noStorm && Dev.on())) Storm.update(dt); else stormMesh.visible = false;   // Dev tools: storm off (src/89d_dev.js)
+    if (this.mode === 'playground') stormMesh.visible = false;   // no storm in the Playground
+    else if (!(Dev.noStorm && Dev.on())) Storm.update(dt); else stormMesh.visible = false;   // Dev tools: storm off (src/89d_dev.js)
     LiveEvent.update(dt);
+    if (this.mode === 'playground') for (const a of actors) if (!a.alive && !a.npc && !a.remote && a.respawnT > 0) { a.respawnT -= dt; if (a.respawnT <= 0) Playground.respawn(a); }
     if (this.mode === 'rumble' && !this.ending) for (const a of actors) if (!a.alive && !a.npc && !a.remote && a.respawnT > 0) { a.respawnT -= dt; if (a.respawnT <= 0) this.respawn(a, false); }
     Victory.update(dt);
     if (this.ending) { this.endT -= dt; if (this.endT <= 0) { this.ending = false; this.showResults(); } }
@@ -372,6 +380,7 @@ const Match = {
   showResults() {
     Victory.stop();
     if (this.mode === 'tutorial') { Tutorial.stop(); this.toLobby(); return; }
+    if (this.mode === 'playground') { this.toLobby(); return; }   // free play: no results or rewards
     if (Net.hosting && !this.hasWinner) Net.emit({ k: 'end' });   // the host runs the match, so it ends for everyone
     this.state = 'results';
     if (document.pointerLockElement) document.exitPointerLock();
@@ -417,7 +426,7 @@ const Match = {
     $('death').hidden = true; $('results').hidden = false;
   },
   toLobby() {
-    Tutorial.stop(); Victory.stop(); Voice.stop();
+    Tutorial.stop(); Victory.stop(); Voice.stop(); Playground.stop();
     if (Net.inMatch) { if (Net.isHost) { if (!this.hasWinner) Net.emit({ k: 'end' }); } else if (this.state === 'play') Net.send('h', { k: 'bye' }); Net.inMatch = false; Net.queue.length = 0; }
     this.state = 'lobby'; $('results').hidden = true; $('death').hidden = true; $('pause').hidden = true; $('hud').hidden = true; $('bigmap').hidden = true; $('clickHint').hidden = true;
     if (document.pointerLockElement) document.exitPointerLock();

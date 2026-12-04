@@ -23,6 +23,7 @@ function boot() {
     if (r.pass && !r.had) Sfx.chest();
   })();
   $('resumeBtn').addEventListener('click', () => togglePause());
+  $('pgBackBtn').addEventListener('click', () => { togglePause(); Playground.home(player); });
   $('tkBtn').addEventListener('click', () => Ticket.close());
   $('sfEquip').addEventListener('click', () => ChestSkin.close(true)); $('sfBtn').addEventListener('click', () => ChestSkin.close(false));
   $('quitBtn').addEventListener('click', () => { Match.paused = false; $('pause').hidden = true; if (!Match.hasWinner) { Match.recount(); if (player && player.alive && Match.mode !== 'rumble' && !player.placement) player.placement = Math.max(2, Match.teamsAlive); Match.result = { win: false, left: true }; } Match.showResults(); });
@@ -138,7 +139,7 @@ function step(now) {
     Guard.run('cars', () => Vehicles.update(dt));
     Guard.run('creatures', () => Creatures.update(dt));
     Guard.run('rockets', () => Rockets.update(dt));
-    Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('reboot', () => Reboot.update(dt));
+    Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('playground', () => Playground.update(dt)); Guard.run('reboot', () => Reboot.update(dt));
     Guard.run('maria pulse', () => BossPulse.update(dt));
     Guard.run('xmas snow', () => XmasSnow.update(dt));   // Christmas Takeover snowfall (looks only)
     Guard.run('dev', () => Dev.tick());

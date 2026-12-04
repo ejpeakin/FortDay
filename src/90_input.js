@@ -309,7 +309,7 @@ const Cam = {
 };
 function viewTarget() {
   if (!player) return null;
-  if (player.alive || (Match.mode === 'rumble')) return player;
+  if (player.alive || Match.mode === 'rumble' || Match.mode === 'playground') return player;
   let s = Match.spectate;
   if (!s || !s.alive) {
     s = actors.find(a => a.alive && !a.npc && a.team === player.team) || actors.find(a => a.alive && !a.npc) || null;

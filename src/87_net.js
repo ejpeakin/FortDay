@@ -265,7 +265,8 @@ const Net = {
     Storm.init(M.mode); Object.assign(Storm, d.storm);
     Pickups.clear(); this.applying = true;
     try { for (const p of d.pk) if (this.okItem(p[1])) Pickups.spawn(p[1], p[2], p[3], p[4], { id: p[0] }); } finally { this.applying = false; }
-    if (M.mode === 'rumble' || !d.bus.on) { Bus.active = false; if (Bus.mesh) Bus.mesh.visible = false; if (M.mode === 'rumble') M.respawn(player, true); else { player.state = 'bus'; Bus.init(); Bus.t = Bus.dur + 1; } }
+    if (M.mode === 'playground') Playground.guestStart();
+    else if (M.mode === 'rumble' || !d.bus.on) { Bus.active = false; if (Bus.mesh) Bus.mesh.visible = false; if (M.mode === 'rumble') M.respawn(player, true); else { player.state = 'bus'; Bus.init(); Bus.t = Bus.dur + 1; } }
     else { Bus.init(); Bus.start.set(d.bus.x, d.bus.y, d.bus.z); Bus.dir.set(d.bus.dx, 0, d.bus.dz); Bus.dur = d.bus.dur; Bus.t = d.bus.t; Bus.update(0); }
     M.time = d.time || 0;
   },
@@ -367,7 +368,7 @@ const Net = {
       if (from !== this.hostId || this.isHost) return;
       if (Match.state !== 'lobby') { this.inMatch = false; Match.toLobby(); }
       this.startData = d; this.inMatch = true; Sfx.init();
-      Match.start({ mode: ['solo', 'duos', 'trios', 'squads', 'rumble'].includes(d.cfg.mode) ? d.cfg.mode : 'solo', build: !!d.cfg.build, ranked: false, theme: THEMES[d.cfg.theme] ? d.cfg.theme : 'greenvale' });
+      Match.start({ mode: ['solo', 'duos', 'trios', 'squads', 'rumble', 'playground'].includes(d.cfg.mode) ? d.cfg.mode : 'solo', build: !!d.cfg.build, ranked: false, theme: THEMES[d.cfg.theme] ? d.cfg.theme : 'greenvale' });
       return;
     }
     if (!this.inMatch || Match.state === 'lobby') return;

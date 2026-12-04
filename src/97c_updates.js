@@ -16,6 +16,14 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 7],
 ];
 const UPDATES = [
+  { date: '2026-12-04T17:51Z', kind: 'large', title: 'New mode: Playground', notes: [
+    'A free-play mode in the mode picker. You start on a small grassy islet with a build grid and a few trees.',
+    'Every weapon in the game is on a stand. Walk up to one to take it, and step on a coloured pad to pick the rarity. Med-Kits and Shield Potions are there too.',
+    'Unlimited materials and ammo, so you can practise building as much as you like.',
+    'A walled 1v1 arena for you and friends from your room. If you are eliminated you come back in 3 seconds with your loadout, on an arena pad if you were fighting there.',
+    'Step on the teleporter to drop onto the full island. "Back to the Playground" in the pause menu brings you back.',
+    'No storm, no bus and no bots. The Playground is always unranked and gives no rewards.',
+  ] },
   { date: '2026-12-04T16:55Z', kind: 'season', title: 'Christmas Takeover', notes: [
     'From December 1 to January 6 the island is snowed in: snowy ground, frosted trees, snow on roofs, rocks and cars, icy water and a winter sky.',
     'Christmas trees with presents in every town square, wreaths, candy canes, string lights, snowmen and lanterns along the roads.',

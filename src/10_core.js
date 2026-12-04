@@ -108,7 +108,7 @@ const GUN_SIZE = { shock: [0.16, 0.2, 0.7], katana: [0.06, 0.07, 1.2], pistol: [
 // Battle Royale team sizes (Solo is 1, Storm Rumble is its own thing)
 const TEAM_SIZE = { solo: 1, duos: 2, trios: 3, squads: 4 };
 function isTeamMode(m) { return TEAM_SIZE[m] > 1; }
-const MODE_NAME = { solo: 'Solo', duos: 'Duos', trios: 'Trios', squads: 'Squads', rumble: 'Storm Rumble', tutorial: 'Tutorial' };
+const MODE_NAME = { solo: 'Solo', duos: 'Duos', trios: 'Trios', squads: 'Squads', rumble: 'Storm Rumble', tutorial: 'Tutorial', playground: 'Playground' };
 // each family keeps the same share of the loot as before; the new guns split it with the original
 const WEAPON_POOL = [{ w: 9, id: 'ar' }, { w: 5, id: 'ridgeback' }, { w: 5, id: 'hawkeye' }, { w: 5, id: 'viper' },
   { w: 8, id: 'shotgun' }, { w: 4, id: 'rattler' }, { w: 4, id: 'twinfang' }, { w: 4, id: 'stormdrum' },

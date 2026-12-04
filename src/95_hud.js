@@ -19,7 +19,7 @@ const HUD = {
   },
   startMatch() {
     $('hud').hidden = false; $('killfeed').innerHTML = ''; Chat.render(); this.dirty = true; this.last = {};
-    $('scoreBox').hidden = Match.mode !== 'rumble'; $('aliveLbl').textContent = Match.mode === 'rumble' ? 'to win' : 'left';
+    $('scoreBox').hidden = Match.mode !== 'rumble'; $('aliveLbl').textContent = Match.mode === 'rumble' ? 'to win' : Match.mode === 'playground' ? 'here' : 'left';
     $('mats').style.display = Match.build ? '' : 'none'; $('buildbar').style.display = Match.build && !Input.touch.on ? '' : 'none';
     $('teamList').style.display = isTeamMode(Match.mode) ? '' : 'none';
     $('death').hidden = true; $('results').hidden = true; $('pause').hidden = true; $('bigmap').hidden = true;
@@ -148,7 +148,8 @@ const HUD = {
     if (this.slow <= 0) {
       this.slow = 0.1;
       let st;
-      if (Bus.active) st = 'Bus route · ' + fmtTime(Bus.dur - Bus.t);
+      if (Match.mode === 'playground') st = Playground.where();
+      else if (Bus.active) st = 'Bus route · ' + fmtTime(Bus.dur - Bus.t);
       else if (Storm.state === 'wait') st = 'Storm moves in ' + fmtTime(Storm.t);
       else if (Storm.state === 'shrink') st = 'Storm closing · ' + fmtTime(Storm.t);
       else if (Storm.state === 'done') st = Storm.rumble ? 'Rumble zone locked' : 'Final circle';
@@ -164,7 +165,7 @@ const HUD = {
       $('bossbar').hidden = !boss || Match.mode === 'rumble'; if (boss) { txt('bossName', boss.name); $('bossFill').style.width = (boss.hp / boss.maxHp * 100) + '%'; }
       $('eventTag').hidden = LiveEvent.state !== 'active';
       $('eventTag').textContent = 'Live event · Skywhale crossing';
-      const spec = !a.alive && Match.mode !== 'rumble' && v !== a;
+      const spec = !a.alive && Match.mode !== 'rumble' && Match.mode !== 'playground' && v !== a;
       $('specBar').hidden = !spec; if (spec) txt('specBar', 'Spectating ' + v.name + ' · ' + v.kills + ' elims · ' + (Input.touch.on ? 'tap' : 'click or Space') + ' to switch');
       if (isTeamMode(Match.mode)) {
         const mates = actors.filter(m => m.team === player.team && !m.npc);
