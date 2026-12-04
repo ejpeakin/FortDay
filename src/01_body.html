@@ -54,6 +54,19 @@
           <button class="soc-link" id="socForgot" type="button">Forgot your password?</button>
           <p class="hint" id="socAuthHint">Your email is only used to sign in. Other players never see it.</p>
         </div>
+        <div class="soc-auth" id="socFP" hidden>
+          <b class="soc-fp-t">Forgot your password?</b>
+          <p class="hint">We'll email you a 6-digit code. Type it here with a new password.</p>
+          <label class="soc-f"><span>Email</span><input id="socFPEmail" type="email" autocomplete="email" spellcheck="false" placeholder="you@example.com"></label>
+          <button class="buy equip soc-go" id="socFPSend" type="button">Send me a code</button>
+          <div class="soc-fp-code" id="socFPCode" hidden>
+            <label class="soc-f"><span>6-digit code</span><input id="socCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" spellcheck="false" placeholder="123456"></label>
+            <label class="soc-f"><span>New password</span><input id="socFPPass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label>
+            <button class="buy equip soc-go" id="socFPSave" type="button">Change password</button>
+            <button class="soc-link" id="socFPResend" type="button">Send a new code</button>
+          </div>
+          <button class="soc-link" id="socFPBack" type="button">Back to sign in</button>
+        </div>
         <div class="soc-auth" id="socReset" hidden>
           <label class="soc-f"><span>New password</span><input id="socNewPass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label>
           <button class="buy equip soc-go" id="socSetPass" type="button">Save new password</button>

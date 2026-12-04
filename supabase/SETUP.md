@@ -109,6 +109,25 @@ This is what emails friend requests and party invites. It's the only thing that 
 1. Turn **Confirm email** back on (the setting from step 3).
 2. In `src/89_social.js`, change `emails: false` to `emails: true`, run `bash build.sh`, and push. Or ask Claude to do it.
 
+### f. Forgot password codes
+
+"Forgot your password?" on the sign-in box emails the player a 6-digit code. They type the code and a new password in the game, and they're signed in with the new password. It needs Supabase to be able to send emails, so do step b first. The other email steps aren't needed for this.
+
+1. **Authentication** → **Emails** → **Templates** → **Reset Password**. Set the subject to `Your FortDay password code` and replace the message with:
+
+   ```html
+   <h2>Your FortDay password code</h2>
+   <p>Type this code in FortDay to choose a new password:</p>
+   <p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
+   <p>It works for one hour. If you didn't ask for it, ignore this email: your password stays the same.</p>
+   ```
+
+   `{{ .Token }}` is where Supabase puts the code. Save.
+2. **Authentication** → **Sign In / Providers** → **Email**: check **Email OTP Length** is `6` and **Email OTP Expiration** is `3600` (one hour, as the email says). Save.
+3. In `src/89_social.js`, change `resetCodes: false` to `resetCodes: true`, run `bash build.sh`, and push. Or ask Claude to do it.
+
+Codes can be asked for once a minute. Supabase's rate limit from step b also counts these emails.
+
 ---
 
 ## If something doesn't work
@@ -116,7 +135,9 @@ This is what emails friend requests and party invites. It's the only thing that 
 | What happens | What to check |
 |---|---|
 | A new player can't sign in after making an account ("Confirm your email first") | **Confirm email** is still on: step 3. |
-| A player forgot their password | Until emails are on, set a new one for them in **SQL Editor**: `update auth.users set encrypted_password = extensions.crypt('their-new-password', extensions.gen_salt('bf')) where email = 'their@email.com';` |
+| A player forgot their password | With step f done, they use "Forgot your password?". Without it, set a new one for them in **SQL Editor**: `update auth.users set encrypted_password = extensions.crypt('their-new-password', extensions.gen_salt('bf')) where email = 'their@email.com';` |
+| No password code arrives | Step b settings, the spam folder, and **Authentication → Logs**. Check the template from step f has `{{ .Token }}`. |
+| "That code is wrong or has expired" | Codes last an hour and only the newest one works. Send a new code. |
 | No confirmation email (with emails on) | Step b settings, the spam folder, and **Authentication → Logs** in Supabase. |
 | Friend request or invite email doesn't arrive (with emails on) | **Edge Functions → notify → Logs**. Check both secrets from step d are there and spelled exactly right. The pop-up in the game still works without the email. |
 | "Could not reach the account service" | Check the Project URL in `src/89_social.js`. A free Supabase project pauses after a week with nobody using it; open the dashboard and press **Restore**. |

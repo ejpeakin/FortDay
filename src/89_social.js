@@ -9,11 +9,13 @@ const SOCIAL = {
   key: 'sb_publishable_yQ3hVfNh9avHdJ8kTDd7HQ_j43g5iys',   // the anon key: meant to be public. Never put the service_role key here.
   site: 'https://ejpeakin.github.io/FortDay/',   // where sign-up, password-reset and invite links send players
   emails: false,   // true once emails are set up (supabase/SETUP.md, "Adding emails later"); until then requests and invites are in-game only
+  resetCodes: false,   // true once Supabase can send emails (supabase/SETUP.md, "Forgot password codes"): shows "Forgot your password?", which emails a 6-digit code
 };
 const SOC_NAME = /^[A-Za-z0-9_]{3,16}$/;
 
 const Social = {
   sb: null, ready: false, user: null, me: null, mode: 'in', msg: '', bad: false, recovering: false,
+  fp: null,   // forgot password: { step: 'email' | 'code', email, sentAt }
   state: { friends: [], incoming: [], outgoing: [], invites: [] }, online: new Set(), seen: new Set(), sentInv: new Set(),
   found: [], confirm: '', ch: null, pres: null, loadT: 0, loaded: false,
   get configured() { return !!(SOCIAL.url && SOCIAL.key); },
@@ -53,7 +55,7 @@ const Social = {
     if (this.me) {
       Profile.d.name = this.me.username; Profile.save(); Net.tellProfile(); Lobby.refresh();
       CloudSave.signedIn();   // bring this account's saved progress here (and keep saving it)
-      if (ev === 'SIGNED_IN' && !this.recovering) this.say('Signed in as ' + this.me.username + '.');
+      if (ev === 'SIGNED_IN' && !this.recovering && !(Date.now() - (this.fpAt || 0) < 15000)) this.say('Signed in as ' + this.me.username + '.');   // (not over "Password changed")
       this.listen();
     } else this.say('Your account has no player name yet. Sign out and create the account again.', true);
   },
@@ -112,11 +114,42 @@ const Social = {
     if (error) return this.say(this.why(error), true);
     $('socPass').value = '';
   },
-  async forgot() {
-    const email = $('socEmail').value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return this.say('Type your email address above, then press Forgot your password again.', true);
+  // ---------------------------------------------------------------- forgot password: a 6-digit code by email
+  // 1. the player types their email and gets a code (Supabase's "Reset Password" email shows {{ .Token }})
+  // 2. they type the code and a new password: the code signs them in, then the new password is saved
+  forgot() {
+    this.fp = { step: 'email', email: $('socEmail').value.trim(), sentAt: 0 };
+    $('socFPEmail').value = this.fp.email; $('socCode').value = ''; $('socFPPass').value = '';
+    this.say(''); setTimeout(() => $('socFPEmail').focus(), 0);
+  },
+  async sendCode() {
+    const fp = this.fp; if (!fp || this.fpBusy) return;
+    const email = $('socFPEmail').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return this.say('Type the email address of your account.', true);
+    const wait = Math.ceil(60 - (Date.now() - fp.sentAt) / 1000);
+    if (fp.sentAt && wait > 0) return this.say('Wait ' + wait + ' seconds before asking for another code.', true);
+    this.fpBusy = true; this.say('Sending your code…');
     const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: SOCIAL.site });
-    this.say(error ? this.why(error) : 'If there is an account for ' + email + ', we emailed it a link to reset the password.', !!error);
+    this.fpBusy = false;
+    if (error) return this.say(this.why(error), true);
+    Object.assign(fp, { step: 'code', email, sentAt: Date.now() });
+    this.say('If there is an account for ' + email + ', we emailed it a 6-digit code. Check your spam folder too.');
+    setTimeout(() => $('socCode').focus(), 0);
+  },
+  async useCode() {
+    const fp = this.fp; if (!fp || fp.step !== 'code' || this.fpBusy) return;
+    const code = $('socCode').value.replace(/\D/g, ''), p = $('socFPPass').value;
+    if (code.length !== 6) return this.say('Type the 6-digit code from the email.', true);
+    if (p.length < 8) return this.say('Passwords need at least 8 characters.', true);
+    this.fpBusy = true; this.recovering = true; this.fpAt = Date.now(); this.say('Checking your code…');
+    try {
+      const v = await this.sb.auth.verifyOtp({ email: fp.email, token: code, type: 'recovery' });
+      if (v.error) return this.say(/expired|invalid|token/i.test(v.error.message || '') ? 'That code is wrong or has expired. Check it, or send a new code.' : this.why(v.error), true);
+      const u = await this.sb.auth.updateUser({ password: p });
+      if (u.error) return this.say(/different from the old/i.test(u.error.message || '') ? 'Pick a password you haven\u2019t used before.' : this.why(u.error), true);
+      this.fp = null; $('socCode').value = ''; $('socFPPass').value = ''; $('socPass').value = '';
+      this.say('Password changed. You\u2019re signed in.');
+    } finally { this.fpBusy = false; this.recovering = false; this.render(); }
   },
   async setPass() {
     const p = $('socNewPass').value;
@@ -244,12 +277,16 @@ const Social = {
     box.addEventListener('keydown', e => {
       e.stopPropagation();   // typing here must not move the player or start a match
       if (e.key !== 'Enter') return;
-      if (e.target.id === 'socFind') this.search(); else if (e.target.id === 'socNewPass') this.setPass(); else if (e.target.closest('#socAuth')) this.go();
+      if (e.target.id === 'socFind') this.search(); else if (e.target.id === 'socNewPass') this.setPass();
+      else if (e.target.closest('#socFP')) { if (this.fp && this.fp.step === 'code') this.useCode(); else this.sendCode(); }
+      else if (e.target.closest('#socAuth')) this.go();
     });
     box.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const m = b.dataset.socMode; if (m) { this.mode = m; this.say(''); return; }
       if (b.id === 'socGo') this.go(); else if (b.id === 'socForgot') this.forgot(); else if (b.id === 'socSetPass') this.setPass();
+      else if (b.id === 'socFPSend' || b.id === 'socFPResend') this.sendCode(); else if (b.id === 'socFPSave') this.useCode();
+      else if (b.id === 'socFPBack') { this.fp = null; this.say(''); }
       else if (b.id === 'socFindBtn') this.search(); else if (b.id === 'socOut') this.signOut();
       const act = b.dataset.act, id = b.dataset.id, n = Number(id); if (!act) return;
       if (act === 'add') this.add(id); else if (act === 'accept') this.respond(n, true); else if (act === 'decline') this.respond(n, false);
@@ -267,10 +304,13 @@ const Social = {
     $('socSum').textContent = me ? me.username : this.user ? 'Signing in…' : 'Sign in';
     $('socSub').textContent = me ? (st.friends.length ? online + ' of ' + st.friends.length + ' friends online' : 'Add friends by their player name') : 'Make an account to add friends';
     $('socBadge').hidden = !waiting; $('socBadge').textContent = waiting;
-    $('socAuth').hidden = !!this.user || this.recovering; $('socReset').hidden = !this.recovering; $('socIn').hidden = !me || this.recovering;
+    if (this.fp && this.user && !this.recovering) this.fp = null;   // signed in some other way meanwhile
+    const fp = this.fp; $('socFP').hidden = !fp;
+    if (fp) { $('socFPSend').hidden = fp.step !== 'email'; $('socFPCode').hidden = fp.step !== 'code'; $('socFPEmail').readOnly = fp.step === 'code'; }
+    $('socAuth').hidden = !!this.user || this.recovering || !!fp; $('socReset').hidden = !this.recovering || !!fp; $('socIn').hidden = !me || this.recovering;
     for (const b of $('socTabs').children) b.classList.toggle('on', b.dataset.socMode === this.mode);
     const up = this.mode === 'up';
-    $('socNameRow').hidden = !up; $('socGo').textContent = up ? 'Create account' : 'Sign in'; $('socForgot').hidden = up || !SOCIAL.emails;
+    $('socNameRow').hidden = !up; $('socGo').textContent = up ? 'Create account' : 'Sign in'; $('socForgot').hidden = up || !(SOCIAL.emails || SOCIAL.resetCodes);
     $('socMailRow').hidden = !SOCIAL.emails;
     $('socAuthHint').textContent = SOCIAL.emails ? 'Your email is only used to sign in and to tell you about friend requests and party invites. Other players never see it.' : 'Your email is only used to sign in. Other players never see it.';
     $('socPass').setAttribute('autocomplete', up ? 'new-password' : 'current-password');
