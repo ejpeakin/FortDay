@@ -441,6 +441,18 @@ body.touch #chatHint,body.pad #chatHint{display:none}
 .slot .key{position:absolute;left:4px;top:3px;font-size:10px;font-weight:800;opacity:.75}
 #ammoBox{position:absolute;right:max(14px,var(--sr));bottom:calc(92px + var(--sb));text-align:right;text-shadow:0 2px 3px rgba(0,0,0,.8)}
 #wName{font-size:13px;font-weight:700}
+/* Gauntlets of the Void Whisperer: a cooldown tile per ability (src/86c_voidgauntlets.js) */
+#vgHud{position:absolute;right:calc(max(14px,var(--sr)) + 76px);bottom:calc(140px + var(--sb));display:flex;gap:6px;pointer-events:none}
+#vgHud.tch{bottom:auto;top:calc(70px + var(--st));right:auto;left:50%;transform:translateX(-50%)}
+.vg-t{position:relative;width:86px;height:60px;border-radius:10px;background:linear-gradient(#24103a,#0e0618);border:2px solid #6b2cc9;overflow:hidden;color:#f3e8ff;text-align:center;font-weight:800;box-shadow:0 0 12px rgba(155,61,255,.35)}
+.vg-t s{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.62)}
+.vg-t b{position:relative;display:block;font-size:9px;letter-spacing:.05em;margin-top:6px;color:#cfa8ff}
+.vg-t em{position:relative;display:block;font-style:normal;font-size:16px;line-height:20px}
+.vg-t i{position:relative;display:block;font-style:normal;font-size:9.5px;opacity:.8}
+.vg-t.ready{border-color:#b77cff;box-shadow:0 0 16px rgba(176,76,255,.6)}
+.vg-t.on{border-color:#e2c2ff;background:linear-gradient(#6a1fc0,#2a0a4a);box-shadow:0 0 22px rgba(196,120,255,.85)}
+.vg-t.cool em{color:#bba6d6}
+.vg-t.off{opacity:.55}
 #magTxt{font-family:var(--f-display);font-weight:800;font-size:34px;font-variant-numeric:tabular-nums}
 #resTxt{font-size:15px;font-weight:600;color:#ddd;margin-left:6px;font-variant-numeric:tabular-nums}
 #mats{position:absolute;right:max(14px,var(--sr));bottom:calc(160px + var(--sb));display:flex;flex-direction:column;gap:4px;align-items:flex-end}
@@ -505,6 +517,8 @@ body.touch #chatHint,body.pad #chatHint{display:none}
 #tUse{width:52px;height:52px;right:calc(190px + var(--sr));bottom:calc(150px + var(--sb))}
 #tBuild{width:52px;height:52px;right:calc(98px + var(--sr));bottom:calc(264px + var(--sb))}
 #tMap{width:44px;height:44px;right:calc(206px + var(--sr));top:calc(14px + var(--st))}
+#tAbil{width:58px;height:58px;right:calc(30px + var(--sr));bottom:calc(306px + var(--sb));font-size:10px;background:rgba(110,40,200,.55)!important;border-color:#d6a8ff!important}
+#tAbil[hidden]{display:none}
 #tPause{width:44px;height:44px;right:calc(256px + var(--sr));top:calc(14px + var(--st))}
 #stick{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,26,64,.3);display:none}
 #stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.6)}

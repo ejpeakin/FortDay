@@ -773,7 +773,7 @@ const CharModel = {
   },
   setBody(R, build, o) { const v = this.variants[build] || this.variants.average; R.mesh.geometry = v.geo; R.shirt.geometry = this.shellOf(build, o); R.bodyK = (this.BUILDS[build] || {}).k || 1; R.build = build; },
   setLook(R, look) {
-    const o = cosById('outfit', look.outfit || 'ranger'); R.outfitId = o.id;
+    const o = look.vaerius ? VAERIUS_OUTFIT : cosById('outfit', look.outfit || 'ranger'); R.outfitId = o.id;   // Vaerius wears his own black and purple (src/86c_voidgauntlets.js)
     this.setBody(R, this.buildFor(o, look.body), o);
     R.mesh.material = R.shirt.material = this.material(o);
     if (R.lite) this.dressLite(R, o, look);
@@ -971,7 +971,7 @@ const CharModel = {
       const gk = gun ? it.wid + it.rarity : -1; if (R.gunKey !== gk) { R.gunKey = gk; if (gun) R.gunBox.geometry = gunGeo(WEAPONS[it.wid].type, it.rarity, 0x3a3a42, true, WEAPONS[it.wid].vis); }
     } else {
       const gk = gun ? it.wid + it.rarity + R.eq.wrap : null;
-      if (gk !== R.gunKey) { R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); gm.traverse(m => { if (m.isMesh) m.castShadow = true; }); R.gun.add(gm); } }
+      if (gk !== R.gunKey) { R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = WEAPONS[it.wid].voidg ? VoidG.orbModel() : gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); gm.traverse(m => { if (m.isMesh) m.castShadow = true; }); R.gun.add(gm); } }
       const hk = showHeld ? held : null;
       if (hk !== R.heldKey) { R.heldKey = hk; while (R.held.children.length) R.held.remove(R.held.children[0]); if (hk) R.held.add(heldModel(hk)); }
     }
@@ -1015,6 +1015,7 @@ const CharModel = {
     R.pick.visible = showPick; R.held.visible = showHeld; R.glider.visible = glider;
     JuiceModel.sync(R, a);
     MariaModel.sync(R, a);
+    Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();
@@ -1028,6 +1029,7 @@ const GRIP = {
   sniper:  { at: [0.07, -0.12, 0.22], rh: [0, -0.04, -0.06], lh: [0.0, -0.05, 0.32] },
   shock:   { at: [0.08, -0.14, 0.26], rh: [0, -0.04, -0.06], lh: [0.0, -0.06, 0.16] },
   rocket:  { at: [0.02, 0.03, 0.05], rh: [0, -0.07, -0.02], lh: [0.0, -0.08, 0.24] },      // resting on the shoulder
+  void:    { at: [0.17, -0.13, 0.46], rh: [-0.16, -0.03, -0.02], lh: [0.16, -0.03, -0.02] },   // Gauntlets of the Void Whisperer: both hands out in front, the void orb between them
   katana:  { at: [0.15, -0.3, 0.3], tilt: 0.85, pitchK: 0.5, rh: [0, 0, 0.02], lh: [0, 0, -0.11] },   // both hands on the handle, blade up
 };
 // two-bone arm reach: bend the elbow toward `pole` so the wrist lands on `target` (world space)
@@ -1076,7 +1078,8 @@ const CharPool = {
         for (let i = 0; i < cand.length && free.length; i++) {
           const R = free.pop(), a = cand[i][1]; R.actor = a; a._cm = R; a._dieT = null;
           CharModel.setLook(R, a.look || {}); CharModel.reset(R); R.gunKey = null; R.root.visible = true; BotRig.hide(a.ri);
-          Guard.run('xmas boss', () => XmasWorld.bossKit(R));   // Santa hat, cape and lights on the bosses (Christmas Takeover)
+          Guard.run('xmas boss', () => XmasWorld.bossKit(R));
+          Guard.run('vaerius', () => Vaerius.kit(R));   // hood, cloak, glowing eyes and amulet on Vaerius (src/86c_voidgauntlets.js)   // Santa hat, cape and lights on the bosses (Christmas Takeover)
         }
       }
     }

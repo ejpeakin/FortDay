@@ -135,6 +135,8 @@ function gunGeo(type, rarity, wrap, simple, vis) {
     trigger(-0.03, -0.02);
     B(0.05, 0.016, 0.1, 0, -0.03, 0.2, acc);
     shift = 0.06;
+  } else if (type === 'void') {   // Gauntlets of the Void Whisperer: the pair, side by side (src/86c_voidgauntlets.js)
+    voidGauntletParts(L, 0.085, 1); voidGauntletParts(L, -0.085, -1);
   } else {   // rocket
     const tube = factory && !(vis && vis.tone) ? 0x4a5a3a : body;
     C(0.065, 1.0, 0, 0.06, 0.1, tube);

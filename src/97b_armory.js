@@ -6,18 +6,20 @@
 //  Finding a Mythic or Exotic weapon for the first time shows a DISCOVERED! moment in the match.
 // =====================================================================
 const ARM_CATS = [
-  ['Rifles', ['ar', 'ridgeback', 'hawkeye', 'viper', 'stormcaller', 'frostbite']],
+  ['Rifles', ['ar', 'ridgeback', 'hawkeye', 'viper', 'frostbite']],
   ['Shotguns', ['shotgun', 'rattler', 'twinfang', 'stormdrum', 'sledge', 'kicker']],
   ['SMGs', ['smg', 'stinger', 'whisper', 'hornet']],
   ['Long-range', ['sniper', 'hunter', 'quickscope', 'anvil']],
   ['Sidearms', ['pistol', 'handcannon', 'rapidfire', 'silencer']],
-  ['Heavy & special', ['rocket', 'quadlauncher', 'shock']],
+  ['Heavy & special', ['rocket', 'quadlauncher', 'shock', 'voidgauntlets']],
   ['Melee', ['katana']],
 ];
 const ARM_LOOT = 'Floor loot, chests and supply drops', ARM_ALL = ARM_LOOT + ', Common to Legendary.', ARM_EXO = 'Found in Exotic Crates: three beside town plazas, plus any chest has a 1 in 50 chance to be one. Always Exotic.';
 const ARM_INFO = {
   ar: { cat: 'Rifle', desc: 'The all-rounder: steady full-auto at any range.', how: ARM_LOOT + ', Common to Legendary.' },
   stormcaller: { cat: 'Rifle', desc: 'The Warden’s own rifle: a 40-round drum and hard-hitting full-auto.', how: 'Only dropped by The Warden at The Warden’s Vault. Always Mythic.', tag: 'boss drop' },
+  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Only dropped by Vaerius at Vaerius’s Sanctum. Always Mythic.', tag: 'boss drop',
+    ab: ['Void magic', 'Fire: Death Skulls, three homing skulls for 25 each, every 2 s. Aim: Death Ray, charges for 1.5 s, then hits for 100 up to 60 m (10 s cooldown). Ability key (H): Shadow Shroud, half damage and see-through for 4 s, no attacking (20 s cooldown).'] },
   ridgeback: { cat: 'Rifle', desc: 'Slower full-auto that hits harder per bullet, with a 20-round mag.', how: ARM_ALL },
   hawkeye: { cat: 'Rifle', desc: 'A semi-auto marksman rifle that reaches far.', how: ARM_ALL, ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.'] },
   viper: { cat: 'Rifle', desc: 'A light, fast-firing carbine with a 35-round mag.', how: ARM_ALL },
@@ -250,16 +252,16 @@ const Armory = {
     for (const b of $('armBox').querySelectorAll('[data-armr]')) { const on = +b.dataset.armr === r; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
     $('armBox').style.setProperty('--rc', RARITY[r].css);
     $('armInfo').innerHTML = `<h2>${esc(w.name)}</h2><p>${armBadge(r)} <span class="arm-cat">${info.cat}</span>${info.tag ? ' <span class="arm-tag">' + info.tag + '</span>' : ''}</p><p class="arm-desc">${esc(info.desc)}</p>`;
-    const pel = s.pellets || 1, shot = s.dmg * pel, melee = !!s.melee, f1 = x => (Math.round(x * 10) / 10).toLocaleString();
+    const pel = s.pellets || 1, shot = s.dmg * pel, melee = !!(s.melee || s.voidg), f1 = x => (Math.round(x * 10) / 10).toLocaleString();
     const sus = melee ? shot * s.rate : shot * s.mag / (s.mag / s.rate + s.reload);
     const acc = sp => Math.round(100 * clamp(1 - sp / 0.09, 0, 1)), kick = ARM_KICK[w.type];
     const mult = r < 5 ? '×' + RARITY[r].dmg.toFixed(2) + ' damage · ×' + RARITY[r].rel.toFixed(2) + ' reload time' : 'Fixed: a named ' + RARITY[r].name + ' weapon';
     const rows = [
-      [pel > 1 ? 'Damage per pellet' : melee ? 'Damage per swing' : 'Damage per hit', f1(s.dmg)],
-      pel > 1 ? ['Pellets', pel] : null,
-      pel > 1 ? ['Damage per shot', f1(shot)] : null,
+      [s.voidg ? 'Damage per skull' : pel > 1 ? 'Damage per pellet' : melee ? 'Damage per swing' : 'Damage per hit', f1(s.dmg)],
+      pel > 1 ? [s.voidg ? 'Skulls per volley' : 'Pellets', pel] : null,
+      pel > 1 ? [s.voidg ? 'Damage per volley' : 'Damage per shot', f1(shot)] : null,
       ['Headshot damage', melee || s.head === 1 ? f1(shot) + ' (no bonus)' : f1(shot * s.head) + ' (×' + s.head + ')'],
-      [melee ? 'Swing rate' : 'Fire rate', f1(s.rate) + (melee ? ' swings' : ' shots') + ' / s'],
+      s.voidg ? ['Volley rate', 'one every ' + f1(1 / s.rate) + ' s'] : [melee ? 'Swing rate' : 'Fire rate', f1(s.rate) + (melee ? ' swings' : ' shots') + ' / s'],
       ['Damage per second', f1(shot * s.rate)],
       ['DPS with reloads', melee ? f1(sus) + ' (never reloads)' : f1(sus)],
       ['Magazine', melee ? '—' : s.mag],

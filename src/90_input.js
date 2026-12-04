@@ -143,6 +143,7 @@ const Input = {
     btn('tUse', () => this.pressed.add('KeyE'));
     btn('tBuild', () => this.pressed.add('TouchBuild'));
     btn('tMap', () => this.pressed.add('KeyM'));
+    btn('tAbil', () => this.pressed.add('KeyH'));
     btn('tPause', () => togglePause());
   },
 };
@@ -364,7 +365,7 @@ function updatePlayer(dt) {
       else if (i === 10) pd.sprint = !pd.sprint;
       else if (i === 11) pd.crouch = !pd.crouch;   // right stick click: crouch on / off
       else if (i === 13) P.add('KeyB');
-      else if (i === 14) P.add('KeyG');
+      else if (i === 14) P.add(!Build.active && VoidG.holding(a) ? 'KeyH' : 'KeyG');   // d-pad left: Shadow Shroud with the gauntlets
       else if (i === 15) P.add('TouchBuild');
     }
   }
@@ -398,6 +399,7 @@ function updatePlayer(dt) {
     switchSlot(a, s); Build.active = false;
   }
   if (P.has('KeyR')) startReload(a);
+  if (P.has('KeyH')) VoidG.ability(a);
   if (P.has('KeyE')) Interact.use();
   if (P.has('KeyZ')) setBuildPiece('wall');
   if (P.has('KeyX')) setBuildPiece('ramp');

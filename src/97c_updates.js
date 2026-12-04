@@ -16,6 +16,14 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T23:00Z', kind: 'large', title: 'Vaerius takes over the Vault', notes: [
+    'The Warden is gone. Vaerius, the Black-Hooded Rogue, now guards his own sanctum: Vaerius\'s Sanctum.',
+    'Beat him to claim his Mythic weapon, the Gauntlets of the Void Whisperer. No ammo, no reloads, three abilities.',
+    'Death Skulls (fire): three purple skulls that bend toward your target, 25 damage each, every 2 seconds.',
+    'Death Ray (aim): charge for 1.5 seconds, then a 60 m beam for 100 damage. 10 second cooldown.',
+    'Shadow Shroud (H, or d-pad left): 4 seconds wrapped in shadow, taking half damage. You can\'t attack while it lasts. 20 second cooldown.',
+    'Try the gauntlets in the Playground, and look them up in the Armory.',
+  ] },
   { date: '2026-12-04T19:51Z', kind: 'fix', title: 'Building works in the Playground', notes: [
     'Walls, ramps, floors and cones no longer say "Out of range" on the Playground\'s islet. Build as much as you like there.',
   ] },

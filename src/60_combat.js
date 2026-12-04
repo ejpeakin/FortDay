@@ -153,6 +153,7 @@ function blastChests(x, y, z, r, owner) {
 function fireWeapon(a) {
   const it = a.inv[a.slot]; const st = wstat(it);
   if (st.melee) { slash(a, it, st); return; }
+  if (st.voidg) { VoidG.volley(a, it); return; }   // Gauntlets of the Void Whisperer (src/86c_voidgauntlets.js)
   if (it.mag <= 0) { startReload(a); return; }
   it.mag--; a.fireCD = 1 / st.rate; a.emote = null; a.lastShotT = Match.time; SHOT_N++;
   aimRay(a, AIM);
@@ -231,7 +232,7 @@ function applyHit(a, st, h, d, pellets) {
 }
 function canReload(a) {
   const it = a.inv[a.slot]; if (!it || it.kind !== 'weapon') return false;
-  const st = wstat(it); if (st.melee || it.mag >= st.mag) return false;
+  const st = wstat(it); if (st.melee || st.voidg || it.mag >= st.mag) return false;
   return !a.isPlayer || a.ammo[st.ammo] > 0;
 }
 function startReload(a) {
@@ -261,6 +262,7 @@ function damageActor(t, dmg, src, o = {}) {
   if (!t.alive || t.invuln > 0 || Match.state !== 'play') return 0;
   if (src && src !== t && src.team === t.team) return 0;
   if (src && src.ai && !t.ai && !o.raw) dmg *= src.boss ? 0.8 : BOT_DMG_TO_PLAYERS;   // bots hit real players softer, so fights last longer
+  if (t.shroudT > 0 && !o.raw && !(Net.inMatch && t.remote && !Net.applying)) dmg *= VOID_SHROUD_CUT;   // Shadow Shroud: half damage (their own game halves it online)
   dmg = Math.max(1, Math.round(dmg));
   if (Net.inMatch && t.remote && !Net.applying) {   // someone else's character: their own game decides what the hit does
     if (src && src.remote) return 0;
@@ -584,6 +586,7 @@ function actorTick(a, dt) {
   if (a.isPlayer) { const c = a.hp <= CRAWL_HP && a.state === 'ground' && !a.vehicle; if (c !== !!a.crawl) { a.crawl = c; if (a === player) onCrawl(c); } }
   if (a.state !== 'ground' || a.vehicle || a.mantleT > 0) return;
   if (a === player && Build.active) return;
+  if (a.shroudT > 0 && !(a.inv[a.slot] && a.inv[a.slot].kind === 'heal')) { a.firedLatch = !!a.input.fire; return; }   // Shadow Shroud: no attacking while it lasts (healing is fine)
   if (a.crawl) { const ci = a.inv[a.slot]; if (ci && ci.kind === 'heal' && a.input.fire && a.useT <= 0) startUse(a); return; }   // crawling: no shooting or harvesting, only healing
   const it = a.inv[a.slot], fire = a.input.fire;
   if (!it || it.kind === 'pick') { if (fire && a.pickCD <= 0) swingPick(a); }
