@@ -78,7 +78,7 @@ const Input = {
     cv.addEventListener('wheel', e => { if (Match.state === 'play') { this.wheel += Math.sign(e.deltaY); e.preventDefault(); } }, { passive: false });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === cv;
-      $('clickHint').hidden = this.locked || this.coarse || this.touch.on || Match.state !== 'play' || Match.paused || !$('death').hidden || !$('tutEnd').hidden || Victory.on || Match.ending || Chat.on;
+      $('clickHint').hidden = this.locked || this.coarse || this.touch.on || Match.state !== 'play' || Match.paused || !$('death').hidden || !$('tutEnd').hidden || Victory.on || Match.ending || Chat.on || Inv.on;
       if (!this.locked && Match.state === 'play' && !Match.paused && !this.coarse && !this.touch.on && $('death').hidden && $('results').hidden && $('tutEnd').hidden && !Inv.on && !Match.ending && !Chat.on) togglePause(true);
     });
     document.addEventListener('pointerlockerror', () => { this.free = true; $('clickHint').hidden = true; });
@@ -90,7 +90,7 @@ const Input = {
     if (this.coarse || this.touch.on || this.pad.on) return;
     const cv = $('fdView');
     try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { this.free = true; }); } catch (e) { this.free = true; }
-    setTimeout(() => { if (!this.locked && Match.state === 'play' && !Match.paused && !this.free && $('tutEnd').hidden && !Victory.on) $('clickHint').hidden = false; }, 400);
+    setTimeout(() => { if (!this.locked && Match.state === 'play' && !Match.paused && !this.free && $('tutEnd').hidden && !Victory.on && !Inv.on) $('clickHint').hidden = false; }, 400);
   },
   initTouch() {
     const t = this.touch, ui = $('touchUI'), stick = $('stick'), knob = stick.querySelector('i');
@@ -143,6 +143,7 @@ const Input = {
     btn('tUse', () => this.pressed.add('KeyE'));
     btn('tBuild', () => this.pressed.add('TouchBuild'));
     btn('tMap', () => this.pressed.add('KeyM'));
+    btn('tInv', () => this.pressed.add('TouchInv'));
     btn('tPause', () => togglePause());
   },
 };
@@ -199,13 +200,13 @@ const Inv = {
   toggle() { if (this.on) this.close(); else this.open(); },
   open() {
     if (!player || !player.alive || Match.state !== 'play') return;
-    this.on = true; this.pick = -1; Build.active = false; $('hotbar').classList.add('inv'); $('invHint').hidden = false;
-    $('invHint').textContent = 'Drag an item to another slot, or click two slots to swap them · ' + Keys.of('inventory') + ' or Esc to close';
+    this.on = true; this.pick = -1; Build.active = false; $('hotbar').classList.add('inv');
+    InvPanel.show();   // the panel says how to swap slots, so the old hint stays hidden
     if (document.pointerLockElement) document.exitPointerLock(); $('clickHint').hidden = true; HUD.dirty = true;
   },
   close() {
     if (!this.on) return; this.on = false; this.pick = -1; this.endDrag();
-    $('hotbar').classList.remove('inv'); $('invHint').hidden = true; for (const s of HUD.slots) s.classList.remove('pick', 'drop');
+    $('hotbar').classList.remove('inv'); $('invHint').hidden = true; InvPanel.hide(); for (const s of HUD.slots) s.classList.remove('pick', 'drop');
     if (Match.state === 'play' && !Match.paused && player && player.alive) Input.requestLock();
   },
   swap(i, j) {
@@ -359,7 +360,8 @@ function updatePlayer(dt) {
       else if (i === 3) P.add('Digit' + (a.slot === 0 ? (a.inv[pd.lastSlot] ? pd.lastSlot : 1) + 1 : 1));
       else if (i === 4) { if (Build.active) P.add('KeyG'); else Input.wheel -= 1; }
       else if (i === 5) { if (Build.active) P.add('TouchBuild'); else Input.wheel += 1; }
-      else if (i === 8 || i === 12) P.add('KeyM');
+      else if (i === 8) P.add('Tab');   // View button: the inventory
+      else if (i === 12) P.add('KeyM');
       else if (i === 9) { togglePause(); P.clear(); return; }
       else if (i === 10) pd.sprint = !pd.sprint;
       else if (i === 11) pd.crouch = !pd.crouch;   // right stick click: crouch on / off
@@ -369,7 +371,8 @@ function updatePlayer(dt) {
     }
   }
   if (P.has('KeyM')) $('bigmap').hidden = !$('bigmap').hidden;
-  if (P.has('Tab')) Inv.toggle();
+  if (P.has('Tab') || P.has('TouchInv')) Inv.toggle();
+  if (P.has('KeyY') && a.alive) dropItem(a, a.slot);
   if (!a.alive) {
     Input.scoped = false;
     inp.f = inp.r = 0; inp.fire = inp.jump = inp.ads = false;
