@@ -1,18 +1,20 @@
 // =====================================================================
 //  Vaerius, the Black-Hooded Rogue (the boss of Vaerius's Sanctum), and his Mythic weapon, the Gauntlets of the
 //  Void Whisperer. He fights with them; beat him and they are on the floor of the sanctum for you.
-//   - Death Skulls (fire): three purple skulls rise over your hands, then fly to where you aim. Each hits for 25 and
-//     bends a little toward the enemy nearest your aim. One volley every 2 seconds.
-//   - Death Ray (aim button): 1.5 s of charging between the gauntlets, then a 60 m beam that hits for 100.
-//     10 second cooldown.
+//   - Death Skulls (fire): three purple skulls rise over your hands, then fly one by one (a quarter second apart) to
+//     where you aim. They home in on the enemy nearest your aim and burst on or next to them: 25 each, in a small blast.
+//     One volley every 2 seconds.
+//   - Death Ray (aim button): 1.5 s of charging between the gauntlets, then a 60 m beam that hits for 100 in a big
+//     blast. It snaps onto an enemy close to your crosshair. 25 second cooldown.
 //   - Shadow Shroud (ability key, H by default): 4 seconds wrapped in shadow: half damage, see-through, no attacking.
 //     20 second cooldown.
 //  No ammo and no reload: each ability only waits on its own cooldown (shown above the ammo box).
 //  Online each player's own game deals their damage and tells the others what to show (Net message 'vw':
 //  s = skulls, c = charging, x = charge stopped, r = ray, h = shroud).
 // =====================================================================
-const VOID_SKULL_DMG = 25, VOID_SKULL_SPEED = 46, VOID_SKULL_LIFE = 3, VOID_VOLLEY_CD = 2, VOID_BOSS_VOLLEY = 1.3, VOID_HOME_TURN = 1.7,
-  VOID_RAY_DMG = 100, VOID_RAY_RANGE = 60, VOID_RAY_CHARGE = 1.5, VOID_RAY_CD = 10,
+const VOID_SKULL_DMG = 25, VOID_SKULL_SPEED = 64, VOID_SKULL_LIFE = 3, VOID_VOLLEY_CD = 2, VOID_BOSS_VOLLEY = 1.3, VOID_HOME_TURN = 7, VOID_BOT_TURN = 1.7,
+  VOID_SKULL_GAP = 0.25, VOID_SKULL_BLAST = 1.6, VOID_SKULL_NEAR = 1.0, VOID_RAY_BLAST = 4.4, VOID_RAY_SPLASH = 3,
+  VOID_RAY_DMG = 100, VOID_RAY_RANGE = 60, VOID_RAY_CHARGE = 1.5, VOID_RAY_CD = 25,
   VOID_SHROUD_T = 4, VOID_SHROUD_CD = 20, VOID_SHROUD_CUT = 0.5;
 const VOID_COL = { gem: 0xb04cff, glow: 0x9b3dff, light: 0xe2c2ff, deep: 0x4a1680, black: 0x141218, plate: 0x25212c, edge: 0x3d3748, smoke: 0x0d0814 };
 const VOID_NAME = 'Gauntlets of the Void Whisperer';
@@ -153,12 +155,12 @@ const VoidG = {
     if (a === player) { Cam.kick += 0.02; HUD.dirty = true; Input.rumble(90, 0.35, 0.2); }
   },
   // the enemy closest to where you aim (within about 12 degrees and 80 m, in plain sight): the skulls bend toward them
-  lockOn(a, o, d) {
-    let best = null, bs = 0.978;
+  lockOn(a, o, d, cone) {
+    let best = null, bs = cone || (a.ai ? 0.978 : 0.87);   // players: anyone within about 30 degrees of the crosshair
     for (const t of actors) {
       if (t === a || !t.alive || t.state === 'bus' || t.vehicle || (a.team === t.team)) continue;
       const ts = (t.scale || 1) * BODY_SCALE, dx = t.pos.x - o.x, dy = t.pos.y + 1.1 * ts - o.y, dz = t.pos.z - o.z, dist = Math.hypot(dx, dy, dz);
-      if (dist > 80 || dist < 0.5) continue;
+      if (dist > (a.ai ? 80 : 110) || dist < 0.5) continue;
       const c = (dx * d.x + dy * d.y + dz * d.z) / dist; if (c < bs) continue;
       if (!losClear(o.x, o.y, o.z, t.pos.x, t.pos.y + 1.1 * ts, t.pos.z)) continue;
       bs = c; best = t;
@@ -168,7 +170,7 @@ const VoidG = {
   spawnVolley(a, pt, lock, vis) {
     for (let i = 0; i < 3; i++) {
       const m = this.skullMesh(); m.scale.setScalar(0.01); scene.add(m);
-      this.skulls.push({ m, owner: a, vis, lock, i, wait: 0.16 + i * 0.07, t: 0, pt: pt.clone(), pos: new THREE.Vector3(), dir: new THREE.Vector3(), life: VOID_SKULL_LIFE, flying: false, trail: 0 });
+      this.skulls.push({ m, owner: a, vis, lock, i, wait: 0.16 + i * VOID_SKULL_GAP, t: 0, pt: pt.clone(), pos: new THREE.Vector3(), dir: new THREE.Vector3(), life: VOID_SKULL_LIFE, flying: false, trail: 0 });
     }
     const v = Sfx.vol(a.pos.x, a.pos.y, a.pos.z);
     if (v > 0.04) { Sfx.tone(240, 0.35, 'triangle', 0.08 * v, 180); Sfx.tone(700, 0.5, 'sine', 0.035 * v, -260, 0.08); Sfx.noise(0.3, 1300, 2, 0.08 * v); }
@@ -188,7 +190,13 @@ const VoidG = {
         s.m.rotation.y = s.owner.yaw + Math.sin(s.t * 20 + s.i) * 0.15;
         if (Math.random() < dt * 30) FX.burst(s.pos.x, s.pos.y, s.pos.z, VOID_COL.glow, 1, 0.8, 0.3, 0.06, -1);
         if (s.t < s.wait) continue;
-        s.flying = true; s.dir.copy(s.pt).sub(s.pos);
+        s.flying = true;
+        if (!s.vis && s.owner === player && Cam.ready) {   // each skull leaves for where you aim now, so you can sweep them across targets
+          aimRay(player, AIM); const h = raycast(AIM.o.x + AIM.d.x * AIM.t0, AIM.o.y + AIM.d.y * AIM.t0, AIM.o.z + AIM.d.z * AIM.t0, AIM.d.x, AIM.d.y, AIM.d.z, 140, player, true);
+          s.pt.set(h.x, h.y, h.z); s.lock = this.lockOn(player, s.pos, _vgE.copy(s.pt).sub(s.pos).normalize()) || s.lock;
+        }
+        s.dir.copy(s.pt).sub(s.pos);
+        { const v = Sfx.vol(s.pos.x, s.pos.y, s.pos.z); if (v > 0.04) { Sfx.tone(300 - s.i * 40, 0.22, 'triangle', 0.07 * v, -140); Sfx.noise(0.14, 1500, 2, 0.06 * v); } }
         if (s.dir.lengthSq() < 16) { aimRay(s.owner, AIM); s.dir.copy(AIM.d); }
         s.dir.normalize(); s.m.scale.setScalar(1);
         FX.burst(s.pos.x, s.pos.y, s.pos.z, VOID_COL.light, 4, 2, 0.25, 0.07, 0);
@@ -198,12 +206,13 @@ const VoidG = {
       // slight homing: turn a little toward the locked enemy while they are ahead
       const L = s.lock;
       if (L && L.alive) {
+        if (this.nearBody(L, s.pos, VOID_SKULL_NEAR)) { this.burst(s, s.pos.x, s.pos.y, s.pos.z, null); this.dropSkull(k, false); continue; }   // close enough: it bursts on them
         const ts = (L.scale || 1) * BODY_SCALE; _vgD.set(L.pos.x - s.pos.x, L.pos.y + 1.1 * ts - s.pos.y, L.pos.z - s.pos.z).normalize();
-        if (_vgD.dot(s.dir) > 0.5) { s.dir.lerp(_vgD, Math.min(1, VOID_HOME_TURN * dt)).normalize(); }
+        if (_vgD.dot(s.dir) > 0) { s.dir.lerp(_vgD, Math.min(1, (s.owner.ai ? VOID_BOT_TURN : VOID_HOME_TURN) * dt)).normalize(); }
       }
       const step = VOID_SKULL_SPEED * dt;
       const h = raycast(s.pos.x, s.pos.y, s.pos.z, s.dir.x, s.dir.y, s.dir.z, step, s.owner, true);
-      if (h.type) { const hx = h.x, hy = h.y, hz = h.z; if (!s.vis && !s.owner.remote) this.hurt(s.owner, h, VOID_SKULL_DMG); this.pop(hx, hy, hz, 1); this.dropSkull(k, false); continue; }
+      if (h.type) { this.burst(s, h.x, h.y, h.z, h); this.dropSkull(k, false); continue; }
       if (s.life <= 0) { this.pop(s.pos.x, s.pos.y, s.pos.z, 0.5); this.dropSkull(k, false); continue; }
       s.pos.addScaledVector(s.dir, step); s.m.position.copy(s.pos);
       s.m.lookAt(_vgA.copy(s.pos).add(s.dir)); s.m.rotateZ(Math.sin(s.t * 14 + s.i * 2) * 0.25);
@@ -212,9 +221,31 @@ const VoidG = {
     }
   },
   dropSkull(k, puff) { const s = this.skulls[k]; scene.remove(s.m); this.skulls.splice(k, 1); if (puff) FX.burst(s.pos.x, s.pos.y, s.pos.z, VOID_COL.glow, 4, 1.5, 0.3, 0.07, -1); },
+  // a skull bursts: what it struck takes 25, and so does every other enemy in the little blast around it
+  burst(s, x, y, z, h) {
+    if (!s.vis && !s.owner.remote) {
+      const hit = h && h.type === 'actor' ? h.obj : null;
+      if (h && h.type) this.hurt(s.owner, h, VOID_SKULL_DMG);
+      this.splash(s.owner, _vgE.set(x, y, z), VOID_SKULL_BLAST, VOID_SKULL_DMG, hit);
+      Build.explode(x, y, z, 1.2, VOID_SKULL_DMG * 0.6);
+    }
+    this.pop(x, y, z, 1.35);
+  },
+  // is point p within r of t's body (a standing capsule)?
+  nearBody(t, p, r) {
+    const ts = (t.scale || 1) * BODY_SCALE, dx = p.x - t.pos.x, dz = p.z - t.pos.z, rr = r + 0.35 * ts;
+    return dx * dx + dz * dz < rr * rr && p.y > t.pos.y - r && p.y < t.pos.y + 1.9 * ts + r;
+  },
+  splash(owner, p, r, dmg, skip) {
+    for (const t of actors) {
+      if (t === owner || t === skip || !t.alive || t.state === 'bus' || t.team === owner.team || !this.nearBody(t, p, r)) continue;
+      const ts = (t.scale || 1) * BODY_SCALE; if (!losClear(p.x, p.y + 0.2, p.z, t.pos.x, t.pos.y + 1.1 * ts, t.pos.z)) continue;   // not through walls
+      damageActor(t, dmg, owner, { x: t.pos.x, y: t.pos.y + 1.1 * ts, z: t.pos.z, w: VOID_NAME });
+    }
+  },
   // a small violet explosion
   pop(x, y, z, k) {
-    FX.flash(x, y, z, 1.5 * k, VOID_COL.glow, 0.3);
+    FX.flash(x, y, z, 1.6 * k, VOID_COL.glow, 0.3);
     FX.burst(x, y, z, VOID_COL.light, Math.round(10 * k), 5, 0.35, 0.08, 0); FX.burst(x, y, z, VOID_COL.deep, Math.round(8 * k), 3, 0.55, 0.13, -1.2);
     const v = Sfx.vol(x, y, z); if (v > 0.04) { Sfx.tone(520, 0.2, 'triangle', 0.09 * v * k, -320); Sfx.noise(0.2, 800, 1, 0.22 * v * k); }
   },
@@ -249,12 +280,13 @@ const VoidG = {
       aimRay(a, AIM); const ox = AIM.o.x + AIM.d.x * AIM.t0, oy = AIM.o.y + AIM.d.y * AIM.t0, oz = AIM.o.z + AIM.d.z * AIM.t0;
       const h = raycast(ox, oy, oz, AIM.d.x, AIM.d.y, AIM.d.z, VOID_RAY_RANGE + 6, a, true); d.set(h.x - o.x, h.y - o.y, h.z - o.z);
       if (d.lengthSq() < 1) d.copy(AIM.d);
+      if (h.type !== 'actor') { const T = this.lockOn(a, o, _vgE.copy(d).normalize(), 0.985); if (T) { const ts = (T.scale || 1) * BODY_SCALE; d.set(T.pos.x - o.x, T.pos.y + 1.1 * ts - o.y, T.pos.z - o.z); } }   // close to the crosshair is close enough
     } else if (ch && ch.aim) d.copy(ch.aim).sub(o);
     else { aimRay(a, AIM); d.copy(AIM.d); }
     d.normalize();
     const h = raycast(o.x, o.y, o.z, d.x, d.y, d.z, VOID_RAY_RANGE, a, true), hit = !!h.type;
     const e = new THREE.Vector3(h.x, h.y, h.z);
-    if (hit) { this.hurt(a, h, VOID_RAY_DMG); Build.explode(e.x, e.y, e.z, 2.2, 60); blastChests(e.x, e.y, e.z, 1.6, a); }
+    if (hit) { this.hurt(a, h, VOID_RAY_DMG); this.splash(a, e, VOID_RAY_SPLASH, VOID_RAY_DMG, h.type === 'actor' ? h.obj : null); Build.explode(e.x, e.y, e.z, VOID_RAY_BLAST, 60); blastChests(e.x, e.y, e.z, 3.2, a); }
     a.vgRayAt = Match.time + VOID_RAY_CD; a.lastShotT = Match.time; a.fireCD = Math.max(a.fireCD, 0.5);
     this.beamFX(a, o, e, hit);
     if (Net.inMatch && !a.remote) { const r2 = v => Math.round(v * 100) / 100; Net.emit({ k: 'vw', t: 'r', id: a.id, o: [r2(o.x), r2(o.y), r2(o.z)], e: [r2(e.x), r2(e.y), r2(e.z)], h: hit ? 1 : 0 }, a.pos, NET_RANGE); }
@@ -274,13 +306,14 @@ const VoidG = {
     for (let k = 1; k < 12; k++) { const f = k / 12; FX.burst(o.x + (e.x - o.x) * f, o.y + (e.y - o.y) * f, o.z + (e.z - o.z) * f, k % 2 ? VOID_COL.deep : 0x0b0510, 2, 1.4, 0.5, 0.12, -0.5); }
     FX.flash(o.x, o.y, o.z, 0.9, 0xe2c2ff, 0.25);
     if (hit || len > VOID_RAY_RANGE - 1) {
-      FX.flash(e.x, e.y, e.z, 3.6, VOID_COL.glow, 0.6); FX.flash(e.x, e.y, e.z, 1.6, 0xf1e2ff, 0.3);
-      FX.burst(e.x, e.y, e.z, VOID_COL.light, 22, 9, 0.6, 0.13, 3); FX.burst(e.x, e.y, e.z, VOID_COL.glow, 20, 6, 0.8, 0.18, 0); FX.burst(e.x, e.y, e.z, 0x0b0510, 14, 3, 1.2, 0.3, -1.5);
+      FX.flash(e.x, e.y, e.z, 7.2, VOID_COL.glow, 0.7); FX.flash(e.x, e.y, e.z, 3.2, 0xf1e2ff, 0.35);
+      FX.burst(e.x, e.y, e.z, VOID_COL.light, 40, 16, 0.7, 0.18, 3); FX.burst(e.x, e.y, e.z, VOID_COL.glow, 38, 11, 0.9, 0.26, 0); FX.burst(e.x, e.y, e.z, 0x0b0510, 26, 6, 1.4, 0.45, -1.5);
+      for (let i = 0; i < 10; i++) { const an = i / 10 * TAU; FX.burst(e.x + Math.cos(an) * 1.6, e.y + 0.3, e.z + Math.sin(an) * 1.6, i % 2 ? VOID_COL.glow : VOID_COL.deep, 4, 8, 0.6, 0.2, 0.5); }   // a ring of void fire
     }
     const v = Sfx.vol(o.x, o.y, o.z), ve = Sfx.vol(e.x, e.y, e.z);
     if (v > 0.03) { Sfx.noise(0.55, 1700, 0.6, 0.32 * v); Sfx.tone(980, 0.45, 'square', 0.05 * v, -760); Sfx.tone(70, 0.7, 'sawtooth', 0.14 * v, -30); }
     if (ve > 0.03) { Sfx.boom(e.x, e.y, e.z); Sfx.tone(140, 0.6, 'sine', 0.16 * ve, -90); }
-    if (player && player.alive) { const dd = Math.hypot(player.pos.x - e.x, player.pos.z - e.z); if (dd < 30) Cam.shake = Math.max(Cam.shake || 0, (1 - dd / 30) * 0.5); }
+    if (player && player.alive) { const dd = Math.hypot(player.pos.x - e.x, player.pos.z - e.z); if (dd < 40) Cam.shake = Math.max(Cam.shake || 0, (1 - dd / 40) * 0.65); }
   },
   // lightning-like tendrils twisting around the beam, redrawn every frame so they flicker
   jag(b) {

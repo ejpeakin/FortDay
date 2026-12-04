@@ -19,7 +19,7 @@ const ARM_INFO = {
   ar: { cat: 'Rifle', desc: 'The all-rounder: steady full-auto at any range.', how: ARM_LOOT + ', Common to Legendary.' },
   stormcaller: { cat: 'Rifle', desc: 'The Warden’s own rifle: a 40-round drum and hard-hitting full-auto.', how: 'Only dropped by The Warden at The Warden’s Vault. Always Mythic.', tag: 'boss drop' },
   voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Only dropped by Vaerius at Vaerius’s Sanctum. Always Mythic.', tag: 'boss drop',
-    ab: ['Void magic', 'Fire: Death Skulls, three homing skulls for 25 each, every 2 s. Aim: Death Ray, charges for 1.5 s, then hits for 100 up to 60 m (10 s cooldown). Ability key (H): Shadow Shroud, half damage and see-through for 4 s, no attacking (20 s cooldown).'] },
+    ab: ['Void magic', 'Fire: Death Skulls, three homing skulls a quarter second apart, each bursting for 25 on or next to an enemy, every 2 s. Aim: Death Ray, charges for 1.5 s, then a 60 m beam that blasts for 100 (25 s cooldown). Ability key (H): Shadow Shroud, half damage and see-through for 4 s, no attacking (20 s cooldown).'] },
   ridgeback: { cat: 'Rifle', desc: 'Slower full-auto that hits harder per bullet, with a 20-round mag.', how: ARM_ALL },
   hawkeye: { cat: 'Rifle', desc: 'A semi-auto marksman rifle that reaches far.', how: ARM_ALL, ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.'] },
   viper: { cat: 'Rifle', desc: 'A light, fast-firing carbine with a 35-round mag.', how: ARM_ALL },
