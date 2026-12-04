@@ -72,7 +72,7 @@ function placeSites(R) {
     W.pois.push({ x, z, r: 44, h: Math.max(h, W.waterY + 2.2), name: th.pois[W.pois.length], kind: 'poi' });
   }
   tries = 0;
-  const vn = [["The Warden's Vault", 'warden'], ["The Foreman's Forge", 'foreman']];
+  const vn = [["The Warden's Vault", 'warden'], ["Maria's Forge", 'foreman']];
   while (W.vaults.length < 2 && tries < 6000) {
     tries++;
     const a = R() * TAU, d = (0.12 + R() * 0.62) * W.R; const x = Math.cos(a) * d, z = Math.sin(a) * d;

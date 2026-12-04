@@ -139,6 +139,7 @@ function step(now) {
     Guard.run('creatures', () => Creatures.update(dt));
     Guard.run('rockets', () => Rockets.update(dt));
     Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('reboot', () => Reboot.update(dt));
+    Guard.run('maria pulse', () => BossPulse.update(dt));
     Guard.run('interact', () => Interact.find());
   }
   Guard.run('loot', () => Pickups.update(dt)); Guard.run('builds', () => Build.update(dt)); Guard.run('effects', () => FX.update(dt)); Guard.run('houses', () => Houses.update(dt)); Guard.run('breaks', () => flushStaticBreaks());

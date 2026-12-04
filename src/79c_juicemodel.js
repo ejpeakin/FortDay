@@ -31,17 +31,19 @@ const _jzM = new THREE.Matrix4(), _jzM2 = new THREE.Matrix4(), _jzV = new THREE.
 const _jzQ = new THREE.Quaternion(), _jzQ2 = new THREE.Quaternion();
 const JuiceModel = {
   state: 'idle', geos: [], N: 0, names: [], par: [], order: [], inv: [], k: 1,
+  // the same code also puts Maria's body on the boss (src/79d_mariamodel.js): it changes these
+  key: 'juice', url: JUICE_URL, height: JUICE_HEIGHT, label: 'Juice Earth', map: null,
   load() {
     if (this.state !== 'idle' || !THREE.GLTFLoader) return;
     this.state = 'loading';
-    const done = g => { try { this.prepare(g); this.state = 'ready'; } catch (e) { this.state = 'failed'; console.warn('Juice Earth model unavailable', e); } };
-    const fail = e => { this.state = 'failed'; console.warn('Juice Earth model failed to load', e); };
+    const done = g => { try { this.prepare(g); this.state = 'ready'; } catch (e) { this.state = 'failed'; console.warn(this.label + ' model unavailable', e); } };
+    const fail = e => { this.state = 'failed'; console.warn(this.label + ' model failed to load', e); };
     // hosts that won't serve .glb files get the same model as base64 text (JUICE_URL + '.txt')
-    const asText = () => fetch(JUICE_URL + '.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+    const asText = () => fetch(this.url + '.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
       const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       new THREE.GLTFLoader().parse(u8.buffer, '', done, fail);
     }).catch(fail);
-    new THREE.GLTFLoader().load(JUICE_URL, done, undefined, asText);
+    new THREE.GLTFLoader().load(this.url, done, undefined, asText);
   },
   prepare(g) {
     const meshes = []; g.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
@@ -54,11 +56,12 @@ const JuiceModel = {
     const seen = new Uint8Array(N), order = [], visit = i => { if (seen[i]) return; if (this.par[i] >= 0) visit(this.par[i]); seen[i] = 1; order.push(i); };
     for (let i = 0; i < N; i++) visit(i); this.order = order;
     this.geos = meshes.map(m => m.geometry);
+    const mp = meshes[0].material && meshes[0].material.map; if (mp) { mp.encoding = THREE.LinearEncoding; this.map = mp; }   // a textured model (Maria)
     // where each bone sits when the model was made (its height runs 0..1)
     const P = [], Q = [];
     for (let i = 0; i < N; i++) { _jzM.copy(this.inv[i]).invert().decompose(_jzV, _jzQ, _jzS); P.push(_jzV.clone()); Q.push(_jzQ.clone()); }
     let top = 0; for (const p of P) top = Math.max(top, p.y);
-    this.k = JUICE_HEIGHT / Math.max(0.5, top);
+    this.k = this.height / Math.max(0.5, top);
     const B0 = P.map(p => p.clone());   // as made, before turning
     for (const p of P) p.multiplyScalar(this.k);
     // the normal body at rest (the shape every animation is measured from)
@@ -106,34 +109,35 @@ const JuiceModel = {
   // every frame, after the normal body has been posed
   sync(R, a) {
     const want = this.wanted(R);
-    if (!want) { if (R.juice) this.detach(R); return; }
+    if (!want) { if (R[this.key]) this.detach(R); return; }
     if (this.state === 'idle') this.load();
     if (this.state !== 'ready') return;
-    if (!R.juice) this.attach(R);
+    if (!R[this.key]) this.attach(R);
     this.pose(R, a);
   },
   attach(R) {
     const root = new THREE.Group(), bones = [];
     for (let i = 0; i < this.N; i++) { const b = new THREE.Bone(); b.scale.setScalar(this.k); root.add(b); bones.push(b); }
-    const skel = new THREE.Skeleton(bones, this.inv), mat = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
+    const skel = new THREE.Skeleton(bones, this.inv), mat = this.map ? new THREE.MeshLambertMaterial({ map: this.map, skinning: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
     const meshes = this.geos.map(geo => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; root.add(m); return m; });
     R.body.add(root);
-    R.juice = { root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
+    R[this.key] = { root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
     this.hideNormal(R, true);
   },
-  detach(R) { R.body.remove(R.juice.root); R.juice.mat.dispose(); R.juice = null; this.hideNormal(R, false); },
+  detach(R) { R.body.remove(R[this.key].root); R[this.key].mat.dispose(); R[this.key] = null; this.hideNormal(R, false); },
   // the normal body and everything worn on it go away while the detailed body is on (the backpack stays)
   hideNormal(R, off) {
     // (the normal body can't simply be hidden: its bones carry the backpack, so it gets a material that draws nothing)
     if (off) { if (!R._preJuice) R._preJuice = R.mesh.material; R.mesh.material = R.shirt.material = JUICE_NO_DRAW; }
-    else if (R._preJuice) { R.mesh.material = R.shirt.material = R._preJuice; R._preJuice = null; }
+    else if (R._preJuice) { if (R.mesh.material === JUICE_NO_DRAW) R.mesh.material = R.shirt.material = R._preJuice; R._preJuice = null; }   // (a pooled body may have been dressed again meanwhile)
     for (const c of R.mHead.children) c.visible = !off;
+    if (R.lite) { R.face.visible = !off && !R.kit; R.pack.visible = !off; }   // nearby bots' lighter body: its face and backpack
     const pack = R.torsoKit && R.torsoKit.userData.pack;
     if (R.torsoKit) for (const c of R.torsoKit.children) { let keep = false; for (let p = pack; p; p = p.parent) if (p === c) keep = true; c.visible = !off || keep; }
     for (const m of [R.chain, R.backPrint, ...(R.cargo || [])]) if (m) m.visible = !off;
   },
   pose(R, a) {
-    const J = R.juice, P = J.P, Q = J.Q, B = R.B, gp = {}, gq = {};
+    const J = R[this.key], P = J.P, Q = J.Q, B = R.B, gp = {}, gq = {};
     R.body.updateMatrixWorld(true);
     _jzM2.copy(R.body.matrixWorld).invert();
     const g = n => { if (!gp[n]) { _jzM.multiplyMatrices(_jzM2, B[n].matrixWorld).decompose(gp[n] = new THREE.Vector3(), gq[n] = new THREE.Quaternion(), _jzS); } return n; };

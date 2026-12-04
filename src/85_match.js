@@ -205,7 +205,7 @@ const Match = {
   },
   setup() {
     Net.building = true;
-    genWorld(this.theme); Reboot.setup(this.mode);
+    genWorld(this.theme); Reboot.setup(this.mode); BossPulse.clear();
     // 1 in 50 ordinary chests becomes an Exotic Crate this match. The host rolls it and sends the list, so everyone sees the same crates.
     this.exotics = [];
     if (this.mode !== 'tutorial') {
@@ -272,9 +272,9 @@ const Match = {
   spawnVault(v) {
     const isW = v.boss === 'warden';
     const boss = newActor({
-      name: isW ? 'The Warden' : 'The Foreman', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
+      name: isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
       look: isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066 }
-        : { shirt: 0x8a3a1a, pants: 0x3a2a1a, skin: 0xd9a37a, sleeve: 0x6b2a10, hat: 0xff7a2a, pack: 0x4a3020, glider: 0x000000, gun: 0xffe066 },
+        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 },   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
     boss.inv[1] = makeWeapon(isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
     boss.pos.set(v.x, v.fy, v.z + 2); initBotAI(boss, 0.5); boss.ai.err = 0.06; boss.ai.home = boss.pos.clone();
@@ -320,7 +320,7 @@ const Match = {
   teamAlive(t) { return actors.some(a => a.alive && !a.npc && a.team === t); },
   onElim(t, src, o = {}) {
     if (this.mode === 'tutorial') return;   // targets only; the tutorial puts you back on your feet itself
-    if (t.npc) { if (t.boss) HUD.banner(t.name + ' has fallen', 'Its Mythic weapon is on the floor of the vault', 4); return; }
+    if (t.npc) { if (t.boss) HUD.banner(t.name + ' has fallen', (t.look && t.look.maria ? 'Her' : 'Its') + ' Mythic weapon is on the floor of the vault', 4); return; }
     if (this.mode === 'rumble') {
       if (src && src !== t && src.team !== t.team) this.score[src.team]++; else this.score[1 - t.team]++;
       t.respawnT = 5;

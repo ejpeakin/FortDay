@@ -325,6 +325,7 @@ function cycleSpectate() {
 // ---------------------------------------------------------------- per-frame player control
 function setBuildPiece(piece) {
   if (!Match.build) { HUD.toast('Building is off in No-Build mode. Use cover and mantle up ledges instead.'); return; }
+  if (BossPulse.locked(player)) { HUD.toast('You can\u2019t build while Maria\u2019s pulse is on you'); Build.active = false; return; }
   if (Build.active && Build.piece === piece) { Build.active = false; }
   else { Build.active = true; Build.piece = piece; player.useT = 0; player.reloadT = 0; player.emote = null; }
   HUD.dirty = true;
@@ -402,7 +403,7 @@ function updatePlayer(dt) {
   if (P.has('KeyC')) setBuildPiece('floor');
   if (P.has('KeyF')) setBuildPiece('cone');
   if (a.crawl) { P.delete('KeyQ'); P.delete('KeyZ'); P.delete('KeyX'); P.delete('KeyC'); P.delete('KeyF'); P.delete('TouchBuild'); P.delete('KeyB'); }
-  if (P.has('KeyQ') && Match.build) { Build.active = !Build.active; HUD.dirty = true; }
+  if (P.has('KeyQ') && Match.build) { if (BossPulse.locked(a)) HUD.toast('You can\u2019t build while Maria\u2019s pulse is on you'); else Build.active = !Build.active; HUD.dirty = true; }
   if (P.has('TouchBuild')) { if (!Build.active) setBuildPiece('wall'); else if (Build.piece === 'wall') setBuildPiece('ramp'); else if (Build.piece === 'ramp') setBuildPiece('floor'); else if (Build.piece === 'floor') setBuildPiece('cone'); else { Build.active = false; HUD.dirty = true; } }
   if (P.has('KeyG') && Match.build) { const i = MAT_ORDER.indexOf(a.mat); a.mat = MAT_ORDER[(i + 1) % 3]; HUD.dirty = true; }
   if (P.has('KeyB') && a.state === 'ground' && !a.vehicle) { a.emote = Profile.d.eq.emote; a.emoteT = 0; Build.active = false; }

@@ -74,6 +74,7 @@ const Build = {
   canAfford(a) { return a.mats[a.mat] >= 10; },
   place(a, t) {
     if (!t || this.map.has(t.key)) return false;
+    if (a.pulseLock > 0 && !Net.applying) { if (a === player) HUD.toast('You can\u2019t build while Maria\u2019s pulse is on you'); return false; }   // src/86_bosspulse.js
     if (a === player && !Net.applying) { const w = this.why(a, t); if (w === 'Blocked' || w === 'Out of range') return false; }
     if (!this.canAfford(a)) {
       const alt = MAT_ORDER.find(m => a.mats[m] >= 10);

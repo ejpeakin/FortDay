@@ -37,7 +37,7 @@ const ARM_INFO = {
   silencer: { cat: 'Sidearm', desc: 'An accurate suppressed pistol with a quick reload.', how: ARM_ALL },
   quadlauncher: { cat: 'Heavy', desc: 'Four rockets before it reloads, each a little smaller.', how: ARM_ALL, ab: ['Blast', 'Explodes on impact, hurting everyone within 4.5 m and wrecking builds.'] },
   smg: { cat: 'SMG', desc: 'Sprays fast up close and shreds shields.', how: ARM_LOOT + ', Common to Legendary.' },
-  sledge: { cat: 'Shotgun', desc: 'The Foreman’s pump: eight shells and a faster pump.', how: 'Only dropped by The Foreman at The Foreman’s Forge. Always Mythic.', tag: 'boss drop' },
+  sledge: { cat: 'Shotgun', desc: 'Maria’s pump: eight shells and a faster pump.', how: 'Only dropped by Maria at Maria’s Forge. Always Mythic. Watch out for her pulse.', tag: 'boss drop' },
   kicker: { cat: 'Shotgun', desc: 'A shotgun blast that knocks enemies off their feet.', how: ARM_EXO, ab: ['Knockback', 'Every blast shoves the target back and up into the air.'] },
   sniper: { cat: 'Long-range', desc: 'One bolt-action round, huge headshots and a real scope.', how: ARM_LOOT + ', Uncommon to Legendary.', ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.5.'] },
   pistol: { cat: 'Sidearm', desc: 'A quick semi-auto backup that reloads in a flash.', how: 'Floor loot and chests, Common to Legendary.' },

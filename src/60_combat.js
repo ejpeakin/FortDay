@@ -552,12 +552,13 @@ function onCrawl(down) {
 function healUseful(a, it) {
   const h = HEALS[it.hid];
   if (h.hp) return a.hp < h.hpMax;
+  if (a.pulseLock > 0) return false;   // Maria's pulse: no shield until it wears off (src/86_bosspulse.js)
   return a.shield < h.shMax;
 }
 function startUse(a) {
   const it = a.inv[a.slot]; if (!it || it.kind !== 'heal') return;
   if (a.crawl && it.hid !== 'medkit') { if (a === player && !a._crawlTold) { a._crawlTold = true; HUD.toast('While you are crawling, only a Med-Kit can heal you'); setTimeout(() => { a._crawlTold = false; }, 1500); } return; }
-  if (!healUseful(a, it)) { if (a === player) HUD.toast(HEALS[it.hid].hp ? 'Health is already full enough for this' : 'Shield is already full enough for this'); return; }
+  if (!healUseful(a, it)) { if (a === player) HUD.toast(HEALS[it.hid].hp ? 'Health is already full enough for this' : a.pulseLock > 0 ? 'No shield while Maria\u2019s pulse is on you' : 'Shield is already full enough for this'); return; }
   const h = HEALS[it.hid]; a.useT = a.useDur = h.time; a.useSlot = a.slot; a.reloadT = 0; a.emote = null;
 }
 function finishUse(a) {

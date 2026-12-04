@@ -355,6 +355,7 @@ body.touch #chatHint,body.pad #chatHint{display:none}
 #channel{position:absolute;left:50%;top:calc(50% + 86px);transform:translateX(-50%);width:220px;text-align:center;font-size:13px;font-weight:600}
 #channel .cb{height:8px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:5px}
 #channel .cb i{display:block;height:100%;width:0;background:var(--shield)}
+#pulseChip{position:absolute;left:50%;top:calc(14% + var(--st));transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:linear-gradient(90deg,#4a0000,#8a0303);border:2px solid #d81e1e;color:#ffe9e9;font-weight:800;font-size:14px;letter-spacing:.02em;white-space:nowrap;box-shadow:0 0 18px rgba(216,30,30,.55);pointer-events:none;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #banner{position:absolute;left:50%;top:calc(22% + var(--st));transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .3s;max-width:92vw}
 #banner .bt{font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(22px,4.4vw,44px);line-height:1.05;text-shadow:0 3px 0 rgba(8,30,90,.8),0 0 24px rgba(70,150,255,.6)}
 #banner .bs{font-size:15px;font-weight:600;color:#dcecff;margin-top:6px;text-shadow:0 1px 3px #000}
@@ -1106,6 +1107,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
   <div id="hurtVig"></div>
   <div id="downVig" hidden><b>You are down</b><span id="downTip"></span></div>
   <div id="scope" hidden></div>
+  <div id="pulseChip" hidden></div>
   <div id="scope2" hidden><svg viewBox="-130 -130 260 260" aria-hidden="true">
     <defs>
       <linearGradient id="s2metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#555e6b"/><stop offset=".5" stop-color="#262b33"/><stop offset="1" stop-color="#0e1115"/></linearGradient>
@@ -1312,7 +1314,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-0015';
+const BUILD_ID = '1204-0038';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1386,7 +1388,7 @@ const WEAPONS = {
   sniper: { name: 'Longshot Bolt', short: 'SNIPER', type: 'sniper', dmg: 105, rate: 0.6, mag: 1, reload: 2.4, spread: 0.06, ads: 0.0, range: 450, ammo: 'heavy', auto: false, struct: 1.2, head: 2.5, scope: true, minR: 1 },
   rocket: { name: 'Thunderclap RPG', short: 'RPG', type: 'rocket', dmg: 95, rate: 0.8, mag: 1, reload: 3.0, spread: 0.012, ads: 0.004, range: 300, ammo: 'rockets', auto: false, proj: 70, splash: 5.5, struct: 5, head: 1, minR: 2 },
   stormcaller: { name: "Warden's Stormcaller", short: 'MYTHIC', type: 'ar', dmg: 38, rate: 7, mag: 40, reload: 1.8, spread: 0.018, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true },
-  sledge: { name: "Foreman's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 11, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
+  sledge: { name: "Maria's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 11, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
   frostbite: { name: 'Frostbite Rifle', short: 'EXOTIC', type: 'ar', dmg: 44, rate: 2.6, mag: 10, reload: 2.2, spread: 0.02, ads: 0.002, range: 300, ammo: 'heavy', auto: false, struct: 1, head: 2, slow: 2.5, exotic: true },
   // fun gun: fires a charged energy orb; the shockwave launches everyone caught in it up and away
   shock: { name: 'Shockwave Cannon', short: 'SHOCK', type: 'shock', dmg: 34, rate: 1.0, mag: 4, reload: 2.4, spread: 0.008, ads: 0.004, range: 120, ammo: 'medium', auto: false, proj: 46, splash: 5, struct: 0.8, head: 1, shock: 15, minR: 3 },
@@ -2178,7 +2180,7 @@ function placeSites(R) {
     W.pois.push({ x, z, r: 44, h: Math.max(h, W.waterY + 2.2), name: th.pois[W.pois.length], kind: 'poi' });
   }
   tries = 0;
-  const vn = [["The Warden's Vault", 'warden'], ["The Foreman's Forge", 'foreman']];
+  const vn = [["The Warden's Vault", 'warden'], ["Maria's Forge", 'foreman']];
   while (W.vaults.length < 2 && tries < 6000) {
     tries++;
     const a = R() * TAU, d = (0.12 + R() * 0.62) * W.R; const x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -5493,12 +5495,13 @@ function onCrawl(down) {
 function healUseful(a, it) {
   const h = HEALS[it.hid];
   if (h.hp) return a.hp < h.hpMax;
+  if (a.pulseLock > 0) return false;   // Maria's pulse: no shield until it wears off (src/86_bosspulse.js)
   return a.shield < h.shMax;
 }
 function startUse(a) {
   const it = a.inv[a.slot]; if (!it || it.kind !== 'heal') return;
   if (a.crawl && it.hid !== 'medkit') { if (a === player && !a._crawlTold) { a._crawlTold = true; HUD.toast('While you are crawling, only a Med-Kit can heal you'); setTimeout(() => { a._crawlTold = false; }, 1500); } return; }
-  if (!healUseful(a, it)) { if (a === player) HUD.toast(HEALS[it.hid].hp ? 'Health is already full enough for this' : 'Shield is already full enough for this'); return; }
+  if (!healUseful(a, it)) { if (a === player) HUD.toast(HEALS[it.hid].hp ? 'Health is already full enough for this' : a.pulseLock > 0 ? 'No shield while Maria\u2019s pulse is on you' : 'Shield is already full enough for this'); return; }
   const h = HEALS[it.hid]; a.useT = a.useDur = h.time; a.useSlot = a.slot; a.reloadT = 0; a.emote = null;
 }
 function finishUse(a) {
@@ -5616,6 +5619,7 @@ const Build = {
   canAfford(a) { return a.mats[a.mat] >= 10; },
   place(a, t) {
     if (!t || this.map.has(t.key)) return false;
+    if (a.pulseLock > 0 && !Net.applying) { if (a === player) HUD.toast('You can\u2019t build while Maria\u2019s pulse is on you'); return false; }   // src/86_bosspulse.js
     if (a === player && !Net.applying) { const w = this.why(a, t); if (w === 'Blocked' || w === 'Out of range') return false; }
     if (!this.canAfford(a)) {
       const alt = MAT_ORDER.find(m => a.mats[m] >= 10);
@@ -7423,7 +7427,7 @@ const CharModel = {
   },
   // a crawling player glows red so everyone can see they are hurt
   redTint(R, a) {
-    if (R.juice) return;   // Juice Earth's detailed body glows on its own
+    if (R.juice || R.maria) return;   // the detailed bodies (Juice Earth, Maria) glow on their own
     const want = !!(a.crawl && a.alive);
     if (want) {
       const base = R._redBase && R.mesh.material === R._redMat ? R._redBase : R.mesh.material;
@@ -7606,6 +7610,7 @@ const CharModel = {
     }
     R.pick.visible = showPick; R.held.visible = showHeld; R.glider.visible = glider;
     JuiceModel.sync(R, a);
+    MariaModel.sync(R, a);
   },
 };
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();
@@ -7714,17 +7719,19 @@ const _jzM = new THREE.Matrix4(), _jzM2 = new THREE.Matrix4(), _jzV = new THREE.
 const _jzQ = new THREE.Quaternion(), _jzQ2 = new THREE.Quaternion();
 const JuiceModel = {
   state: 'idle', geos: [], N: 0, names: [], par: [], order: [], inv: [], k: 1,
+  // the same code also puts Maria's body on the boss (src/79d_mariamodel.js): it changes these
+  key: 'juice', url: JUICE_URL, height: JUICE_HEIGHT, label: 'Juice Earth', map: null,
   load() {
     if (this.state !== 'idle' || !THREE.GLTFLoader) return;
     this.state = 'loading';
-    const done = g => { try { this.prepare(g); this.state = 'ready'; } catch (e) { this.state = 'failed'; console.warn('Juice Earth model unavailable', e); } };
-    const fail = e => { this.state = 'failed'; console.warn('Juice Earth model failed to load', e); };
+    const done = g => { try { this.prepare(g); this.state = 'ready'; } catch (e) { this.state = 'failed'; console.warn(this.label + ' model unavailable', e); } };
+    const fail = e => { this.state = 'failed'; console.warn(this.label + ' model failed to load', e); };
     // hosts that won't serve .glb files get the same model as base64 text (JUICE_URL + '.txt')
-    const asText = () => fetch(JUICE_URL + '.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+    const asText = () => fetch(this.url + '.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
       const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       new THREE.GLTFLoader().parse(u8.buffer, '', done, fail);
     }).catch(fail);
-    new THREE.GLTFLoader().load(JUICE_URL, done, undefined, asText);
+    new THREE.GLTFLoader().load(this.url, done, undefined, asText);
   },
   prepare(g) {
     const meshes = []; g.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
@@ -7737,11 +7744,12 @@ const JuiceModel = {
     const seen = new Uint8Array(N), order = [], visit = i => { if (seen[i]) return; if (this.par[i] >= 0) visit(this.par[i]); seen[i] = 1; order.push(i); };
     for (let i = 0; i < N; i++) visit(i); this.order = order;
     this.geos = meshes.map(m => m.geometry);
+    const mp = meshes[0].material && meshes[0].material.map; if (mp) { mp.encoding = THREE.LinearEncoding; this.map = mp; }   // a textured model (Maria)
     // where each bone sits when the model was made (its height runs 0..1)
     const P = [], Q = [];
     for (let i = 0; i < N; i++) { _jzM.copy(this.inv[i]).invert().decompose(_jzV, _jzQ, _jzS); P.push(_jzV.clone()); Q.push(_jzQ.clone()); }
     let top = 0; for (const p of P) top = Math.max(top, p.y);
-    this.k = JUICE_HEIGHT / Math.max(0.5, top);
+    this.k = this.height / Math.max(0.5, top);
     const B0 = P.map(p => p.clone());   // as made, before turning
     for (const p of P) p.multiplyScalar(this.k);
     // the normal body at rest (the shape every animation is measured from)
@@ -7789,34 +7797,35 @@ const JuiceModel = {
   // every frame, after the normal body has been posed
   sync(R, a) {
     const want = this.wanted(R);
-    if (!want) { if (R.juice) this.detach(R); return; }
+    if (!want) { if (R[this.key]) this.detach(R); return; }
     if (this.state === 'idle') this.load();
     if (this.state !== 'ready') return;
-    if (!R.juice) this.attach(R);
+    if (!R[this.key]) this.attach(R);
     this.pose(R, a);
   },
   attach(R) {
     const root = new THREE.Group(), bones = [];
     for (let i = 0; i < this.N; i++) { const b = new THREE.Bone(); b.scale.setScalar(this.k); root.add(b); bones.push(b); }
-    const skel = new THREE.Skeleton(bones, this.inv), mat = new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
+    const skel = new THREE.Skeleton(bones, this.inv), mat = this.map ? new THREE.MeshLambertMaterial({ map: this.map, skinning: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
     const meshes = this.geos.map(geo => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; root.add(m); return m; });
     R.body.add(root);
-    R.juice = { root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
+    R[this.key] = { root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
     this.hideNormal(R, true);
   },
-  detach(R) { R.body.remove(R.juice.root); R.juice.mat.dispose(); R.juice = null; this.hideNormal(R, false); },
+  detach(R) { R.body.remove(R[this.key].root); R[this.key].mat.dispose(); R[this.key] = null; this.hideNormal(R, false); },
   // the normal body and everything worn on it go away while the detailed body is on (the backpack stays)
   hideNormal(R, off) {
     // (the normal body can't simply be hidden: its bones carry the backpack, so it gets a material that draws nothing)
     if (off) { if (!R._preJuice) R._preJuice = R.mesh.material; R.mesh.material = R.shirt.material = JUICE_NO_DRAW; }
-    else if (R._preJuice) { R.mesh.material = R.shirt.material = R._preJuice; R._preJuice = null; }
+    else if (R._preJuice) { if (R.mesh.material === JUICE_NO_DRAW) R.mesh.material = R.shirt.material = R._preJuice; R._preJuice = null; }   // (a pooled body may have been dressed again meanwhile)
     for (const c of R.mHead.children) c.visible = !off;
+    if (R.lite) { R.face.visible = !off && !R.kit; R.pack.visible = !off; }   // nearby bots' lighter body: its face and backpack
     const pack = R.torsoKit && R.torsoKit.userData.pack;
     if (R.torsoKit) for (const c of R.torsoKit.children) { let keep = false; for (let p = pack; p; p = p.parent) if (p === c) keep = true; c.visible = !off || keep; }
     for (const m of [R.chain, R.backPrint, ...(R.cargo || [])]) if (m) m.visible = !off;
   },
   pose(R, a) {
-    const J = R.juice, P = J.P, Q = J.Q, B = R.B, gp = {}, gq = {};
+    const J = R[this.key], P = J.P, Q = J.Q, B = R.B, gp = {}, gq = {};
     R.body.updateMatrixWorld(true);
     _jzM2.copy(R.body.matrixWorld).invert();
     const g = n => { if (!gp[n]) { _jzM.multiplyMatrices(_jzM2, B[n].matrixWorld).decompose(gp[n] = new THREE.Vector3(), gq[n] = new THREE.Quaternion(), _jzS); } return n; };
@@ -7854,6 +7863,18 @@ const JuiceModel = {
     J.mat.emissive.setHex(red ? 0x9a0000 : 0); J.mat.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(performance.now() / 180) : 1;
   },
 };
+
+// =====================================================================
+//  Maria, the boss of Maria's Forge, wears her own detailed body (assets/maria.glb, made by tools/maria_model.py
+//  from the uploaded character, with everything that was yellow repainted blood red and red).
+//  It works exactly like Juice Earth's body (src/79c_juicemodel.js): her bones copy the hidden normal body's every
+//  frame. She is a bot, so she gets it on the lighter pooled body she borrows when you're near (CharPool); far away
+//  she is drawn in her red and black colours like any other bot. Her look carries maria: 1 so guests know her too.
+// =====================================================================
+const MariaModel = Object.assign(Object.create(JuiceModel), {
+  state: 'idle', geos: [], key: 'maria', url: 'assets/maria.glb', height: 1.8, label: 'Maria', map: null,
+  wanted(R) { const a = R.actor; return !!(a && a.look && a.look.maria); },
+});
 
 // =====================================================================
 //  Bots: drop, loot, rotate with the storm, fight, heal, build cover
@@ -8531,7 +8552,7 @@ const Match = {
   },
   setup() {
     Net.building = true;
-    genWorld(this.theme); Reboot.setup(this.mode);
+    genWorld(this.theme); Reboot.setup(this.mode); BossPulse.clear();
     // 1 in 50 ordinary chests becomes an Exotic Crate this match. The host rolls it and sends the list, so everyone sees the same crates.
     this.exotics = [];
     if (this.mode !== 'tutorial') {
@@ -8598,9 +8619,9 @@ const Match = {
   spawnVault(v) {
     const isW = v.boss === 'warden';
     const boss = newActor({
-      name: isW ? 'The Warden' : 'The Foreman', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
+      name: isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
       look: isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066 }
-        : { shirt: 0x8a3a1a, pants: 0x3a2a1a, skin: 0xd9a37a, sleeve: 0x6b2a10, hat: 0xff7a2a, pack: 0x4a3020, glider: 0x000000, gun: 0xffe066 },
+        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 },   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
     boss.inv[1] = makeWeapon(isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
     boss.pos.set(v.x, v.fy, v.z + 2); initBotAI(boss, 0.5); boss.ai.err = 0.06; boss.ai.home = boss.pos.clone();
@@ -8646,7 +8667,7 @@ const Match = {
   teamAlive(t) { return actors.some(a => a.alive && !a.npc && a.team === t); },
   onElim(t, src, o = {}) {
     if (this.mode === 'tutorial') return;   // targets only; the tutorial puts you back on your feet itself
-    if (t.npc) { if (t.boss) HUD.banner(t.name + ' has fallen', 'Its Mythic weapon is on the floor of the vault', 4); return; }
+    if (t.npc) { if (t.boss) HUD.banner(t.name + ' has fallen', (t.look && t.look.maria ? 'Her' : 'Its') + ' Mythic weapon is on the floor of the vault', 4); return; }
     if (this.mode === 'rumble') {
       if (src && src !== t && src.team !== t.team) this.score[src.team]++; else this.score[1 - t.team]++;
       t.respawnT = 5;
@@ -8845,6 +8866,114 @@ const Lightning = {
     const x = clamp(Storm.cx + Math.cos(a) * r, -W.half + 5, W.half - 5), z = clamp(Storm.cz + Math.sin(a) * r, -W.half + 5, W.half - 5);
     this.strike(x, z);
   },
+};
+
+// =====================================================================
+//  Maria's pulse. Once a minute Maria (the boss of Maria's Forge) sends out a blood-red shockwave that hits
+//  the 3 closest players. For 15 seconds after that they can't build and their shield is gone; when the
+//  15 seconds end the shield they had comes back. Bots get hit too, and can't build either (Build.place says no).
+//  Online, the host decides who is hit and tells everyone (Net message 'pulse'); each player's own game
+//  takes their own shield away and gives it back.
+// =====================================================================
+const PULSE_EVERY = 60, PULSE_LOCK = 15, PULSE_COUNT = 3, PULSE_RANGE = 45, PULSE_FIRST = 6;
+const BossPulse = {
+  // Maria, and whether her pulse is on someone right now
+  isMaria(a) { return !!(a && a.boss && a.look && a.look.maria); },
+  locked(a) { return !!(a && a.pulseLock > 0); },
+  // the 3 closest players (people and bots, not her guards) she can reach
+  targets(b) {
+    const out = [];
+    for (const a of actors) {
+      if (!a.alive || a.npc || a.team === -1 || a.state === 'bus' || a.state === 'sky' || a.vehicle) continue;
+      const d = a.pos.distanceTo(b.pos); if (d < PULSE_RANGE) out.push([d, a]);
+    }
+    return out.sort((p, q) => p[0] - q[0]).slice(0, PULSE_COUNT).map(p => p[1]);
+  },
+  update(dt) {
+    this.updateRings(dt);
+    if (Match.state !== 'play' || Match.mode === 'tutorial') return;
+    for (const b of actors) {
+      if (!this.isMaria(b) || !b.alive || b.remote) continue;
+      if (b.pulseCD == null) b.pulseCD = PULSE_FIRST;   // she pulses a few seconds after she first sees someone close
+      const ts = this.targets(b);
+      if (!ts.length) { b.pulseCD = Math.max(b.pulseCD, PULSE_FIRST); continue; }   // nobody near: no countdown
+      b.pulseCD -= dt;
+      if (b.pulseCD > 0) continue;
+      b.pulseCD = PULSE_EVERY;
+      Net.emit({ k: 'pulse', b: b.id, t: ts.map(a => a.id), x: +b.pos.x.toFixed(1), y: +b.pos.y.toFixed(1), z: +b.pos.z.toFixed(1) }, b.pos, 200);
+      this.show(b, ts);
+      for (const a of ts) if (!a.remote) this.hit(a);
+    }
+    // the 15 seconds without building and shield
+    for (const a of actors) {
+      if (!(a.pulseLock > 0)) continue;
+      if (!a.alive) { a.pulseLock = 0; a.pulseShield = 0; if (a === player) this.chip(); continue; }
+      a.pulseLock -= dt;
+      if (a.pulseLock <= 0) { this.end(a); continue; }
+      if (a.shield > 0) { a.shield = 0; if (a === player) HUD.dirty = true; }   // the shield stays gone the whole time
+      if (a === player) { if (Build.active) { Build.active = false; HUD.dirty = true; } this.chip(); }
+    }
+  },
+  // hit by the pulse: shield taken away (kept to give back), building off
+  hit(a) {
+    if (!a.alive) return;
+    if (!(a.pulseLock > 0)) a.pulseShield = a.shield;   // hit again while still locked: the first shield is the one to give back
+    a.pulseLock = PULSE_LOCK; a.shield = 0;
+    if (a === player) {
+      Build.active = false; a.emote = null;
+      HUD.banner('Maria\u2019s pulse hit you!', 'No building and no shield for 15 seconds. Your shield comes back after.', 3.5);
+      Sfx.tone(140, 0.6, 'sawtooth', 0.16, -60); Sfx.tone(90, 0.7, 'square', 0.1, -30, 0.1);
+      Input.rumble(450, 0.9, 0.6); HUD.dirty = true; this.chip();
+    }
+  },
+  end(a) {
+    a.pulseLock = 0;
+    const back = a.pulseShield || 0; a.pulseShield = 0;
+    if (a.alive && back > 0) a.shield = Math.min(100, Math.max(a.shield, back));
+    if (a === player) {
+      if (back > 0) { HUD.toast('Your shield is back'); Sfx.tone(520, 0.12, 'triangle', 0.12, 260); Sfx.tone(780, 0.16, 'triangle', 0.1, 200, 0.1); FX.burst(a.pos.x, a.pos.y + 1.2, a.pos.z, 0x5ab8ff, 14, 2.5, 0.7, 0.12, -2); }
+      else HUD.toast('You can build again');
+      HUD.dirty = true; this.chip();
+    }
+  },
+  // the shockwave: two red rings rushing out from Maria, a flash on everyone it hit, and a deep thump
+  rings: [],
+  show(b, ts) {
+    const x = b.pos.x, y = b.pos.y + 1.4, z = b.pos.z;
+    if (camera.position.distanceToSquared(b.pos) > 220 * 220) return;
+    let far = 12; for (const a of ts) far = Math.max(far, Math.hypot(a.pos.x - x, a.pos.z - z) + 3);
+    for (const [hex, delay] of [[0xd81e1e, 0], [0x6e0000, 0.12]]) {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 48), new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.setScalar(0.5); m.renderOrder = 3; scene.add(m);
+      this.rings.push({ m, t: -delay, life: 0.7, far });
+    }
+    FX.flash(x, y + 1, z, 9, 0xd81e1e, 0.4); FX.burst(x, y + 1, z, 0xd81e1e, 24, 9, 0.6, 0.22, 0);
+    for (const a of ts) FX.burst(a.pos.x, a.pos.y + 1.2, a.pos.z, 0x8a0303, 14, 3, 0.6, 0.16, -1);
+    Sfx.tone(60, 0.7, 'sawtooth', 0.16, -25); Sfx.tone(240, 0.35, 'square', 0.06, -180, 0.02);
+  },
+  updateRings(dt) {
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i]; r.t += dt; if (r.t < 0) { r.m.visible = false; continue; }
+      const k = r.t / r.life; r.m.visible = true;
+      if (k >= 1) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); this.rings.splice(i, 1); continue; }
+      r.m.scale.setScalar(0.5 + (r.far - 0.5) * (1 - (1 - k) * (1 - k))); r.m.material.opacity = 0.85 * (1 - k);
+    }
+  },
+  // online: the host says Maria pulsed
+  got(d) {
+    const b = Net.ids.get(d.b); if (!Array.isArray(d.t) || !Number.isFinite(+d.x) || !Number.isFinite(+d.z)) return;
+    const ts = d.t.slice(0, PULSE_COUNT).map(id => Net.ids.get(id)).filter(Boolean);
+    if (b) this.show(b, ts);
+    if (player && d.t.includes(player.id)) this.hit(player);
+  },
+  // the little timer on screen while you can't build
+  chip() {
+    const el = $('pulseChip'); if (!el) return;
+    const on = player && player.pulseLock > 0;
+    if (el.hidden === on) el.hidden = !on;
+    if (on) { const s = Math.ceil(player.pulseLock) + 's'; if (el._s !== s) { el._s = s; el.textContent = 'Maria’s pulse · no building, no shield · ' + s; } }
+  },
+  clear() { for (const a of actors) { a.pulseLock = 0; a.pulseShield = 0; } for (const r of this.rings) { scene.remove(r.m); r.m.geometry.dispose(); r.m.material.dispose(); } this.rings = []; this.chip(); },
 };
 
 // =====================================================================
@@ -9373,6 +9502,7 @@ const Net = {
     else if (d.k === 'vid') Voice.got(d.id, d.pid);
     else if (d.k === 'rbt') { if (player && d.id === player.id && !player.alive) Match.reboot(player, d.tw | 0, String(d.by || '').slice(0, 24)); }
     else if (d.k === 'rbc') Reboot.cool(d.tw | 0);
+    else if (d.k === 'pulse') BossPulse.got(d);   // Maria pulsed (src/86_bosspulse.js)
     else this.applyWorld(d);
   },
   flush() { const q = this.queue.splice(0); for (const d of q) { try { this.onMsg(this.hostId, d); } catch (e) { console.error(e); } } },
@@ -10302,6 +10432,7 @@ function cycleSpectate() {
 // ---------------------------------------------------------------- per-frame player control
 function setBuildPiece(piece) {
   if (!Match.build) { HUD.toast('Building is off in No-Build mode. Use cover and mantle up ledges instead.'); return; }
+  if (BossPulse.locked(player)) { HUD.toast('You can\u2019t build while Maria\u2019s pulse is on you'); Build.active = false; return; }
   if (Build.active && Build.piece === piece) { Build.active = false; }
   else { Build.active = true; Build.piece = piece; player.useT = 0; player.reloadT = 0; player.emote = null; }
   HUD.dirty = true;
@@ -10379,7 +10510,7 @@ function updatePlayer(dt) {
   if (P.has('KeyC')) setBuildPiece('floor');
   if (P.has('KeyF')) setBuildPiece('cone');
   if (a.crawl) { P.delete('KeyQ'); P.delete('KeyZ'); P.delete('KeyX'); P.delete('KeyC'); P.delete('KeyF'); P.delete('TouchBuild'); P.delete('KeyB'); }
-  if (P.has('KeyQ') && Match.build) { Build.active = !Build.active; HUD.dirty = true; }
+  if (P.has('KeyQ') && Match.build) { if (BossPulse.locked(a)) HUD.toast('You can\u2019t build while Maria\u2019s pulse is on you'); else Build.active = !Build.active; HUD.dirty = true; }
   if (P.has('TouchBuild')) { if (!Build.active) setBuildPiece('wall'); else if (Build.piece === 'wall') setBuildPiece('ramp'); else if (Build.piece === 'ramp') setBuildPiece('floor'); else if (Build.piece === 'floor') setBuildPiece('cone'); else { Build.active = false; HUD.dirty = true; } }
   if (P.has('KeyG') && Match.build) { const i = MAT_ORDER.indexOf(a.mat); a.mat = MAT_ORDER[(i + 1) % 3]; HUD.dirty = true; }
   if (P.has('KeyB') && a.state === 'ground' && !a.vehicle) { a.emote = Profile.d.eq.emote; a.emoteT = 0; Build.active = false; }
@@ -11767,7 +11898,7 @@ const ARM_INFO = {
   silencer: { cat: 'Sidearm', desc: 'An accurate suppressed pistol with a quick reload.', how: ARM_ALL },
   quadlauncher: { cat: 'Heavy', desc: 'Four rockets before it reloads, each a little smaller.', how: ARM_ALL, ab: ['Blast', 'Explodes on impact, hurting everyone within 4.5 m and wrecking builds.'] },
   smg: { cat: 'SMG', desc: 'Sprays fast up close and shreds shields.', how: ARM_LOOT + ', Common to Legendary.' },
-  sledge: { cat: 'Shotgun', desc: 'The Foreman’s pump: eight shells and a faster pump.', how: 'Only dropped by The Foreman at The Foreman’s Forge. Always Mythic.', tag: 'boss drop' },
+  sledge: { cat: 'Shotgun', desc: 'Maria’s pump: eight shells and a faster pump.', how: 'Only dropped by Maria at Maria’s Forge. Always Mythic. Watch out for her pulse.', tag: 'boss drop' },
   kicker: { cat: 'Shotgun', desc: 'A shotgun blast that knocks enemies off their feet.', how: ARM_EXO, ab: ['Knockback', 'Every blast shoves the target back and up into the air.'] },
   sniper: { cat: 'Long-range', desc: 'One bolt-action round, huge headshots and a real scope.', how: ARM_LOOT + ', Uncommon to Legendary.', ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.5.'] },
   pistol: { cat: 'Sidearm', desc: 'A quick semi-auto backup that reloads in a flash.', how: 'Floor loot and chests, Common to Legendary.' },
@@ -12273,6 +12404,7 @@ function step(now) {
     Guard.run('creatures', () => Creatures.update(dt));
     Guard.run('rockets', () => Rockets.update(dt));
     Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('reboot', () => Reboot.update(dt));
+    Guard.run('maria pulse', () => BossPulse.update(dt));
     Guard.run('interact', () => Interact.find());
   }
   Guard.run('loot', () => Pickups.update(dt)); Guard.run('builds', () => Build.update(dt)); Guard.run('effects', () => FX.update(dt)); Guard.run('houses', () => Houses.update(dt)); Guard.run('breaks', () => flushStaticBreaks());
