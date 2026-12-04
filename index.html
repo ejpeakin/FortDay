@@ -1451,7 +1451,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-1751';
+const BUILD_ID = '1204-1757';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -2049,8 +2049,11 @@ Xmas.check();
 
 // ---- the Christmas Takeover shop: limited items, only on sale while the event is on
 const XMAS_CANDY_WRAP = 0xc8102f;
+const XMAS_JUICE = { coat: 0xb0121c, cuff: 0x8a0c14, knit: 0x9a9ba0 };
 const XMAS_COS = {
   outfit: [
+    // Juice Earth's holiday edition: the same detailed body in a long-sleeved red coat over a grey knit sweater (src/79c_juicemodel.js)
+    Object.assign({}, COS.outfit.find(c => c.id === 'nova'), { id: 'novax', name: 'Juice Earth: Holiday Edition', shirt: XMAS_JUICE.coat, sleeve: XMAS_JUICE.coat, pants: 0x1d1d20, shoes: 0x121214, limitedSeason: undefined, xmas: true, unlock: 'shop', price: 2000 }),
     { id: 'kringle', build: 'heavy', name: 'Kringle Commander', r: 4, shirt: 0xc8102e, pants: 0xc8102e, skin: 0xf1c9a5, sleeve: 0xc8102e, hair: 0xf2f2f2, hat: 'santa', hatC: 0xc8102e, xbeard: true, boots: true, shoes: 0x141416, xmas: true, unlock: 'shop', price: 1500 },
     { id: 'frosty', build: 'heavy', name: 'Frost Buddy', r: 3, shirt: 0xf4f8ff, pants: 0xeef3fb, skin: 0xf8fbff, sleeve: 0xf4f8ff, hair: 0xf4f8ff, hat: 'snowtop', hatC: 0x17171c, scarf: 0xd8202e, carrot: true, shoes: 0x2a2a30, xmas: true, unlock: 'shop', price: 1200 },
     { id: 'jingle', build: 'slim', name: 'Jingle Elf', r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, hair: 0x8a4a1e, hat: 'elf', hatC: 0x1f8a3e, elfEars: true, boots: true, shoes: 0x1f6b32, xmas: true, unlock: 'shop', price: 1200 },
@@ -8416,13 +8419,38 @@ const JuiceModel = {
     }
     this.byU = {}; this.byL = {}; for (const L of this.limbs) { this.byU[L.u] = L; this.byL[L.l] = L; }
   },
-  wanted(R) { return !R.lite && R.outfitId === 'nova'; },
+  wanted(R) { return !R.lite && (R.outfitId === 'nova' || R.outfitId === 'novax'); },
+  // which colours the body wears: '' as made, 'x' the Holiday Edition (Christmas Takeover)
+  variant(R) { return R.outfitId === 'novax' ? 'x' : ''; },
+  geosFor(v) {
+    if (!v) return this.geos;
+    if (!this._gx) this._gx = this.geos.map(g => this.holiday(g));
+    return this._gx;
+  },
+  // the Holiday Edition: the jacket turns into a red coat with long sleeves down to the watch, and the white
+  // undershirt into a grey knit sweater. Only the colours change; the shape and the bones are the same.
+  holiday(g) {
+    const c = g.attributes.color, p = g.attributes.position; if (!c || !p) return g;
+    const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(g.index); n.groups = g.groups; n.boundingSphere = g.boundingSphere;
+    const A = new Uint8Array(c.array), hx = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255], is = (i, r, gg, b) => A[i] === r && A[i + 1] === gg && A[i + 2] === b;
+    const coat = hx(XMAS_JUICE.coat), cuff = hx(XMAS_JUICE.cuff), knit = hx(XMAS_JUICE.knit);
+    let body = false; for (let i = 0; i < A.length; i += 3) if (is(i, 27, 27, 30)) { body = true; break; }
+    for (let v = 0, i = 0; v < c.count; v++, i += 3) {
+      let to = null;
+      if (is(i, 27, 27, 30)) to = coat;                                  // jacket
+      else if (is(i, 244, 243, 239)) to = Math.abs(p.getX(v)) > 0.105 ? coat : knit;   // undershirt: its short sleeves go under the coat's
+      else if (body && is(i, 138, 86, 52)) { const ax = Math.abs(p.getX(v)), y = p.getY(v); to = y > 0.634 || ax < 0.25 ? coat : y > 0.622 ? cuff : null; }   // arms, down to just above the watch
+      if (to) { A[i] = to[0]; A[i + 1] = to[1]; A[i + 2] = to[2]; }
+    }
+    n.setAttribute('color', new THREE.BufferAttribute(A, 3, true)); return n;
+  },
   // every frame, after the normal body has been posed
   sync(R, a) {
     const want = this.wanted(R);
     if (!want) { if (R[this.key]) this.detach(R); return; }
     if (this.state === 'idle') this.load();
     if (this.state !== 'ready') return;
+    if (R[this.key] && R[this.key].v !== this.variant(R)) this.detach(R);   // changed between Juice Earth and its Holiday Edition
     if (!R[this.key]) this.attach(R);
     this.pose(R, a);
   },
@@ -8430,9 +8458,9 @@ const JuiceModel = {
     const root = new THREE.Group(), bones = [];
     for (let i = 0; i < this.N; i++) { const b = new THREE.Bone(); b.scale.setScalar(this.k); root.add(b); bones.push(b); }
     const skel = new THREE.Skeleton(bones, this.inv), mat = this.map ? new THREE.MeshLambertMaterial({ map: this.map, skinning: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
-    const meshes = this.geos.map(geo => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; root.add(m); return m; });
+    const v = this.variant(R), meshes = this.geosFor(v).map(geo => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; root.add(m); return m; });
     R.body.add(root);
-    R[this.key] = { root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
+    R[this.key] = { v, root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
     this.hideNormal(R, true);
   },
   detach(R) { R.body.remove(R[this.key].root); R[this.key].mat.dispose(); R[this.key] = null; this.hideNormal(R, false); },
@@ -13251,6 +13279,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 7],
 ];
 const UPDATES = [
+  { date: '2026-12-04T17:57Z', kind: 'small', title: 'Juice Earth: Holiday Edition', notes: [
+    'A new limited skin in the Christmas Takeover section of the Item Shop: Juice Earth in a long red coat over a grey knit sweater, with black pants and boots.',
+    'It is only in the shop until January 6. Once you have it, it stays yours.',
+  ] },
   { date: '2026-12-04T17:51Z', kind: 'large', title: 'New mode: Playground', notes: [
     'A free-play mode in the mode picker. You start on a small grassy islet with a build grid and a few trees.',
     'Every weapon in the game is on a stand. Walk up to one to take it, and step on a coloured pad to pick the rarity. Med-Kits and Shield Potions are there too.',
@@ -13304,7 +13336,7 @@ const Updates = {
 //  presents, a snowman, snow on the stage, falling snow, a warm glow, a little bell when you change tab,
 //  and the limited Christmas Takeover section of the Item Shop. Every button and menu works as before.
 // =====================================================================
-Object.assign(SKIN_SHOW, { kringle: 'wave', frosty: 'groove', jingle: 'jacks', rudy: 'groove' });
+Object.assign(SKIN_SHOW, { novax: 'airguitar', kringle: 'wave', frosty: 'groove', jingle: 'jacks', rudy: 'groove' });
 const XmasLobby = {
   snow: null, bulbs: [],
   pal() {
@@ -13377,7 +13409,7 @@ const XmasLobby = {
     if (lg) { lg.classList.add('xmas'); lg.setAttribute('aria-label', 'FortDay: Christmas Edition'); lg.innerHTML = '<i class="xm-cap" aria-hidden="true"></i><span class="xm-l1">FORT<span>DAY:</span></span><small aria-hidden="true">CHRISTMAS EDITION</small>'; }
     const b = $('xmasBadge'); if (b) b.hidden = false;
     $('tabs').addEventListener('click', e => { if (!e.target.closest('button')) return; Sfx.init(); [1568, 2093, 2637].forEach((f, i) => Sfx.tone(f, 0.22, 'sine', 0.035, 0, i * 0.045)); });   // a little sleigh bell
-    Lobby.shopFilter = 'xmas'; Lobby.shopSel = { cat: 'outfit', id: 'kringle' };
+    Lobby.shopFilter = 'xmas'; Lobby.shopSel = { cat: 'outfit', id: 'novax' };
   },
   shopHead() {
     return '<div class="xm-shop-head"><b>Christmas Takeover</b><span>Limited Christmas skins and items. In the shop until January 6, then they leave for good. Cosmetic only.</span></div>';

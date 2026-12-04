@@ -4,7 +4,7 @@
 //  presents, a snowman, snow on the stage, falling snow, a warm glow, a little bell when you change tab,
 //  and the limited Christmas Takeover section of the Item Shop. Every button and menu works as before.
 // =====================================================================
-Object.assign(SKIN_SHOW, { kringle: 'wave', frosty: 'groove', jingle: 'jacks', rudy: 'groove' });
+Object.assign(SKIN_SHOW, { novax: 'airguitar', kringle: 'wave', frosty: 'groove', jingle: 'jacks', rudy: 'groove' });
 const XmasLobby = {
   snow: null, bulbs: [],
   pal() {
@@ -77,7 +77,7 @@ const XmasLobby = {
     if (lg) { lg.classList.add('xmas'); lg.setAttribute('aria-label', 'FortDay: Christmas Edition'); lg.innerHTML = '<i class="xm-cap" aria-hidden="true"></i><span class="xm-l1">FORT<span>DAY:</span></span><small aria-hidden="true">CHRISTMAS EDITION</small>'; }
     const b = $('xmasBadge'); if (b) b.hidden = false;
     $('tabs').addEventListener('click', e => { if (!e.target.closest('button')) return; Sfx.init(); [1568, 2093, 2637].forEach((f, i) => Sfx.tone(f, 0.22, 'sine', 0.035, 0, i * 0.045)); });   // a little sleigh bell
-    Lobby.shopFilter = 'xmas'; Lobby.shopSel = { cat: 'outfit', id: 'kringle' };
+    Lobby.shopFilter = 'xmas'; Lobby.shopSel = { cat: 'outfit', id: 'novax' };
   },
   shopHead() {
     return '<div class="xm-shop-head"><b>Christmas Takeover</b><span>Limited Christmas skins and items. In the shop until January 6, then they leave for good. Cosmetic only.</span></div>';

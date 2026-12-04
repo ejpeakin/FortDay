@@ -105,13 +105,38 @@ const JuiceModel = {
     }
     this.byU = {}; this.byL = {}; for (const L of this.limbs) { this.byU[L.u] = L; this.byL[L.l] = L; }
   },
-  wanted(R) { return !R.lite && R.outfitId === 'nova'; },
+  wanted(R) { return !R.lite && (R.outfitId === 'nova' || R.outfitId === 'novax'); },
+  // which colours the body wears: '' as made, 'x' the Holiday Edition (Christmas Takeover)
+  variant(R) { return R.outfitId === 'novax' ? 'x' : ''; },
+  geosFor(v) {
+    if (!v) return this.geos;
+    if (!this._gx) this._gx = this.geos.map(g => this.holiday(g));
+    return this._gx;
+  },
+  // the Holiday Edition: the jacket turns into a red coat with long sleeves down to the watch, and the white
+  // undershirt into a grey knit sweater. Only the colours change; the shape and the bones are the same.
+  holiday(g) {
+    const c = g.attributes.color, p = g.attributes.position; if (!c || !p) return g;
+    const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(g.index); n.groups = g.groups; n.boundingSphere = g.boundingSphere;
+    const A = new Uint8Array(c.array), hx = h => [(h >> 16) & 255, (h >> 8) & 255, h & 255], is = (i, r, gg, b) => A[i] === r && A[i + 1] === gg && A[i + 2] === b;
+    const coat = hx(XMAS_JUICE.coat), cuff = hx(XMAS_JUICE.cuff), knit = hx(XMAS_JUICE.knit);
+    let body = false; for (let i = 0; i < A.length; i += 3) if (is(i, 27, 27, 30)) { body = true; break; }
+    for (let v = 0, i = 0; v < c.count; v++, i += 3) {
+      let to = null;
+      if (is(i, 27, 27, 30)) to = coat;                                  // jacket
+      else if (is(i, 244, 243, 239)) to = Math.abs(p.getX(v)) > 0.105 ? coat : knit;   // undershirt: its short sleeves go under the coat's
+      else if (body && is(i, 138, 86, 52)) { const ax = Math.abs(p.getX(v)), y = p.getY(v); to = y > 0.634 || ax < 0.25 ? coat : y > 0.622 ? cuff : null; }   // arms, down to just above the watch
+      if (to) { A[i] = to[0]; A[i + 1] = to[1]; A[i + 2] = to[2]; }
+    }
+    n.setAttribute('color', new THREE.BufferAttribute(A, 3, true)); return n;
+  },
   // every frame, after the normal body has been posed
   sync(R, a) {
     const want = this.wanted(R);
     if (!want) { if (R[this.key]) this.detach(R); return; }
     if (this.state === 'idle') this.load();
     if (this.state !== 'ready') return;
+    if (R[this.key] && R[this.key].v !== this.variant(R)) this.detach(R);   // changed between Juice Earth and its Holiday Edition
     if (!R[this.key]) this.attach(R);
     this.pose(R, a);
   },
@@ -119,9 +144,9 @@ const JuiceModel = {
     const root = new THREE.Group(), bones = [];
     for (let i = 0; i < this.N; i++) { const b = new THREE.Bone(); b.scale.setScalar(this.k); root.add(b); bones.push(b); }
     const skel = new THREE.Skeleton(bones, this.inv), mat = this.map ? new THREE.MeshLambertMaterial({ map: this.map, skinning: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
-    const meshes = this.geos.map(geo => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; root.add(m); return m; });
+    const v = this.variant(R), meshes = this.geosFor(v).map(geo => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; root.add(m); return m; });
     R.body.add(root);
-    R[this.key] = { root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
+    R[this.key] = { v, root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
     this.hideNormal(R, true);
   },
   detach(R) { R.body.remove(R[this.key].root); R[this.key].mat.dispose(); R[this.key] = null; this.hideNormal(R, false); },

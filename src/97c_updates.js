@@ -16,6 +16,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 7],
 ];
 const UPDATES = [
+  { date: '2026-12-04T17:57Z', kind: 'small', title: 'Juice Earth: Holiday Edition', notes: [
+    'A new limited skin in the Christmas Takeover section of the Item Shop: Juice Earth in a long red coat over a grey knit sweater, with black pants and boots.',
+    'It is only in the shop until January 6. Once you have it, it stays yours.',
+  ] },
   { date: '2026-12-04T17:51Z', kind: 'large', title: 'New mode: Playground', notes: [
     'A free-play mode in the mode picker. You start on a small grassy islet with a build grid and a few trees.',
     'Every weapon in the game is on a stand. Walk up to one to take it, and step on a coloured pad to pick the rarity. Med-Kits and Shield Potions are there too.',
