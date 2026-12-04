@@ -1496,7 +1496,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-2329';
+const BUILD_ID = '1204-2345';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -8266,7 +8266,7 @@ const CharModel = {
   },
   // a crawling player glows red so everyone can see they are hurt
   redTint(R, a) {
-    if (R.juice || R.maria) return;   // the detailed bodies (Juice Earth, Maria) glow on their own
+    if (R.juice || R.maria || R.wardenBody) return;   // the detailed bodies (Juice Earth, Maria, the Warden) glow on their own
     const want = !!(a.crawl && a.alive);
     if (want) {
       const base = R._redBase && R.mesh.material === R._redMat ? R._redBase : R.mesh.material;
@@ -8450,6 +8450,7 @@ const CharModel = {
     R.pick.visible = showPick; R.held.visible = showHeld; R.glider.visible = glider;
     JuiceModel.sync(R, a);
     MariaModel.sync(R, a);
+    WardenModel.sync(R, a);
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
@@ -8742,6 +8743,18 @@ const JuiceModel = {
 const MariaModel = Object.assign(Object.create(JuiceModel), {
   state: 'idle', geos: [], key: 'maria', url: 'assets/maria.glb', height: 1.8, label: 'Maria', map: null,
   wanted(R) { const a = R.actor; return !!(a && a.look && a.look.maria); },
+});
+
+// =====================================================================
+//  The Warden, the boss of The Warden's Vault, wears his own detailed armoured body (assets/warden.glb, made by
+//  tools/warden_model.py from the uploaded knight: red repainted black, silver and grey white, brown leather black,
+//  yellow neon yellow). It works exactly like Maria's body (src/79d_mariamodel.js): his bones copy the hidden normal
+//  body's every frame, on the lighter pooled body he borrows when you're near (CharPool). Far away he is drawn in
+//  his black, white and neon colours like any other bot. His look carries warden: 1 so guests know him too.
+// =====================================================================
+const WardenModel = Object.assign(Object.create(JuiceModel), {
+  state: 'idle', geos: [], key: 'wardenBody', url: 'assets/warden.glb', height: 1.85, label: 'The Warden', map: null,
+  wanted(R) { const a = R.actor; return !!(a && a.look && a.look.warden); },
 });
 
 // =====================================================================
@@ -9494,8 +9507,8 @@ const Match = {
     const boss = newActor({
       name: isV ? 'Vaerius' : isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
       look: isV ? Vaerius.look()   // the Black-Hooded Rogue keeps his own dark look, Christmas or not (src/86c_voidgauntlets.js)
-        : XmasWorld.bossLook(isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066, warden: 1 }
-        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, isW),   // far away; up close she wears her own body (src/79d_mariamodel.js)
+        : isW ? { shirt: 0x121214, pants: 0x0e0e10, skin: 0xd9b8a0, sleeve: 0xf0f0f2, hat: 0xeeff1f, pack: 0x161412, glider: 0x000000, gun: 0xffe066, warden: 1 }   // far away; up close he wears his own armour (src/79e_wardenmodel.js), Christmas or not
+        : XmasWorld.bossLook({ shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, false),   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
     boss.inv[1] = makeWeapon(isV ? 'voidgauntlets' : isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
     if (v.bossAt) boss.pos.set(v.bossAt.x, v.fy, v.bossAt.z); else boss.pos.set(v.x, v.fy, v.z + 2);
@@ -14321,6 +14334,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T23:44Z', kind: 'small', title: 'The Warden has new armour', notes: [
+    'The Warden now wears a full suit of knight\'s armour: black, with white steel plates and neon yellow trim.',
+    'He keeps the same look all year, Christmas included.',
+  ] },
   { date: '2026-12-04T23:28Z', kind: 'large', title: 'The Warden calls down lightning', notes: [
     'Every 50 seconds the Warden marks the ground under the 3 closest players with a glowing yellow circle.',
     'A second and a half later lightning strikes each circle: 40 damage to anyone still inside, and any builds in it are blown apart.',

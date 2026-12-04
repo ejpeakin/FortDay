@@ -279,8 +279,8 @@ const Match = {
     const boss = newActor({
       name: isV ? 'Vaerius' : isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
       look: isV ? Vaerius.look()   // the Black-Hooded Rogue keeps his own dark look, Christmas or not (src/86c_voidgauntlets.js)
-        : XmasWorld.bossLook(isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066, warden: 1 }
-        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, isW),   // far away; up close she wears her own body (src/79d_mariamodel.js)
+        : isW ? { shirt: 0x121214, pants: 0x0e0e10, skin: 0xd9b8a0, sleeve: 0xf0f0f2, hat: 0xeeff1f, pack: 0x161412, glider: 0x000000, gun: 0xffe066, warden: 1 }   // far away; up close he wears his own armour (src/79e_wardenmodel.js), Christmas or not
+        : XmasWorld.bossLook({ shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, false),   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
     boss.inv[1] = makeWeapon(isV ? 'voidgauntlets' : isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
     if (v.bossAt) boss.pos.set(v.bossAt.x, v.fy, v.bossAt.z); else boss.pos.set(v.x, v.fy, v.z + 2);

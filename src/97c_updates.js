@@ -16,6 +16,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T23:44Z', kind: 'small', title: 'The Warden has new armour', notes: [
+    'The Warden now wears a full suit of knight\'s armour: black, with white steel plates and neon yellow trim.',
+    'He keeps the same look all year, Christmas included.',
+  ] },
   { date: '2026-12-04T23:28Z', kind: 'large', title: 'The Warden calls down lightning', notes: [
     'Every 50 seconds the Warden marks the ground under the 3 closest players with a glowing yellow circle.',
     'A second and a half later lightning strikes each circle: 40 damage to anyone still inside, and any builds in it are blown apart.',
