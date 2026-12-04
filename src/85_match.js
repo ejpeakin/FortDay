@@ -275,17 +275,28 @@ const Match = {
     else HUD.banner('Storm Rumble', 'First team to 40 eliminations wins. You respawn.', 4);
   },
   spawnVault(v) {
-    const isV = v.boss === 'vaerius';
+    const isW = v.boss === 'warden', isV = v.boss === 'vaerius';
     const boss = newActor({
-      name: isV ? 'Vaerius' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
+      name: isV ? 'Vaerius' : isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
       look: isV ? Vaerius.look()   // the Black-Hooded Rogue keeps his own dark look, Christmas or not (src/86c_voidgauntlets.js)
-        : XmasWorld.bossLook({ shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, false),   // far away; up close she wears her own body (src/79d_mariamodel.js)
+        : XmasWorld.bossLook(isW ? { shirt: 0x1d2230, pants: 0x14161e, skin: 0x9aa4b0, sleeve: 0x2a3040, hat: 0xffe066, pack: 0x14161e, glider: 0x000000, gun: 0xffe066 }
+        : { shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, isW),   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
-    boss.inv[1] = makeWeapon(isV ? 'voidgauntlets' : 'sledge', 5); boss.slot = 1;
-    boss.pos.set(v.x, v.fy, v.z + 2); initBotAI(boss, 0.5); boss.ai.err = 0.06; boss.ai.home = boss.pos.clone();
+    boss.inv[1] = makeWeapon(isV ? 'voidgauntlets' : isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
+    if (v.bossAt) boss.pos.set(v.bossAt.x, v.fy, v.bossAt.z); else boss.pos.set(v.x, v.fy, v.z + 2);
+    initBotAI(boss, 0.5); boss.ai.err = 0.06; boss.ai.home = boss.pos.clone();
     BotRig.setLook(boss.ri, boss.look); actors.push(boss);
+    if (isV) {   // Vaerius's three henchmen: ordinary lads dressed all in black (src/86c_voidgauntlets.js)
+      const kit = ['ar', 'shotgun', 'smg'];
+      (v.henchAt || []).forEach((h, k) => {
+        const g = newActor({ name: 'Henchman', team: -1, npc: true, hp: 150, maxHp: 150, shield: 50, state: 'ground', ri: actors.length - 1, look: Vaerius.henchLook() });
+        g.inv[1] = makeWeapon(kit[k % 3], 2); g.slot = 1; g.pos.set(h.x, v.fy, h.z);
+        initBotAI(g, 0.45); g.ai.home = g.pos.clone(); BotRig.setLook(g.ri, g.look); actors.push(g);
+      });
+      return;
+    }
     for (let k = 0; k < 2; k++) {
-      const g = newActor({ name: (isV ? 'Sanctum Guard' : 'Forge Guard'), team: -1, npc: true, hp: 150, maxHp: 150, shield: 50, state: 'ground', ri: actors.length - 1, look: { shirt: 0x3a3f48, pants: 0x22252b, skin: 0xc49a74, sleeve: 0x3a3f48, hat: isV ? 0x9b3dff : 0xff7a2a, pack: 0x22252b, glider: 0, gun: 0x3f95ff } });
+      const g = newActor({ name: (isW ? 'Vault Guard' : 'Forge Guard'), team: -1, npc: true, hp: 150, maxHp: 150, shield: 50, state: 'ground', ri: actors.length - 1, look: { shirt: 0x3a3f48, pants: 0x22252b, skin: 0xc49a74, sleeve: 0x3a3f48, hat: isW ? 0xffe066 : 0xff7a2a, pack: 0x22252b, glider: 0, gun: 0x3f95ff } });
       g.inv[1] = makeWeapon(k ? 'shotgun' : 'ar', 2); g.slot = 1; g.pos.set(v.x + (k ? 5 : -5), v.fy, v.z - 8);
       initBotAI(g, 0.45); g.ai.home = g.pos.clone(); BotRig.setLook(g.ri, g.look); actors.push(g);
     }
@@ -325,7 +336,7 @@ const Match = {
   teamAlive(t) { return actors.some(a => a.alive && !a.npc && a.team === t); },
   onElim(t, src, o = {}) {
     if (this.mode === 'tutorial') return;   // targets only; the tutorial puts you back on your feet itself
-    if (t.npc) { if (t.boss) HUD.banner(t.name + ' has fallen', (t.look && t.look.maria ? 'Her' : 'His') + ' Mythic weapon is on the floor of the vault', 4); return; }
+    if (t.npc) { if (t.boss) HUD.banner(t.name + ' has fallen', (t.look && t.look.maria ? 'Her' : t.look && t.look.vaerius ? 'His' : 'Its') + ' Mythic weapon is on the floor of the ' + (t.look && t.look.vaerius ? 'castle' : 'vault'), 4); return; }
     if (this.mode === 'playground') { Playground.onElim(t, src); return; }   // back in 3 seconds, no winner
     if (this.mode === 'rumble') {
       if (src && src !== t && src.team !== t.team) this.score[src.team]++; else this.score[1 - t.team]++;

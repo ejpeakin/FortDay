@@ -199,7 +199,7 @@ function drawMarkers(g, S, cx, cz, scale, big) {
   { const k = 4 + Math.sin(performance.now() / 160) * 1.2; for (const c of W.chests) if (c.kind === 'supply' && !c.opened) { const [x, y] = mapXY(c.x, c.z, cx, cz, scale, S); g.fillStyle = '#3aa8ff'; g.fillRect(x - k, y - k, k * 2, k * 2); g.strokeStyle = '#fff'; g.strokeRect(x - k, y - k, k * 2, k * 2); } }   // supply drops pulse
   if (big || scale > 0.5) {
     g.font = (big ? 'bold 13px ' : 'bold 10px ') + 'Rubik, system-ui, sans-serif'; g.textAlign = 'center';
-    for (const p of W.sites) { const [x, y] = mapXY(p.x, p.z, cx, cz, scale, S); if (x < -60 || x > S + 60 || y < -20 || y > S + 20) continue; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(p.name, x + 1, y + 1); g.fillStyle = p.kind === 'vault' ? '#ffe066' : '#fff'; g.fillText(p.name, x, y); }
+    for (const p of W.sites) { const [x, y] = mapXY(p.x, p.z, cx, cz, scale, S); if (x < -60 || x > S + 60 || y < -20 || y > S + 20) continue; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(p.name, x + 1, y + 1); g.fillStyle = p.kind === 'vault' ? '#ffe066' : p.kind === 'castle' ? '#c58bff' : '#fff'; g.fillText(p.name, x, y); }
   }
   for (const m of actors) {
     if (!m.alive || m === player || m.npc || m.state === 'bus') continue;

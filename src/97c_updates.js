@@ -16,8 +16,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
-  { date: '2026-12-04T23:00Z', kind: 'large', title: 'Vaerius takes over the Vault', notes: [
-    'The Warden is gone. Vaerius, the Black-Hooded Rogue, now guards his own sanctum: Vaerius\'s Sanctum.',
+  { date: '2026-12-04T23:00Z', kind: 'large', title: 'Vaerius and his castle', notes: [
+    'A new boss: Vaerius, the Black-Hooded Rogue. He waits on his throne inside Vaerius\'s Sanctum, a dark castle on the south of the island, below Old Mill Row.',
+    'The castle has round towers with purple roofs, a gatehouse, a courtyard behind the walls and a tall keep with glowing windows. A stair inside the left wall takes you up to the battlements.',
+    'Three henchmen dressed all in black guard the courtyard and the keep door. There are chests by the throne and in the courtyard.',
+    'The Warden is still in The Warden\'s Vault with his Stormcaller, right where he always was.',
     'Beat him to claim his Mythic weapon, the Gauntlets of the Void Whisperer. No ammo, no reloads, three abilities.',
     'Death Skulls (fire): three purple skulls that bend toward your target, 25 damage each, every 2 seconds.',
     'Death Ray (aim): charge for 1.5 seconds, then a 60 m beam for 100 damage. 10 second cooldown.',

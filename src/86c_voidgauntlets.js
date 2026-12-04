@@ -494,18 +494,33 @@ const VoidG = {
 // He is a bot; up close he borrows a full body (CharPool) and wears this kit over it. Far away he is drawn in his
 // black and purple colours like any other bot. His look carries vaerius: 1 so guests know him too.
 const VAERIUS_OUTFIT = { id: 'vaerius', build: 'average', name: 'Vaerius', r: 5, shirt: 0x1b1822, pants: 0x121016, skin: 0x2a2233, sleeve: 0x231d2c, hair: 0x0c0b0d, hat: 'none', hatC: 0x0c0b0d };
+// his henchmen: the ordinary lad's body, all in black
+const HENCH_OUTFIT = { id: 'henchman', build: 'average', name: 'Henchman', r: 0, shirt: 0x17161b, pants: 0x0e0d11, skin: 0x232127, sleeve: 0x17161b, hair: 0x0a0a0c, hat: 'cap', hatC: 0x0f0f12 };
 const Vaerius = {
+  henchLook() { return { shirt: 0x17161b, pants: 0x0e0d11, skin: 0x232127, sleeve: 0x17161b, hat: 0x0f0f12, pack: 0x0e0d11, glider: 0x000000, gun: 0x9b3dff, hench: 1, body: 'man' }; },
   look() { return { shirt: 0x1d1a24, pants: 0x131118, skin: 0x2a2233, sleeve: 0x1d1a24, hat: 0x1d1a24, pack: 0x131118, glider: 0x000000, gun: 0x9b3dff, vaerius: 1 }; },
   is(a) { return !!(a && a.boss && a.look && a.look.vaerius); },
   _k: null,
   kit(R) {
     for (const k of ['vkH', 'vkT']) if (R[k]) { if (R[k].parent) R[k].parent.remove(R[k]); R[k] = null; }
     if (R._vkHid) { R._vkHid = false; if (R.pack) R.pack.visible = true; if (R.face) R.face.visible = !R.kit; }
-    const a = R.actor; if (!this.is(a) || !R.mHead || !R.mTorso) return;
+    const a = R.actor;
+    if (a && a.look && a.look.hench && R.kit) this.blacken(R.kit);   // the henchmen's cap and hair go black too
+    if (!this.is(a) || !R.mHead || !R.mTorso) return;
     if (!this._k) this._k = this.build();
     if (R.kit) { R.mHead.remove(R.kit); R.kit = null; }   // no hair or hat under the hood, no face, no backpack under the cloak
     R._vkHid = true; if (R.pack) R.pack.visible = false; if (R.face) R.face.visible = false;
     R.vkH = this._k.H.clone(); R.mHead.add(R.vkH); R.vkT = this._k.T.clone(); R.mTorso.add(R.vkT);
+  },
+  blacken(g) {
+    const cache = this._blk || (this._blk = new Map()), hsl = {};
+    const dark = m => {
+      if (!m || !m.color) return m; if (cache.has(m)) return cache.get(m);
+      const d = m.clone(); m.color.getHSL(hsl);
+      if (m.vertexColors) d.color.setHex(0x2c2a32); else if (hsl.l < 0.82) d.color.setHSL(hsl.h, hsl.s * 0.25, 0.04 + hsl.l * 0.12);   // eye whites stay
+      cache.set(m, d); cache.set(d, d); return d;
+    };
+    g.traverse(m => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(dark) : dark(m.material); });
   },
   build() {
     const cloth = new THREE.MeshLambertMaterial({ color: 0x17141d, side: THREE.DoubleSide }), metal = new THREE.MeshPhongMaterial({ color: 0x2a2632, shininess: 50, specular: 0x555060 }),

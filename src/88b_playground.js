@@ -13,7 +13,7 @@
 const PG_HALF = 55;                       // the islet is 110 m across
 const PG_CX = 585, PG_CZ = 585;           // in the sea, past the island's south-east shore (the island is about 530 m round)
 const PG_ROWS = [
-  ['Rifles', ['ar', 'ridgeback', 'hawkeye', 'viper', 'frostbite']],
+  ['Rifles', ['ar', 'ridgeback', 'hawkeye', 'viper', 'stormcaller', 'frostbite']],
   ['Shotguns', ['shotgun', 'rattler', 'twinfang', 'stormdrum', 'sledge', 'kicker']],
   ['SMGs', ['smg', 'stinger', 'whisper', 'hornet', 'heal:medkit', 'heal:shield']],
   ['Snipers', ['sniper', 'hunter', 'quickscope', 'anvil']],

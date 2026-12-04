@@ -73,7 +73,7 @@ function placeSites(R) {
     W.pois.push({ x, z, r: 44, h: Math.max(h, W.waterY + 2.2), name: th.pois[W.pois.length], kind: 'poi' });
   }
   tries = 0;
-  const vn = [["Vaerius's Sanctum", 'vaerius'], ["Maria's Forge", 'foreman']];
+  const vn = [["The Warden's Vault", 'warden'], ["Maria's Forge", 'foreman']];
   while (W.vaults.length < 2 && tries < 6000) {
     tries++;
     const a = R() * TAU, d = (0.12 + R() * 0.62) * W.R; const x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -82,6 +82,7 @@ function placeSites(R) {
     const [name, boss] = vn[W.vaults.length];
     W.vaults.push({ x, z, r: 20, h: Math.max(h, W.waterY + 2.2), name, boss, kind: 'vault' });
   }
+  const cs = castleSpot(); if (cs) W.vaults.push(cs);   // Vaerius's Sanctum, in the south (src/31_castle.js)
   W.sites = W.pois.concat(W.vaults);
 }
 
@@ -581,14 +582,14 @@ function buildPOI(p, b, eb, R) {
 }
 
 function buildVault(v, b, eb, R) {
-  const S = 13, fy = v.h + 0.3, H = 6, th = 0.6, mc = v.boss === 'vaerius' ? 0x2c2834 : 0x6b4a3a;
+  const S = 13, fy = v.h + 0.3, H = 6, th = 0.6, mc = v.boss === 'warden' ? 0x4f5866 : 0x6b4a3a;
   const x0 = v.x - S, x1 = v.x + S, z0 = v.z - S, z1 = v.z + S;
   solid(b, x0 - 0.5, fy - 3, z0 - 0.5, x1 + 0.5, fy, z1 + 0.5, 0x33373f, 'metal');
   wallSeg(b, 'x', x0, x1, z0 + th / 2, fy, fy + H, th, { c: v.x, w: 3.4, b: 0, t: 3.8 }, mc, 'metal');
   wallSeg(b, 'x', x0, x1, z1 - th / 2, fy, fy + H, th, { c: v.x, w: 3.4, b: 0, t: 3.8 }, mc, 'metal');
   wallSeg(b, 'z', z0 + th, z1 - th, x0 + th / 2, fy, fy + H, th, null, mc, 'metal');
   wallSeg(b, 'z', z0 + th, z1 - th, x1 - th / 2, fy, fy + H, th, null, mc, 'metal');
-  const gc = v.boss === 'vaerius' ? 0x9b3dff : 0xff7a2a;
+  const gc = v.boss === 'warden' ? 0xffe066 : 0xff7a2a;
   eb.box(x0, fy + H, z0, x1, fy + H + 0.18, z0 + th, gc); eb.box(x0, fy + H, z1 - th, x1, fy + H + 0.18, z1, gc);
   eb.box(x0, fy + H, z0, x0 + th, fy + H + 0.18, z1, gc); eb.box(x1 - th, fy + H, z0, x1, fy + H + 0.18, z1, gc);
   for (const [px, pz] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) solid(b, v.x + px - 0.8, fy, v.z + pz - 0.8, v.x + px + 0.8, fy + 3, v.z + pz + 0.8, 0x2b2f36, 'metal');
@@ -766,7 +767,7 @@ function genWorld(key) {
   placeSites(R); computeHeights(); buildPaths(RN); planLandmarks(RN); buildTerrain();
   for (const s of W.pois.concat(W.vaults)) {
     const b = new Batch(), eb = new Batch();
-    if (s.kind === 'vault') { b.tough = true; buildVault(s, b, eb, R); } else buildPOI(s, b, eb, R);   // vault walls can't be mined through
+    if (s.kind === 'castle') { b.tough = true; buildCastle(s, b, eb); } else if (s.kind === 'vault') { b.tough = true; buildVault(s, b, eb, R); } else buildPOI(s, b, eb, R);   // vault walls can't be mined through
     Guard.run('xmas roofs', () => XmasWorld.frostBatch(b));   // snow on the roofs (Christmas Takeover)
     if (b.count) W.group.add(b.mesh(MAT.batch, true));
     if (eb.count) W.group.add(eb.mesh(MAT.glow, false));

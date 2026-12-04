@@ -6,7 +6,7 @@
 //  Finding a Mythic or Exotic weapon for the first time shows a DISCOVERED! moment in the match.
 // =====================================================================
 const ARM_CATS = [
-  ['Rifles', ['ar', 'ridgeback', 'hawkeye', 'viper', 'frostbite']],
+  ['Rifles', ['ar', 'ridgeback', 'hawkeye', 'viper', 'stormcaller', 'frostbite']],
   ['Shotguns', ['shotgun', 'rattler', 'twinfang', 'stormdrum', 'sledge', 'kicker']],
   ['SMGs', ['smg', 'stinger', 'whisper', 'hornet']],
   ['Long-range', ['sniper', 'hunter', 'quickscope', 'anvil']],
