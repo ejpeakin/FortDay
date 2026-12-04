@@ -34,7 +34,7 @@ const Build = {
     if (this.map.has(t.key)) return 'Spot taken';
     if (!MAT_ORDER.some(m => a.mats[m] >= 10)) return 'Need 10 materials';
     const [x, y, z, top] = this.centre(t);
-    if (t.gy * TH > 220 || Math.hypot(x, z) > W.R + 30) return 'Out of range';
+    if (t.gy * TH > 220 || (Math.hypot(x, z) > W.R + 30 && !(Playground.on && Playground.inside({ x, z })))) return 'Out of range';   // the Playground's islet is out at sea (src/88b_playground.js)
     if (groundH(x, z) > top - 0.25) return 'Blocked';   // fully underground
     const L = this._q || (this._q = []); Grid.query(x - 0.05, z - 0.05, x + 0.05, z + 0.05, L);
     for (const c of L) if (!c.dead && !c.piece && c.kind !== 'ramp' && c.maxY - c.minY > 0.5 && x > c.minX + 0.15 && x < c.maxX - 0.15 && z > c.minZ + 0.15 && z < c.maxZ - 0.15 && y > c.minY + 0.15 && y < c.maxY - 0.15) return 'Blocked';   // inside a wall, rock, tree or car

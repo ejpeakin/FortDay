@@ -16,6 +16,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T19:51Z', kind: 'fix', title: 'Building works in the Playground', notes: [
+    'Walls, ramps, floors and cones no longer say "Out of range" on the Playground\'s islet. Build as much as you like there.',
+  ] },
   { date: '2026-12-04T18:03Z', kind: 'small', title: 'A simpler Updates tab', notes: [
     'No more Announcements card at the top: every update is listed under its own kind.',
     'New updates are marked NEW for a day, and new season changes for 3 days.',

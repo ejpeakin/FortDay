@@ -1442,7 +1442,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-1941';
+const BUILD_ID = '1204-1951';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -6192,7 +6192,7 @@ const Build = {
     if (this.map.has(t.key)) return 'Spot taken';
     if (!MAT_ORDER.some(m => a.mats[m] >= 10)) return 'Need 10 materials';
     const [x, y, z, top] = this.centre(t);
-    if (t.gy * TH > 220 || Math.hypot(x, z) > W.R + 30) return 'Out of range';
+    if (t.gy * TH > 220 || (Math.hypot(x, z) > W.R + 30 && !(Playground.on && Playground.inside({ x, z })))) return 'Out of range';   // the Playground's islet is out at sea (src/88b_playground.js)
     if (groundH(x, z) > top - 0.25) return 'Blocked';   // fully underground
     const L = this._q || (this._q = []); Grid.query(x - 0.05, z - 0.05, x + 0.05, z + 0.05, L);
     for (const c of L) if (!c.dead && !c.piece && c.kind !== 'ramp' && c.maxY - c.minY > 0.5 && x > c.minX + 0.15 && x < c.maxX - 0.15 && z > c.minZ + 0.15 && z < c.maxZ - 0.15 && y > c.minY + 0.15 && y < c.maxY - 0.15) return 'Blocked';   // inside a wall, rock, tree or car
@@ -13270,6 +13270,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T19:51Z', kind: 'fix', title: 'Building works in the Playground', notes: [
+    'Walls, ramps, floors and cones no longer say "Out of range" on the Playground\'s islet. Build as much as you like there.',
+  ] },
   { date: '2026-12-04T18:03Z', kind: 'small', title: 'A simpler Updates tab', notes: [
     'No more Announcements card at the top: every update is listed under its own kind.',
     'New updates are marked NEW for a day, and new season changes for 3 days.',
