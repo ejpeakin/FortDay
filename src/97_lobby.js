@@ -24,9 +24,10 @@ const Lobby = {
     this.car = buildPremiumCar(); this.car.scale.setScalar(0.5); this.car.visible = false; s.add(this.car);
     this.street = buildStreetCar(0xc8202a); this.street.scale.setScalar(0.5); this.street.visible = false; s.add(this.street);
     this.limo = buildLimo(); this.limo.scale.setScalar(0.4); this.limo.visible = false; s.add(this.limo);
-    // two party spots beside you: an empty platform with a + to invite, or a friend from your room standing on it
-    this.slots = [-1, 1].map(side => {
-      const x = side * 2.55, z = -1.15, g = new THREE.Group(); g.position.set(x, 0, z);
+    // party spots beside you: an empty platform with a + to invite, or a friend from your room standing on it.
+    // Two for duos and trios; Squads adds a third, a step further out and back, for the 4th player.
+    this.slots = [[-1, 2.55, -1.15], [1, 2.55, -1.15], [1, 5.0, -2.35]].map(([side, ox, z], n) => {
+      const x = side * ox, g = new THREE.Group(); g.position.set(x, 0, z);
       const p = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.22, 0.3, 32), lam(0x12306a)); p.position.y = -0.15; g.add(p);
       const r = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.035, 8, 48), basic(LOBBY_PAL.side)); r.rotation.x = Math.PI / 2; r.position.y = 0.01; g.add(r);
       s.add(g);
@@ -34,7 +35,7 @@ const Lobby = {
       add.addEventListener('click', () => this.openParty());
       const tag = document.createElement('div'); tag.className = 'slot-tag'; tag.hidden = true;
       $('stageUI').append(add, tag);
-      return { x, z, side, g, add, tag, rig: null, key: '', fake: null };
+      return { x, z, side, g, add, tag, rig: null, key: '', fake: null, squad: n === 2 };
     });
     this.cam = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 200); this.place();
     this.fake = newActor({ state: 'ground', onGround: true, inv: [{ kind: 'pick' }, makeWeapon('ar', 4), null, null, null, null], slot: 0 });
@@ -109,8 +110,10 @@ const Lobby = {
   place() {
     const wide = innerWidth > 760, L = this.lift || 0, play = this.tab === 'play';
     if (wide && play) {   // Play: you in the middle of the space left of the panel, with a party spot each side
-      const side = (($('lbFoot') && $('lbFoot').offsetWidth) || 400) + 28, wpp = 2 * 8.6 * Math.tan(this.cam.fov * Math.PI / 360) / innerHeight;
-      const x = this.camX = side / 2 * wpp; this.cam.position.set(x, 1.55, 8.6); this.cam.lookAt(x, 1.0, 0);
+      // Squads: the camera steps back and over a little so the 4th player's spot fits too
+      const sq = this.squadView(), D = sq ? 10.6 : 8.6, mid = sq ? 1.2 : 0;
+      const side = (($('lbFoot') && $('lbFoot').offsetWidth) || 400) + 28, wpp = 2 * D * Math.tan(this.cam.fov * Math.PI / 360) / innerHeight;
+      const x = this.camX = side / 2 * wpp + mid; this.cam.position.set(x, sq ? 1.75 : 1.55, D); this.cam.lookAt(x, 1.0, 0);
     }
     else if (wide) { this.camX = 1.3; this.cam.position.set(1.3, 1.5 + L, 6.6 + L * 0.8); this.cam.lookAt(1.3, 1.15 + L, 0); }
     else { this.camX = 0; this.cam.position.set(0, 1.2 + L, 11.7 + L); this.cam.lookAt(0, -0.9 + L, 0); }
@@ -119,22 +122,28 @@ const Lobby = {
     Sfx.init(); const box = Social.me ? $('socBox') : $('partyBox'); box.open = true; box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });   // signed in: pick a friend to invite
     const f = $('mpCode') || $('mpName'); if (f) setTimeout(() => f.focus(), 50);
   },
+  // the 4th party spot shows when Squads is picked (or a 4th player is already in your room)
+  squadView() {
+    const room = typeof Net !== 'undefined' && Net.state === 'room';
+    return Profile.d.mode === 'squads' || (room && Net.members.filter(m => m.id !== Net.me).length >= 3);
+  },
   // friends from your room stand on the party spots; the name plate and + buttons follow the 3D stage
   stage(dt) {
     const play = this.tab === 'play' && innerWidth > 760, room = typeof Net !== 'undefined' && Net.state === 'room';
     const others = room ? Net.members.filter(m => m.id !== Net.me) : [];
+    const sq = this.squadView(); if (sq !== this._sq) { this._sq = sq; this.place(); }
     const v = this._v || (this._v = new THREE.Vector3()), W2 = innerWidth / 2, H2 = innerHeight / 2;
     const at = (el, x, y, z) => { v.set(x, y, z).project(this.cam); const on = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; el.style.visibility = on ? '' : 'hidden'; if (on) el.style.transform = 'translate(' + Math.round((v.x + 1) * W2) + 'px,' + Math.round((1 - v.y) * H2) + 'px)'; };
     for (let i = 0; i < this.slots.length; i++) {
-      const sl = this.slots[i], m = play ? others[i] : null;
-      sl.g.visible = play;
+      const sl = this.slots[i], show = play && (!sl.squad || sq), m = show ? others[i] : null;
+      sl.g.visible = show;
       const key = m ? m.id + JSON.stringify(m.eq || {}) : '';
       if (key !== sl.key) {
         sl.key = key; if (sl.rig) { this.scene.remove(sl.rig.root); sl.rig = null; }
         if (m) { sl.rig = makeRig(Object.assign({}, m.eq || {})); this.scene.add(sl.rig.root); sl.fake = sl.fake || newActor({ state: 'ground', onGround: true, inv: [{ kind: 'pick' }, null, null, null, null, null], slot: 0 }); }
       }
       if (sl.rig) { const f = sl.fake; f.pos.set(sl.x, 0, sl.z); f.pitch = 0; f.yaw = -sl.side * 0.35 + Math.sin(this.t * 0.4 + i * 2) * 0.15; animateRig(sl.rig, f, dt, this.t + i * 1.7); }
-      sl.add.hidden = !play || !!m;
+      sl.add.hidden = !show || !!m;
       sl.tag.hidden = !m; if (m) { const nm = m.name + (m.id === Net.hostId ? ' · host' : ''); if (sl.tag.textContent !== nm) sl.tag.textContent = nm; }
       if (!sl.add.hidden) at(sl.add, sl.x, 0.95, sl.z);
       if (m) at(sl.tag, sl.x, 2.18, sl.z);
