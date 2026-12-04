@@ -831,7 +831,7 @@ const CharModel = {
   },
   // a crawling player glows red so everyone can see they are hurt
   redTint(R, a) {
-    if (R.juice || R.maria) return;   // the detailed bodies (Juice Earth, Maria) glow on their own
+    if (R.juice || R.maria || R.wardenBody) return;   // the detailed bodies (Juice Earth, Maria, the Warden) glow on their own
     const want = !!(a.crawl && a.alive);
     if (want) {
       const base = R._redBase && R.mesh.material === R._redMat ? R._redBase : R.mesh.material;
@@ -1015,6 +1015,7 @@ const CharModel = {
     R.pick.visible = showPick; R.held.visible = showHeld; R.glider.visible = glider;
     JuiceModel.sync(R, a);
     MariaModel.sync(R, a);
+    WardenModel.sync(R, a);
   },
 };
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();

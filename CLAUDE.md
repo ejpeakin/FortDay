@@ -29,6 +29,7 @@ Your session may be out of date: the other person can push while you work.
 |---|---|
 | Lobby (Play tab: Friends and Party panel on the right, mode picker + Unranked/Ranked + PLAY under it, party spots by your character; Locker, Shop, Pass) | `src/97_lobby.js`, `src/01_body.html`, `src/00_head.html` |
 | Updates tab (the list of every update, by kind) | `src/97c_updates.js` |
+| The Warden's armoured body (black, white plates, neon yellow trim; made by `tools/warden_model.py` into `assets/warden.glb`) | `src/79e_wardenmodel.js` |
 | The Warden's Lightning Strike (yellow circles under the 3 closest players, then lightning) | `src/86d_wardenstrike.js` |
 | Building (walls, ramps, floors, cones): placing, health, collision | `src/70_build.js` |
 | How builds look (cartoony, to match the island): chunky framed shapes, bright wood / brick / metal drawn in code, dark outlines, bold cracks as they lose health | `src/71_buildlook.js` |
