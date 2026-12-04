@@ -416,7 +416,7 @@ const Lobby = {
     for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players']) $('tab-' + t).hidden = t !== this.tab;
     if (this.tab === 'players') { Players.render(); Players.load(false); }
     if (this.tab === 'armory') Armory.render();
-    if (this.tab === 'updates') Updates.render();
+    if (this.tab === 'updates') Updates.render(); else Updates.badge();
     if (document.activeElement !== $('nameIn')) $('nameIn').value = Profile.d.name || '';
     $('lobby').classList.toggle('shop-wide', this.tab === 'shop' || this.tab === 'locker' || this.tab === 'armory');
     $('lobby').classList.toggle('play-view', this.tab === 'play');

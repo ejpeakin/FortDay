@@ -149,6 +149,17 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 .upd-top{display:flex;justify-content:space-between;gap:8px}
 .upd-top time{font-size:12px;color:var(--mute);white-space:nowrap}
 .upd-item ul{margin:4px 0 0;padding-left:18px;font-size:13px}
+.upd-news{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.upd-news[hidden]{display:none}
+.upd-news h3{margin:0;color:#22e5ff}
+.upd-ann{background:linear-gradient(135deg,rgba(34,229,255,.18),rgba(5,14,36,.7));border:1px solid #22e5ff;border-radius:12px;padding:10px 12px;box-shadow:0 0 16px rgba(34,229,255,.25)}
+.upd-ann>b{display:block;font-size:16px;margin-top:4px}
+.upd-ann i{font-style:normal;font-size:12px;font-weight:700;color:#a8f6ff;margin-right:auto}
+.upd-ann ul{margin:4px 0 0;padding-left:18px;font-size:13px}
+.upd-ann .upd-top{align-items:center}
+.upd-new{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.08em;padding:1px 7px;border-radius:999px;background:#22e5ff;color:#03202a;vertical-align:middle}
+.upd-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22e5ff;margin-left:5px;vertical-align:top;box-shadow:0 0 6px #22e5ff}
+.upd-dot[hidden]{display:none}
 .upd-none{font-size:13px;color:var(--mute);font-style:italic;padding:6px 10px;border:1px dashed rgba(34,229,255,.25);border-radius:10px}
 .tabs button.shop-tab.on{background:linear-gradient(180deg,#5a3a10,#3a2508);color:#ffe9a6}
 #lobby.shop-wide{grid-template-columns:1fr minmax(360px,600px)}
@@ -951,7 +962,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <button data-tab="pass" title="Season levels and the rewards you unlock">Pass</button>
       <button data-tab="career" title="Your stats and rank">Career</button>
       <button data-tab="armory" title="Every weapon you have found, and the rare finds you have claimed">Armory</button>
-      <button data-tab="updates" class="upd-tab" title="Everything new in FortDay: updates, bug fixes and new seasons">Updates</button>
+      <button data-tab="updates" class="upd-tab" title="Everything new in FortDay: updates, bug fixes and new seasons">Updates<i class="upd-dot" id="updDot" hidden></i></button>
       <button data-tab="players" id="tabPlayers" title="Only on your computer: who played and for how long" hidden>Players</button>
       <button data-tab="shop" class="shop-tab" title="Buy skins and items with FortBux">Shop</button>
     </nav>
@@ -1100,7 +1111,8 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 
     <section class="panel upd" id="tab-updates" hidden>
       <h2>Updates</h2>
-      <p class="hint">What's new in FortDay, newest first. Updates and bug fixes show for a day, new seasons for a week.</p>
+      <p class="hint">Every change to FortDay, newest first.</p>
+      <div class="upd-news" id="updNews" hidden></div>
       <div id="updList"></div>
     </section>
     <section class="panel" id="tab-career" hidden>
@@ -1374,7 +1386,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-1555';
+const BUILD_ID = '1204-1558';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -11987,7 +11999,7 @@ const Lobby = {
     for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players']) $('tab-' + t).hidden = t !== this.tab;
     if (this.tab === 'players') { Players.render(); Players.load(false); }
     if (this.tab === 'armory') Armory.render();
-    if (this.tab === 'updates') Updates.render();
+    if (this.tab === 'updates') Updates.render(); else Updates.badge();
     if (document.activeElement !== $('nameIn')) $('nameIn').value = Profile.d.name || '';
     $('lobby').classList.toggle('shop-wide', this.tab === 'shop' || this.tab === 'locker' || this.tab === 'armory');
     $('lobby').classList.toggle('play-view', this.tab === 'play');
@@ -12394,37 +12406,44 @@ const Armory = {
 //  To add one, put an entry at the TOP of UPDATES:
 //    { date: '2026-12-04T18:30Z', kind: 'small' | 'fix' | 'large' | 'season', title: 'Short title', notes: ['What changed, for players', ...] }
 //  date is when it went live, in UTC (a date alone counts as noon UTC that day).
-//  Each entry shows for a while and then disappears: small updates, large updates and bug fixes for 1 day,
-//  new season announcements for 1 week (UPDATE_KINDS below).
+//  Every update stays in the list for good, until someone edits or removes it here. Only its announcement
+//  (the card at the top of the tab, the NEW tag and the dot on the tab) goes away on its own: after 1 day for
+//  small updates, large updates and bug fixes, after 1 week for a new season (UPDATE_KINDS below).
 //  It starts empty on purpose: entries are added from now on.
 // =====================================================================
 const UPDATE_KINDS = [
-  // [kind, heading, what it covers, when there are none, how long each one shows (days)]
-  ['large', 'Large update', 'Big new features, modes and places · shown for a day', 'No large updates right now.', 1],
-  ['small', 'Small update', 'New items, tweaks and balance changes · shown for a day', 'No small updates right now.', 1],
-  ['fix', 'Bug fix', 'Things that were broken and now work · shown for a day', 'No bug fixes right now.', 1],
-  ['season', 'New season changes', 'What a new season brings · shown for a week', 'No new season changes right now.', 7],
+  // [kind, heading, what it covers, when there are none, how many days it is announced]
+  ['large', 'Large update', 'Big new features, modes and places', 'No large updates yet.', 1],
+  ['small', 'Small update', 'New items, tweaks and balance changes', 'No small updates yet.', 1],
+  ['fix', 'Bug fix', 'Things that were broken and now work', 'No bug fixes yet.', 1],
+  ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 7],
 ];
 const UPDATES = [];
 const Updates = {
   // when an entry went live (ms), or NaN
   at(u) { const d = String(u.date || ''); return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00Z' : d); },
-  // the entries still showing: newest first, each until its kind's time is up
-  live(now = Date.now()) {
-    const days = {}; for (const k of UPDATE_KINDS) days[k[0]] = k[4];
-    return UPDATES.filter(u => { const t = this.at(u); return Number.isFinite(t) && days[u.kind] && now >= t && now - t < days[u.kind] * 864e5; }).sort((a, b) => this.at(b) - this.at(a));
-  },
+  kind(k) { return UPDATE_KINDS.find(x => x[0] === k); },
+  // every update that is out (not one dated in the future), newest first
+  all(now = Date.now()) { return UPDATES.filter(u => { const t = this.at(u); return Number.isFinite(t) && this.kind(u.kind) && t <= now; }).sort((a, b) => this.at(b) - this.at(a)); },
+  // still announced: within 1 day of going live (1 week for a new season)
+  isNew(u, now = Date.now()) { const k = this.kind(u.kind); return !!k && now - this.at(u) < k[4] * 864e5; },
+  news(now = Date.now()) { return this.all(now).filter(u => this.isNew(u, now)); },
+  // the dot on the Updates tab while something is announced (called by Lobby.refresh)
+  badge() { const d = $('updDot'); if (d) { const on = this.news().length > 0; if (d.hidden === on) d.hidden = !on; } },
   render() {
-    const box = $('updList'); if (!box) return;
+    const box = $('updList'), top = $('updNews'); if (!box || !top) return;
     const when = u => new Date(this.at(u)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-    const live = this.live();
+    const notes = u => u.notes && u.notes.length ? '<ul>' + u.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '';
+    const all = this.all(), news = all.filter(u => this.isNew(u));
+    top.hidden = !news.length;
+    top.innerHTML = news.length ? '<h3>Announcements</h3>' + news.map(u => '<div class="upd-ann upd-' + u.kind + '"><div class="upd-top"><span class="upd-new">NEW</span><i>' + this.kind(u.kind)[1] + '</i><time>' + when(u) + '</time></div><b>' + esc(u.title || '') + '</b>' + notes(u) + '</div>').join('') : '';
     box.innerHTML = UPDATE_KINDS.map(([k, name, sub, none]) => {
-      const list = live.filter(u => u.kind === k);
-      const items = list.length ? list.map(u => '<li class="upd-item"><div class="upd-top"><b>' + esc(u.title || '') + '</b><time>' + when(u) + '</time></div>'
-        + (u.notes && u.notes.length ? '<ul>' + u.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + '</li>').join('')
+      const list = all.filter(u => u.kind === k);
+      const items = list.length ? list.map(u => '<li class="upd-item"><div class="upd-top"><b>' + esc(u.title || '') + (this.isNew(u) ? ' <span class="upd-new">NEW</span>' : '') + '</b><time>' + when(u) + '</time></div>' + notes(u) + '</li>').join('')
         : '<li class="upd-none">' + none + '</li>';
       return '<section class="upd-cat upd-' + k + '"><h3>' + name + ' <span>' + list.length + '</span></h3><p class="hint">' + sub + '</p><ul class="upd-items">' + items + '</ul></section>';
     }).join('');
+    this.badge();
   },
 };
 

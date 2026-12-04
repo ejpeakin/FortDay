@@ -3,36 +3,43 @@
 //  To add one, put an entry at the TOP of UPDATES:
 //    { date: '2026-12-04T18:30Z', kind: 'small' | 'fix' | 'large' | 'season', title: 'Short title', notes: ['What changed, for players', ...] }
 //  date is when it went live, in UTC (a date alone counts as noon UTC that day).
-//  Each entry shows for a while and then disappears: small updates, large updates and bug fixes for 1 day,
-//  new season announcements for 1 week (UPDATE_KINDS below).
+//  Every update stays in the list for good, until someone edits or removes it here. Only its announcement
+//  (the card at the top of the tab, the NEW tag and the dot on the tab) goes away on its own: after 1 day for
+//  small updates, large updates and bug fixes, after 1 week for a new season (UPDATE_KINDS below).
 //  It starts empty on purpose: entries are added from now on.
 // =====================================================================
 const UPDATE_KINDS = [
-  // [kind, heading, what it covers, when there are none, how long each one shows (days)]
-  ['large', 'Large update', 'Big new features, modes and places · shown for a day', 'No large updates right now.', 1],
-  ['small', 'Small update', 'New items, tweaks and balance changes · shown for a day', 'No small updates right now.', 1],
-  ['fix', 'Bug fix', 'Things that were broken and now work · shown for a day', 'No bug fixes right now.', 1],
-  ['season', 'New season changes', 'What a new season brings · shown for a week', 'No new season changes right now.', 7],
+  // [kind, heading, what it covers, when there are none, how many days it is announced]
+  ['large', 'Large update', 'Big new features, modes and places', 'No large updates yet.', 1],
+  ['small', 'Small update', 'New items, tweaks and balance changes', 'No small updates yet.', 1],
+  ['fix', 'Bug fix', 'Things that were broken and now work', 'No bug fixes yet.', 1],
+  ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 7],
 ];
 const UPDATES = [];
 const Updates = {
   // when an entry went live (ms), or NaN
   at(u) { const d = String(u.date || ''); return Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T12:00:00Z' : d); },
-  // the entries still showing: newest first, each until its kind's time is up
-  live(now = Date.now()) {
-    const days = {}; for (const k of UPDATE_KINDS) days[k[0]] = k[4];
-    return UPDATES.filter(u => { const t = this.at(u); return Number.isFinite(t) && days[u.kind] && now >= t && now - t < days[u.kind] * 864e5; }).sort((a, b) => this.at(b) - this.at(a));
-  },
+  kind(k) { return UPDATE_KINDS.find(x => x[0] === k); },
+  // every update that is out (not one dated in the future), newest first
+  all(now = Date.now()) { return UPDATES.filter(u => { const t = this.at(u); return Number.isFinite(t) && this.kind(u.kind) && t <= now; }).sort((a, b) => this.at(b) - this.at(a)); },
+  // still announced: within 1 day of going live (1 week for a new season)
+  isNew(u, now = Date.now()) { const k = this.kind(u.kind); return !!k && now - this.at(u) < k[4] * 864e5; },
+  news(now = Date.now()) { return this.all(now).filter(u => this.isNew(u, now)); },
+  // the dot on the Updates tab while something is announced (called by Lobby.refresh)
+  badge() { const d = $('updDot'); if (d) { const on = this.news().length > 0; if (d.hidden === on) d.hidden = !on; } },
   render() {
-    const box = $('updList'); if (!box) return;
+    const box = $('updList'), top = $('updNews'); if (!box || !top) return;
     const when = u => new Date(this.at(u)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-    const live = this.live();
+    const notes = u => u.notes && u.notes.length ? '<ul>' + u.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '';
+    const all = this.all(), news = all.filter(u => this.isNew(u));
+    top.hidden = !news.length;
+    top.innerHTML = news.length ? '<h3>Announcements</h3>' + news.map(u => '<div class="upd-ann upd-' + u.kind + '"><div class="upd-top"><span class="upd-new">NEW</span><i>' + this.kind(u.kind)[1] + '</i><time>' + when(u) + '</time></div><b>' + esc(u.title || '') + '</b>' + notes(u) + '</div>').join('') : '';
     box.innerHTML = UPDATE_KINDS.map(([k, name, sub, none]) => {
-      const list = live.filter(u => u.kind === k);
-      const items = list.length ? list.map(u => '<li class="upd-item"><div class="upd-top"><b>' + esc(u.title || '') + '</b><time>' + when(u) + '</time></div>'
-        + (u.notes && u.notes.length ? '<ul>' + u.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '') + '</li>').join('')
+      const list = all.filter(u => u.kind === k);
+      const items = list.length ? list.map(u => '<li class="upd-item"><div class="upd-top"><b>' + esc(u.title || '') + (this.isNew(u) ? ' <span class="upd-new">NEW</span>' : '') + '</b><time>' + when(u) + '</time></div>' + notes(u) + '</li>').join('')
         : '<li class="upd-none">' + none + '</li>';
       return '<section class="upd-cat upd-' + k + '"><h3>' + name + ' <span>' + list.length + '</span></h3><p class="hint">' + sub + '</p><ul class="upd-items">' + items + '</ul></section>';
     }).join('');
+    this.badge();
   },
 };
