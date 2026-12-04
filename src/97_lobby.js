@@ -41,6 +41,8 @@ const Lobby = {
     this.fake = newActor({ state: 'ground', onGround: true, inv: [{ kind: 'pick' }, makeWeapon('ar', 4), null, null, null, null], slot: 0 });
     this.rebuild();
     this.bindUI(); this.refresh();
+    // the × on the Nautiq ad hides it until the page is reloaded (and doesn't open the game)
+    $('adNautiqX').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('adNautiq').hidden = true; });
   },
   // ---- the season's stage: a sunset sky, neon arches, a big screen with the season's name, sweeping spotlights and sparkles
   skyTex() {
