@@ -1496,7 +1496,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1204-2346';
+const BUILD_ID = '1204-2354';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -4821,6 +4821,30 @@ function hornsModel(o, head, hs, c, k = 1, w = 1) {   // k: longer horns so they
   const top = 0.25 * hs[1], mat = new THREE.MeshPhongMaterial({ color: c, shininess: 40, specular: 0x3a3a44 });
   for (const sx of [-1, 1]) { const g = new THREE.ConeGeometry(0.075 * w, 0.396 * k, 10).translate(0, 0.188 * k, 0); const m = new THREE.Mesh(g, mat); m.position.set(sx * 0.12, top - 0.07, 0.02); m.rotation.z = -sx * 0.55; m.rotation.x = -0.12; m.castShadow = true; head.add(m); }
 }
+// Long, full hair for skins worn on the Woman body: volume over the top and back of the head, side locks that frame
+// the face and a soft fall of hair down past the shoulders. Head space: the head is about 0.28 wide, top at y 0.17.
+function womanHair(o, head) {
+  const c = o.hair != null ? o.hair : 0x2a1a10, dark = new THREE.Color(c).multiplyScalar(0.8).getHex(), L = [];
+  // volume: a slightly bigger cap over the top, back and sides, open at the face
+  const cap = new THREE.SphereGeometry(1, 22, 12, Math.PI * 0.84, Math.PI * 1.32, 0, Math.PI * 0.62); cap.scale(0.152, 0.184, 0.168); cap.translate(0, 0.006, -0.012);
+  L.push([cap, c]);
+  const fringe = new THREE.SphereGeometry(1, 16, 6, Math.PI * 0.16, Math.PI * 0.68, 0, Math.PI * 0.27); fringe.scale(0.15, 0.18, 0.165); fringe.translate(0, 0.012, -0.004);
+  L.push([fringe, c]);
+  // the fall down the back: a curved sheet of hair, widest at the shoulders, rounded ends
+  const back = new THREE.CylinderGeometry(0.15, 0.17, 0.34, 18, 6, true, Math.PI * 0.62, Math.PI * 0.76);
+  const P = back.attributes.position;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i), t = (0.17 - y) / 0.34; P.setZ(i, P.getZ(i) * (1.0 - 0.25 * t) - 0.01 - 0.03 * t); P.setX(i, P.getX(i) * (1 + 0.12 * Math.sin(t * Math.PI))); }
+  back.computeVertexNormals(); back.translate(0, -0.12, -0.012);
+  L.push([back, c]);
+  const ends = new THREE.SphereGeometry(1, 14, 6); ends.scale(0.16, 0.035, 0.07); ends.translate(0, -0.29, -0.1); L.push([ends, dark]);
+  const inner = new THREE.CylinderGeometry(0.135, 0.15, 0.32, 14, 1, true, Math.PI * 0.6, Math.PI * 0.8); inner.translate(0, -0.12, -0.018); L.push([inner, dark]);
+  // side locks in front of the ears, down to the jaw and a little past it
+  for (const sx of [-1, 1]) {
+    const lk = new THREE.SphereGeometry(1, 10, 10); lk.scale(0.03, 0.13, 0.05); lk.rotateZ(sx * 0.12); lk.translate(sx * 0.138, -0.06, 0.035); L.push([lk, c]);
+    const lk2 = new THREE.SphereGeometry(1, 10, 10); lk2.scale(0.034, 0.15, 0.06); lk2.rotateZ(sx * 0.08); lk2.translate(sx * 0.14, -0.1, -0.03); L.push([lk2, c]);
+  }
+  const m = mergedColored(L); m.material.side = THREE.DoubleSide; m.castShadow = true; head.add(m); return m;
+}
 function hatModel(o, head, hs, skn) {
   if (!o._xh && XmasHats.build(o, head, hs, skn)) return;   // the Christmas Takeover skins' hats (src/11_xmas.js)
   if (o.hat === 'dreads') { dreadsModel(o, head, skn); if (o.horns) hornsModel(o, head, hs, o.horns, 1.44, 1.2); return; }
@@ -5321,6 +5345,7 @@ function buildCharacter(eq, skinned) {
   if (SKN) { /* hair is painted onto the model's scalp */ }
   else if (o.hat === 'slick') { const h = M(G.hair, new THREE.MeshPhongMaterial({ color: o.hair, shininess: 35, specular: 0x262626 }), 0, 0.006, -0.006, head); h.scale.set(1.02, 1.06, 1.04); }
   else if (!boxHead && !['helmet', 'dreads', 'toast'].includes(o.hat)) M(G.hair, o.hair != null ? o.hair : 0x2a1a10, 0, 0, 0, head);
+  if (FEM && !boxHead && !['helmet', 'dreads', 'afro', 'spikes', 'toast'].includes(o.hat)) womanHair(o, head);   // the Woman body: fuller, longer hair
   // caps and buns shaped for the rounded head
   if (!boxHead && o.hat === 'cap') {
     const crown = M(new THREE.SphereGeometry(1, 18, 9, 0, TAU, 0, Math.PI / 2), o.hatC, 0, 0.03, -0.004, head); crown.scale.set(0.141, 0.135, 0.156); crown.rotation.x = -0.12;
@@ -7603,10 +7628,10 @@ const CharModel = {
     }
     this.gltf = g;
   },
-  // ---- woman figure: narrower waist and shoulders, wider hips, slimmer limbs, a modest chest (bind pose, model units)
+  // ---- woman figure: a little smaller (k), narrower waist and shoulders, fuller hips, seat and chest, slimmer arms (bind pose, model units)
   // ---- body builds: the same rig reshaped. Numbers are scale factors on the figure (1 = the uploaded model).
   BUILDS: {
-    woman:   { waist: 0.85, waistZ: 0.91, hips: 1.13, shoulders: 0.85, chestX: 1, chestZ: 1, neck: 0.88, arms: 0.82, inset: 0.032, hands: 0.9, thigh: 0.94, calf: 0.95, legOut: 0.028, bust: 0.032, seat: 0.018, belly: 0, k: 0.95 },
+    woman:   { waist: 0.8, waistZ: 0.88, hips: 1.25, shoulders: 0.82, chestX: 1, chestZ: 1, neck: 0.86, arms: 0.79, inset: 0.034, hands: 0.88, thigh: 1.0, calf: 0.95, legOut: 0.04, bust: 0.06, seat: 0.032, belly: 0, k: 0.9 },
     slim:    { waist: 0.84, waistZ: 0.8, hips: 0.96, shoulders: 0.8, chestX: 0.85, chestZ: 0.78, neck: 0.86, arms: 0.7, inset: 0.042, hands: 0.9, thigh: 0.8, calf: 0.84, legOut: 0, bust: 0, seat: 0, belly: 0, k: 0.985 },
     average: { waist: 0.93, waistZ: 0.92, hips: 1.0, shoulders: 0.88, chestX: 0.91, chestZ: 0.85, neck: 0.93, arms: 0.81, inset: 0.026, hands: 0.94, thigh: 0.9, calf: 0.92, legOut: 0, bust: 0, seat: 0, belly: 0, k: 1 },
     heavy:   { waist: 1.24, waistZ: 1.3, hips: 1.1, shoulders: 1.02, chestX: 1.06, chestZ: 1.12, neck: 1.12, arms: 1.06, inset: -0.012, hands: 1.05, thigh: 1.1, calf: 1.05, legOut: 0.016, bust: 0, seat: 0.012, belly: 0.05, k: 1 },
@@ -14334,6 +14359,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T23:54Z', kind: 'small', title: 'A more feminine Woman body', notes: [
+    'Skins worn with the Woman body (pick it under Body in the Locker) now have a more feminine figure: a little smaller, with fuller hips and chest.',
+    'They also get fuller, longer hair that frames the face and falls past the shoulders, in the skin\'s own hair colour.',
+    'It only changes how you look: your size for hits is the same as everyone else\'s.',
+  ] },
   { date: '2026-12-04T23:44Z', kind: 'small', title: 'The Warden has new armour', notes: [
     'The Warden now wears a full suit of knight\'s armour: black, with white steel plates and neon yellow trim.',
     'He keeps the same look all year, Christmas included.',
