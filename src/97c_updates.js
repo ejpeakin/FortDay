@@ -16,6 +16,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T23:28Z', kind: 'large', title: 'The Warden calls down lightning', notes: [
+    'Every 50 seconds the Warden marks the ground under the 3 closest players with a glowing yellow circle.',
+    'A second and a half later lightning strikes each circle: 40 damage to anyone still inside, and any builds in it are blown apart.',
+    'Watch for the circle and step out of it in time, and the lightning misses you.',
+  ] },
   { date: '2026-12-04T23:13Z', kind: 'large', title: 'A bigger inventory, dropping items, and a sky drop in the Playground', notes: [
     'Open your inventory (Tab, the View button on a controller, or BAG on a touch screen) to see everything you carry. It covers the left of the screen.',
     'Each weapon shows what it does and its stats: damage, headshots, fire rate, damage per second, magazine, reload, range, accuracy and its ammo. Heals show what they restore.',
