@@ -78,6 +78,30 @@ const WEAPONS = {
   // melee: every swing slices everyone in front of you within reach, about as hard as a close shotgun blast; no ammo, no reload
   katana: { name: 'Japanese Katana', short: 'KATANA', type: 'katana', dmg: 86, rate: 1.4, mag: 1, reload: 0.01, spread: 0, ads: 0, range: 3.6, ammo: 'light', auto: false, struct: 1.4, head: 1, melee: true, minR: 4 },
   kicker: { name: 'Kinetic Kicker', short: 'EXOTIC', type: 'shotgun', dmg: 8, pellets: 10, rate: 1.3, mag: 6, reload: 3.4, spread: 0.07, ads: 0.04, range: 38, ammo: 'shells', auto: false, struct: 1, head: 1.6, knock: 17, exotic: true },
+  // ---- more of every kind, Common to Legendary, from floor loot, chests and supply drops. vis: extra parts on the family's
+  // model so each one looks different (src/41_guns.js); tone colours the gun when the factory finish is on.
+  // rifles
+  ridgeback: { name: 'Ridgeback Heavy Rifle', short: 'HVY AR', type: 'ar', dmg: 36, rate: 4.2, mag: 20, reload: 2.4, spread: 0.022, ads: 0.005, range: 240, ammo: 'medium', auto: true, struct: 1.1, head: 1.75, minR: 0, vis: { tone: 0x8a7a58, mods: ['brake', 'grip'] } },
+  hawkeye: { name: 'Hawkeye DMR', short: 'DMR', type: 'ar', dmg: 44, rate: 3.0, mag: 12, reload: 2.3, spread: 0.02, ads: 0.0015, range: 320, ammo: 'medium', auto: false, struct: 1, head: 2, scope: true, minR: 0, vis: { tone: 0x2e3a2c, mods: ['long', 'optic'] } },
+  viper: { name: 'Viper Carbine', short: 'CARBINE', type: 'ar', dmg: 24, rate: 7.8, mag: 35, reload: 1.9, spread: 0.03, ads: 0.009, range: 180, ammo: 'medium', auto: true, struct: 1, head: 1.75, minR: 0, vis: { tone: 0x4a5a3a, mods: ['tac', 'ext'] } },
+  // shotguns
+  rattler: { name: 'Rattler Tactical Shotgun', short: 'TACTICAL', type: 'shotgun', dmg: 7, pellets: 10, rate: 2.1, mag: 8, reload: 4.6, spread: 0.085, ads: 0.05, range: 38, ammo: 'shells', auto: false, struct: 0.8, head: 1.75, minR: 0, vis: { tone: 0x2a2c33, mods: ['tac', 'optic'] } },
+  twinfang: { name: 'Twin Fang Double Barrel', short: 'DOUBLE', type: 'shotgun', dmg: 11.5, pellets: 10, rate: 3.2, mag: 2, reload: 2.6, spread: 0.095, ads: 0.06, range: 30, ammo: 'shells', auto: false, struct: 0.8, head: 1.75, minR: 0, vis: { tone: 0x6a4a2a, mods: ['dbl'] } },
+  stormdrum: { name: 'Storm Drum Shotgun', short: 'DRUM SG', type: 'shotgun', dmg: 6, pellets: 8, rate: 3.4, mag: 12, reload: 3.8, spread: 0.1, ads: 0.065, range: 30, ammo: 'shells', auto: true, struct: 0.7, head: 1.6, minR: 0, vis: { tone: 0x3a4250, mods: ['drum', 'grip'] } },
+  // SMGs
+  stinger: { name: 'Stinger SMG', short: 'STINGER', type: 'smg', dmg: 13, rate: 14, mag: 40, reload: 2.2, spread: 0.046, ads: 0.013, range: 85, ammo: 'light', auto: true, struct: 1, head: 1.75, minR: 0, vis: { tone: 0x2f3b52, mods: ['ext'] } },
+  whisper: { name: 'Whisper SMG', short: 'WHISPER', type: 'smg', dmg: 17, rate: 9.5, mag: 30, reload: 2.0, spread: 0.032, ads: 0.008, range: 110, ammo: 'light', auto: true, struct: 1, head: 1.75, minR: 0, vis: { tone: 0x1f2226, mods: ['sup'] } },
+  hornet: { name: 'Hornet Compact SMG', short: 'HORNET', type: 'smg', dmg: 21, rate: 7.5, mag: 25, reload: 1.8, spread: 0.028, ads: 0.007, range: 125, ammo: 'light', auto: true, struct: 1, head: 1.75, minR: 0, vis: { tone: 0x8a6a20, mods: ['tac', 'brake'] } },
+  // snipers
+  hunter: { name: 'Hunter Bolt Rifle', short: 'HUNTER', type: 'sniper', dmg: 88, rate: 0.85, mag: 3, reload: 2.6, spread: 0.055, ads: 0.0, range: 400, ammo: 'heavy', auto: false, struct: 1.1, head: 2.2, scope: true, minR: 0, vis: { tone: 0x5a3a22, mods: ['long'] } },
+  quickscope: { name: 'Quickscope Semi-Auto', short: 'SEMI SNP', type: 'sniper', dmg: 66, rate: 1.7, mag: 8, reload: 2.8, spread: 0.05, ads: 0.0012, range: 380, ammo: 'heavy', auto: false, struct: 1, head: 2, scope: true, minR: 0, vis: { tone: 0x2a2e36, mods: ['ext', 'sup'] } },
+  anvil: { name: 'Anvil Heavy Sniper', short: 'ANVIL', type: 'sniper', dmg: 135, rate: 0.42, mag: 1, reload: 3.0, spread: 0.07, ads: 0.0, range: 500, ammo: 'heavy', auto: false, struct: 3, head: 2.5, scope: true, minR: 0, vis: { tone: 0x3a3f2a, mods: ['brake', 'grip'] } },
+  // pistols
+  handcannon: { name: 'Thunder Hand Cannon', short: 'CANNON', type: 'pistol', dmg: 58, rate: 2.2, mag: 7, reload: 2.0, spread: 0.02, ads: 0.004, range: 150, ammo: 'light', auto: false, struct: 1.2, head: 2, minR: 0, vis: { tone: 0xb8bcc4, mods: ['long', 'brake'] } },
+  rapidfire: { name: 'Rapidfire Auto Pistol', short: 'AUTO PST', type: 'pistol', dmg: 15, rate: 10, mag: 20, reload: 1.4, spread: 0.03, ads: 0.012, range: 100, ammo: 'light', auto: true, struct: 1, head: 1.75, minR: 0, vis: { tone: 0x2a2a30, mods: ['ext'] } },
+  silencer: { name: 'Silent Sidearm', short: 'SILENT', type: 'pistol', dmg: 27, rate: 5.5, mag: 12, reload: 1.2, spread: 0.014, ads: 0.005, range: 140, ammo: 'light', auto: false, struct: 1, head: 1.9, minR: 0, vis: { tone: 0x3a4a5a, mods: ['sup', 'tac'] } },
+  // the one new rocket launcher: four rockets before it reloads
+  quadlauncher: { name: 'Quad Launcher', short: 'QUAD', type: 'rocket', dmg: 72, rate: 1.6, mag: 4, reload: 3.8, spread: 0.016, ads: 0.006, range: 280, ammo: 'rockets', auto: false, proj: 60, splash: 4.5, struct: 4, head: 1, minR: 0, vis: { tone: 0x4a5a3a, mods: ['quad'] } },
 };
 const KATANAS_PER_MATCH = 5;   // hidden in 5 random chests each match
 const GUN_SIZE = { shock: [0.16, 0.2, 0.7], katana: [0.06, 0.07, 1.2], pistol: [0.1, 0.18, 0.42], smg: [0.12, 0.2, 0.62], ar: [0.12, 0.2, 0.95], shotgun: [0.14, 0.18, 0.92], sniper: [0.11, 0.18, 1.35], rocket: [0.26, 0.26, 1.25] };
@@ -85,7 +109,15 @@ const GUN_SIZE = { shock: [0.16, 0.2, 0.7], katana: [0.06, 0.07, 1.2], pistol: [
 const TEAM_SIZE = { solo: 1, duos: 2, trios: 3, squads: 4 };
 function isTeamMode(m) { return TEAM_SIZE[m] > 1; }
 const MODE_NAME = { solo: 'Solo', duos: 'Duos', trios: 'Trios', squads: 'Squads', rumble: 'Storm Rumble', tutorial: 'Tutorial' };
-const WEAPON_POOL = [{ w: 24, id: 'ar' }, { w: 20, id: 'shotgun' }, { w: 18, id: 'smg' }, { w: 16, id: 'pistol' }, { w: 9, id: 'sniper' }, { w: 5, id: 'rocket' }, { w: 4, id: 'shock' }];
+// each family keeps the same share of the loot as before; the new guns split it with the original
+const WEAPON_POOL = [{ w: 9, id: 'ar' }, { w: 5, id: 'ridgeback' }, { w: 5, id: 'hawkeye' }, { w: 5, id: 'viper' },
+  { w: 8, id: 'shotgun' }, { w: 4, id: 'rattler' }, { w: 4, id: 'twinfang' }, { w: 4, id: 'stormdrum' },
+  { w: 6, id: 'smg' }, { w: 4, id: 'stinger' }, { w: 4, id: 'whisper' }, { w: 4, id: 'hornet' },
+  { w: 7, id: 'pistol' }, { w: 3, id: 'handcannon' }, { w: 3, id: 'rapidfire' }, { w: 3, id: 'silencer' },
+  { w: 3, id: 'sniper' }, { w: 2, id: 'hunter' }, { w: 2, id: 'quickscope' }, { w: 2, id: 'anvil' },
+  { w: 3, id: 'rocket' }, { w: 2, id: 'quadlauncher' }, { w: 4, id: 'shock' }];
+// 1 in 50 ordinary chests on the island becomes an Exotic Crate each match (src/85_match.js)
+const EXOTIC_SWAP = 0.02;
 const RAR_FLOOR = [{ w: 38, r: 0 }, { w: 34, r: 1 }, { w: 19, r: 2 }, { w: 7, r: 3 }, { w: 2, r: 4 }];
 const RAR_CHEST = [{ w: 16, r: 0 }, { w: 34, r: 1 }, { w: 31, r: 2 }, { w: 14, r: 3 }, { w: 5, r: 4 }];
 const RAR_SUPPLY = [{ w: 60, r: 3 }, { w: 40, r: 4 }];

@@ -968,7 +968,7 @@ const CharModel = {
     R.root.updateMatrixWorld(true);
     // ---- held things
     if (R.lite) {
-      const gk = gun ? it.wid + it.rarity : -1; if (R.gunKey !== gk) { R.gunKey = gk; if (gun) R.gunBox.geometry = gunGeo(WEAPONS[it.wid].type, it.rarity, 0x3a3a42, true); }
+      const gk = gun ? it.wid + it.rarity : -1; if (R.gunKey !== gk) { R.gunKey = gk; if (gun) R.gunBox.geometry = gunGeo(WEAPONS[it.wid].type, it.rarity, 0x3a3a42, true, WEAPONS[it.wid].vis); }
     } else {
       const gk = gun ? it.wid + it.rarity + R.eq.wrap : null;
       if (gk !== R.gunKey) { R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); gm.traverse(m => { if (m.isMesh) m.castShadow = true; }); R.gun.add(gm); } }

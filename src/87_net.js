@@ -244,7 +244,7 @@ const Net = {
     this.ids.clear(); for (const a of actors) this.ids.set(a.id, a);
     const roster = actors.map(a => [a.id, a === player ? (Profile.d.name || 'Host').slice(0, 16) : a.name, a.team, (a.npc ? 1 : 0) | (a.boss ? 2 : 0) | (a === player || a.human ? 4 : 0), a.scale, a.maxHp, a === player ? this.lookFromEq(Profile.d.eq) : a.look, a.state, r1(a.pos.x), r1(a.pos.y), r1(a.pos.z)]);
     const pk = Pickups.list.filter(p => p.alive).map(p => [p.id, p.item, r1(p.x), r1(p.y), r1(p.z)]);
-    const base = { k: 'start', cfg: { theme: Match.theme, mode: Match.mode, build: Match.build }, roster, pk, storm: this.stormState(), time: Match.time,
+    const base = { k: 'start', cfg: { theme: Match.theme, mode: Match.mode, build: Match.build }, ex: Match.exotics || [], roster, pk, storm: this.stormState(), time: Match.time,
       bus: { x: Bus.start.x, y: Bus.start.y, z: Bus.start.z, dx: Bus.dir.x, dz: Bus.dir.z, dur: Bus.dur, t: Bus.t, on: Bus.active } };
     for (const [cid, a] of this.humans) this.send(cid, Object.assign({ you: a.id }, base));
   },

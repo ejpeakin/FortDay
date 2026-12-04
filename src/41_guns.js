@@ -5,11 +5,14 @@
 const GUN_MAT = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 42, specular: 0x3a3a3a });
 const _gunGeo = new Map(), _gm = new THREE.Matrix4(), _ge = new THREE.Euler();
 function shadeHex(hex, k) { return _c2.setHex(hex).multiplyScalar(k).getHex(); }
-function gunGeo(type, rarity, wrap, simple) {
-  const key = type + '|' + rarity + '|' + wrap + '|' + (simple ? 1 : 0);
+// anchors for the extra parts of a weapon's vis (pre-shift gun space): muzzle [y, z], magazine [y, z], top rail [y, z]
+const GUN_ANCH = { ar: { m: [0.03, 0.69], d: [-0.12, 0.08], t: [0.165, -0.01] }, smg: { m: [0.02, 0.4], d: [-0.12, 0.1], t: [0.17, 0.02] }, pistol: { m: [0.035, 0.17], d: [-0.105, -0.04], t: [0.075, 0.06] },
+  shotgun: { m: [0.046, 0.66], d: [-0.07, 0.06], t: [0.095, 0.02] }, sniper: { m: [0.03, 0.82], d: [-0.09, 0.06], t: [0.16, 0.03] }, rocket: { m: [0.06, 0.66], d: [-0.05, 0.1], t: [0.16, 0.1] } };
+function gunGeo(type, rarity, wrap, simple, vis) {
+  const key = type + '|' + rarity + '|' + wrap + '|' + (simple ? 1 : 0) + '|' + (vis ? vis.mods.join(',') + vis.tone : '');
   if (_gunGeo.has(key)) return _gunGeo.get(key);
   const L = [], seg = simple ? 7 : 14, detail = !simple;
-  const rc = RARITY[rarity].hex, body = wrap, dark = 0x1c1d21, metal = 0x2c2f35, poly = 0x25262b, glass = 0x7fd8ff, wood = 0x7a4a26, brass = 0xc8a040;
+  const factory = wrap === 0x3a3a42, rc = RARITY[rarity].hex, body = factory && vis && vis.tone ? vis.tone : wrap, dark = 0x1c1d21, metal = 0x2c2f35, poly = 0x25262b, glass = 0x7fd8ff, wood = 0x7a4a26, brass = 0xc8a040;
   const EQ = wrap === 0x1c1030;   // Equalizer wrap: neon bars along the gun
   const acc = EQ ? 0xff3fa6 : rarity > 0 ? rc : dark;
   const B = (w, h, d, x, y, z, hex, rx = 0, ry = 0, rz = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx || ry || rz) g.applyMatrix4(_gm.makeRotationFromEuler(_ge.set(rx, ry, rz))); g.translate(x, y, z); L.push([g, hex]); };
@@ -133,7 +136,7 @@ function gunGeo(type, rarity, wrap, simple) {
     B(0.05, 0.016, 0.1, 0, -0.03, 0.2, acc);
     shift = 0.06;
   } else {   // rocket
-    const tube = wrap === 0x3a3a42 ? 0x4a5a3a : body;
+    const tube = factory && !(vis && vis.tone) ? 0x4a5a3a : body;
     C(0.065, 1.0, 0, 0.06, 0.1, tube);
     C(0.072, 0.08, 0, 0.06, 0.62, dark, 0.08);
     C(0.085, 0.12, 0, 0.06, -0.44, dark, 0.066);
@@ -145,6 +148,25 @@ function gunGeo(type, rarity, wrap, simple) {
     B(0.05, 0.03, 0.18, 0, -0.012, -0.25, poly);
     trigger(0.0, 0.0);
     shift = 0.02;
+  }
+  // ---- a weapon's own extra parts, so the new guns don't look like copies of their family
+  if (vis && GUN_ANCH[type]) {
+    const A = GUN_ANCH[type], [my, mz] = A.m, [dy, dz] = A.d, [ty, tz] = A.t, sm = type === 'pistol';
+    for (const mod of vis.mods) {
+      if (mod === 'sup') { C(sm ? 0.017 : 0.024, sm ? 0.13 : 0.2, 0, my, mz + (sm ? 0.065 : 0.1), dark); if (detail) C(sm ? 0.018 : 0.025, 0.012, 0, my, mz + 0.02, acc); }
+      else if (mod === 'brake') { C(sm ? 0.02 : 0.03, 0.08, 0, my, mz + 0.035, dark); C(sm ? 0.021 : 0.031, 0.014, 0, my, mz + 0.006, acc); if (detail) for (const sx of [-1, 1]) B(0.004, 0.02, 0.05, sx * (sm ? 0.02 : 0.03), my, mz + 0.04, 0x0e0e10); }
+      else if (mod === 'long') { C(sm ? 0.009 : 0.012, sm ? 0.1 : 0.2, 0, my, mz + (sm ? 0.05 : 0.1), metal); C(sm ? 0.013 : 0.017, 0.05, 0, my, mz + (sm ? 0.11 : 0.22), dark); }
+      else if (mod === 'drum') { C(0.075, 0.07, 0, dy - 0.02, dz, poly, 0.075, 16, 'x'); C(0.045, 0.076, 0, dy - 0.02, dz, acc === dark ? metal : acc, 0.045, 12, 'x'); }
+      else if (mod === 'ext') { B(sm ? 0.03 : 0.036, 0.12, sm ? 0.04 : 0.048, 0, dy - 0.07, dz, poly); B(sm ? 0.034 : 0.04, 0.016, sm ? 0.045 : 0.054, 0, dy - 0.135, dz, acc === dark ? metal : acc); }
+      else if (mod === 'tac') { B(0.03, 0.03, 0.08, 0, my - (sm ? 0.06 : 0.05), mz - (sm ? 0.08 : 0.16), dark); C(0.012, 0.006, 0, my - (sm ? 0.06 : 0.05), mz - (sm ? 0.037 : 0.117), 0xfff4c0); }
+      else if (mod === 'optic') { C(0.022, sm ? 0.12 : 0.24, 0, ty + 0.03, tz, dark); C(0.027, 0.05, 0, ty + 0.03, tz + (sm ? 0.07 : 0.13), dark, 0.03); C(0.026, 0.004, 0, ty + 0.03, tz + (sm ? 0.096 : 0.156), glass); B(0.03, 0.03, 0.03, 0, ty + 0.005, tz, dark); }
+      else if (mod === 'dbl') { C(0.019, 0.5, 0, my + 0.036, mz - 0.25, metal); C(0.021, 0.03, 0, my + 0.036, mz - 0.01, dark); C(0.021, 0.03, 0, my, mz - 0.01, dark); B(0.01, 0.012, 0.44, 0, my + 0.062, mz - 0.25, acc === dark ? metal : acc); }   // a second barrel on top, and a rib
+      else if (mod === 'grip') B(0.03, 0.08, 0.032, 0, my - 0.085, mz - 0.27, poly);
+      else if (mod === 'quad') {   // four tubes in a block, each with a rarity band
+        for (const [ox, oy] of [[0.11, 0], [0, 0.11], [0.11, 0.11]]) { C(0.05, 0.86, ox, 0.06 + oy, 0.1, body); C(0.054, 0.04, ox, 0.06 + oy, 0.53, dark); C(0.0515, 0.04, ox, 0.06 + oy, 0.4, rarity > 0 ? rc : 0xd8b030); }
+        B(0.2, 0.025, 0.06, 0.055, 0.115, -0.2, dark); B(0.2, 0.025, 0.06, 0.055, 0.115, 0.35, dark);
+      }
+    }
   }
   if (EQ) { const n = 7, z0 = -0.12, len = type === 'pistol' ? 0.16 : type === 'rocket' ? 0.6 : 0.34, cols = [0x2fe7ff, 0x7cff4f, 0xffe14a, 0xff7a2a, 0xff3fa6, 0x9b6bff, 0x2fe7ff];
     for (let i = 0; i < n; i++) { const h = 0.012 + 0.03 * Math.abs(Math.sin(i * 1.7 + 0.6)); for (const sx of [-1, 1]) B(0.004, h, len / n * 0.7, sx * (type === 'rocket' ? 0.07 : type === 'pistol' ? 0.018 : 0.034), (type === 'rocket' ? 0.06 : 0.03) - 0.015 + h / 2, z0 + (i + 0.5) * len / n, cols[i]); } }
@@ -162,6 +184,6 @@ function gunGeo(type, rarity, wrap, simple) {
   _gunGeo.set(key, geo); return geo;
 }
 function gunModel(it, wrapHex, simple) {
-  const g = new THREE.Group(), m = new THREE.Mesh(gunGeo(WEAPONS[it.wid].type, it.rarity, wrapHex, simple), GUN_MAT);
+  const g = new THREE.Group(), m = new THREE.Mesh(gunGeo(WEAPONS[it.wid].type, it.rarity, wrapHex, simple, WEAPONS[it.wid].vis), GUN_MAT);
   m.castShadow = !simple; g.add(m); return g;
 }
