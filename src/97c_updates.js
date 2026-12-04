@@ -3,9 +3,9 @@
 //  To add one, put an entry at the TOP of UPDATES:
 //    { date: '2026-12-04T18:30Z', kind: 'small' | 'fix' | 'large' | 'season', title: 'Short title', notes: ['What changed, for players', ...] }
 //  date is when it went live, in UTC (a date alone counts as noon UTC that day).
-//  Every update stays in the list for good, until someone edits or removes it here. Only its announcement
-//  (the card at the top of the tab, the NEW tag and the dot on the tab) goes away on its own: after 1 day for
-//  small updates, large updates and bug fixes, after 1 week for a new season (UPDATE_KINDS below).
+//  Every update stays in the list for good, under its own kind, until someone edits or removes it here. Only its
+//  announcement (the NEW tag on it and the dot on the tab) goes away on its own: after 1 day for small updates,
+//  large updates and bug fixes, after 3 days for a new season (UPDATE_KINDS below).
 //  It starts empty on purpose: entries are added from now on.
 // =====================================================================
 const UPDATE_KINDS = [
@@ -13,9 +13,13 @@ const UPDATE_KINDS = [
   ['large', 'Large update', 'Big new features, modes and places', 'No large updates yet.', 1],
   ['small', 'Small update', 'New items, tweaks and balance changes', 'No small updates yet.', 1],
   ['fix', 'Bug fix', 'Things that were broken and now work', 'No bug fixes yet.', 1],
-  ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 7],
+  ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-04T18:03Z', kind: 'small', title: 'A simpler Updates tab', notes: [
+    'No more Announcements card at the top: every update is listed under its own kind.',
+    'New updates are marked NEW for a day, and new season changes for 3 days.',
+  ] },
   { date: '2026-12-04T17:57Z', kind: 'small', title: 'Juice Earth: Holiday Edition', notes: [
     'A new limited skin in the Christmas Takeover section of the Item Shop: Juice Earth in a long red coat over a grey knit sweater, with black pants and boots.',
     'It is only in the shop until January 6. Once you have it, it stays yours.',
@@ -45,18 +49,16 @@ const Updates = {
   kind(k) { return UPDATE_KINDS.find(x => x[0] === k); },
   // every update that is out (not one dated in the future), newest first
   all(now = Date.now()) { return UPDATES.filter(u => { const t = this.at(u); return Number.isFinite(t) && this.kind(u.kind) && t <= now; }).sort((a, b) => this.at(b) - this.at(a)); },
-  // still announced: within 1 day of going live (1 week for a new season)
+  // still announced: within 1 day of going live (3 days for a new season)
   isNew(u, now = Date.now()) { const k = this.kind(u.kind); return !!k && now - this.at(u) < k[4] * 864e5; },
   news(now = Date.now()) { return this.all(now).filter(u => this.isNew(u, now)); },
   // the dot on the Updates tab while something is announced (called by Lobby.refresh)
   badge() { const d = $('updDot'); if (d) { const on = this.news().length > 0; if (d.hidden === on) d.hidden = !on; } },
   render() {
-    const box = $('updList'), top = $('updNews'); if (!box || !top) return;
+    const box = $('updList'); if (!box) return;
     const when = u => new Date(this.at(u)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     const notes = u => u.notes && u.notes.length ? '<ul>' + u.notes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul>' : '';
-    const all = this.all(), news = all.filter(u => this.isNew(u));
-    top.hidden = !news.length;
-    top.innerHTML = news.length ? '<h3>Announcements</h3>' + news.map(u => '<div class="upd-ann upd-' + u.kind + '"><div class="upd-top"><span class="upd-new">NEW</span><i>' + this.kind(u.kind)[1] + '</i><time>' + when(u) + '</time></div><b>' + esc(u.title || '') + '</b>' + notes(u) + '</div>').join('') : '';
+    const all = this.all();
     box.innerHTML = UPDATE_KINDS.map(([k, name, sub, none]) => {
       const list = all.filter(u => u.kind === k);
       const items = list.length ? list.map(u => '<li class="upd-item"><div class="upd-top"><b>' + esc(u.title || '') + (this.isNew(u) ? ' <span class="upd-new">NEW</span>' : '') + '</b><time>' + when(u) + '</time></div>' + notes(u) + '</li>').join('')
