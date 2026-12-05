@@ -16,8 +16,19 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
-  { date: '2026-12-05T00:11Z', kind: 'small', title: 'Woman body: a natural chest, and long hair on some skins', notes: [
-    'The Woman body\'s chest now has a natural, rounded shape instead of a wide, flat one, with narrower shoulders.',
+  { date: '2026-12-05T00:17Z', kind: 'large', title: 'Vaerius and his castle', notes: [
+    'A new boss: Vaerius, the Black-Hooded Rogue. He waits on his throne inside Vaerius\'s Sanctum, a dark castle on the south of the island, below Old Mill Row.',
+    'The castle has round towers with purple roofs, a gatehouse, a courtyard behind the walls and a tall keep with glowing windows. A stair inside the left wall takes you up to the battlements.',
+    'Three henchmen dressed all in black guard the courtyard and the keep door. There are chests by the throne and in the courtyard.',
+    'The Warden is still in The Warden\'s Vault with his Stormcaller, right where he always was.',
+    'Beat him to claim his Mythic weapon, the Gauntlets of the Void Whisperer. No ammo, no reloads, three abilities.',
+    'Death Skulls (fire): three purple skulls fly out one by one, a quarter second apart, and home in on the enemy nearest your aim. Each bursts on or next to them for 25 damage. One volley every 2 seconds.',
+    'Death Ray (aim): charge for 1.5 seconds, then a 60 m beam that snaps onto an enemy near your crosshair and blasts for 100 damage in a big explosion. 25 second cooldown.',
+    'Shadow Shroud (H, or d-pad left): 4 seconds wrapped in shadow, taking half damage. You can\'t attack while it lasts. 20 second cooldown.',
+    'Try the gauntlets in the Playground, and look them up in the Armory.',
+  ] },
+  { date: '2026-12-05T00:17Z', kind: 'small', title: 'Woman body: a natural chest, and long hair on some skins', notes: [
+    'The Woman body\'s chest now has a natural, rounded shape that sits higher on the body, instead of a wide, flat one, with narrower shoulders.',
     'The new long hair stays on Rookie Ranger, Circuit Siren, Jingle Elf and Cozy Reindeer. Every other skin is back to its own hairstyle, like Rookie Rae\'s bun.',
   ] },
   { date: '2026-12-04T23:54Z', kind: 'small', title: 'A more feminine Woman body', notes: [
@@ -40,17 +51,6 @@ const UPDATES = [
     'It also lists all your ammo and your wood, brick and metal.',
     'Drop any item with its Drop button in the inventory, or press Y to drop what you are holding.',
     'In the Playground, the teleporter now drops you from bus height over the middle of the full island, so you can glide anywhere you like.',
-  ] },
-  { date: '2026-12-04T23:00Z', kind: 'large', title: 'Vaerius and his castle', notes: [
-    'A new boss: Vaerius, the Black-Hooded Rogue. He waits on his throne inside Vaerius\'s Sanctum, a dark castle on the south of the island, below Old Mill Row.',
-    'The castle has round towers with purple roofs, a gatehouse, a courtyard behind the walls and a tall keep with glowing windows. A stair inside the left wall takes you up to the battlements.',
-    'Three henchmen dressed all in black guard the courtyard and the keep door. There are chests by the throne and in the courtyard.',
-    'The Warden is still in The Warden\'s Vault with his Stormcaller, right where he always was.',
-    'Beat him to claim his Mythic weapon, the Gauntlets of the Void Whisperer. No ammo, no reloads, three abilities.',
-    'Death Skulls (fire): three purple skulls fly out one by one, a quarter second apart, and home in on the enemy nearest your aim. Each bursts on or next to them for 25 damage. One volley every 2 seconds.',
-    'Death Ray (aim): charge for 1.5 seconds, then a 60 m beam that snaps onto an enemy near your crosshair and blasts for 100 damage in a big explosion. 25 second cooldown.',
-    'Shadow Shroud (H, or d-pad left): 4 seconds wrapped in shadow, taking half damage. You can\'t attack while it lasts. 20 second cooldown.',
-    'Try the gauntlets in the Playground, and look them up in the Armory.',
   ] },
   { date: '2026-12-04T19:51Z', kind: 'fix', title: 'Building works in the Playground', notes: [
     'Walls, ramps, floors and cones no longer say "Out of range" on the Playground\'s islet. Build as much as you like there.',
