@@ -71,7 +71,11 @@ const CharModel = {
     for (const name in this.BUILDS) {
       const f = this.shapeOf(this.BUILDS[name]), Pf = new THREE.Float32BufferAttribute(new Float32Array(P.array), 3);
       for (let i = 0; i < P.count; i++) { const q = f(P.getX(i), P.getY(i), P.getZ(i), reg[i]); Pf.setXYZ(i, q[0], q[1], q[2]); }
-      this.variants[name] = { shell: this.buildShirt(Pf, reg, SI, SW, bones, idx) };
+      // the chest is measured flat and shaped on the shirt afterwards: measuring it would fill it out into a shelf
+      const B = this.BUILDS[name];
+      if (B.bust) { const f0 = this.shapeOf(Object.assign({}, B, { bust: 0 })); for (let i = 0; i < P.count; i++) { const q = f0(P.getX(i), P.getY(i), P.getZ(i), reg[i]); Pf.setXYZ(i, q[0], q[1], q[2]); } }
+      const shell = this.buildShirt(Pf, reg, SI, SW, bones, idx, { bust: B.bust });
+      this.variants[name] = { shell };
     }
     // Clothes should not show the mannequin's joint grooves: blend each clothed vertex's normal with its neighbours'
     // (across pieces, never with surfaces facing the other way) so the creases at hips, knees and elbows shade smoothly.
@@ -171,7 +175,7 @@ const CharModel = {
   // ---- woman figure: a little smaller (k), narrower waist and shoulders, fuller hips, seat and chest, slimmer arms (bind pose, model units)
   // ---- body builds: the same rig reshaped. Numbers are scale factors on the figure (1 = the uploaded model).
   BUILDS: {
-    woman:   { waist: 0.8, waistZ: 0.88, hips: 1.25, shoulders: 0.82, chestX: 1, chestZ: 1, neck: 0.86, arms: 0.79, inset: 0.034, hands: 0.88, thigh: 1.0, calf: 0.95, legOut: 0.04, bust: 0.06, seat: 0.032, belly: 0, k: 0.9 },
+    woman:   { waist: 0.8, waistZ: 0.88, hips: 1.25, shoulders: 0.76, chestX: 0.92, chestZ: 0.9, neck: 0.86, arms: 0.79, inset: 0.034, hands: 0.88, thigh: 1.0, calf: 0.95, legOut: 0.04, bust: 0.075, seat: 0.032, belly: 0, k: 0.9 },
     slim:    { waist: 0.84, waistZ: 0.8, hips: 0.96, shoulders: 0.8, chestX: 0.85, chestZ: 0.78, neck: 0.86, arms: 0.7, inset: 0.042, hands: 0.9, thigh: 0.8, calf: 0.84, legOut: 0, bust: 0, seat: 0, belly: 0, k: 0.985 },
     average: { waist: 0.93, waistZ: 0.92, hips: 1.0, shoulders: 0.88, chestX: 0.91, chestZ: 0.85, neck: 0.93, arms: 0.81, inset: 0.026, hands: 0.94, thigh: 0.9, calf: 0.92, legOut: 0, bust: 0, seat: 0, belly: 0, k: 1 },
     heavy:   { waist: 1.24, waistZ: 1.3, hips: 1.1, shoulders: 1.02, chestX: 1.06, chestZ: 1.12, neck: 1.12, arms: 1.06, inset: -0.012, hands: 1.05, thigh: 1.1, calf: 1.05, legOut: 0.016, bust: 0, seat: 0.012, belly: 0.05, k: 1 },
@@ -187,7 +191,7 @@ const CharModel = {
       kx *= 1 - (1 - B.shoulders) * sm(1.25, 1.5, y);                    // shoulders
       if (r === 'neck') { const nk = B.neck + (1 - B.neck) * sm(1.5, 1.56, y); kx *= nk; kz *= nk; }   // eases back to full width where the neck meets the head (no gap under the jaw)
       x *= kx; z = zc + (z - zc) * kz;
-      if (B.bust && r === 'torso' && z > 0) z += B.bust * bell((y - 1.315) / 0.06) * bell((ax - 0.075) / 0.045) * Math.min(1, z / 0.08);
+      if (B.bust && r === 'torso' && z > 0) { const q = this.bust(x, y, z, B.bust); x = q[0]; z = q[1]; }
       if (B.belly && (r === 'torso' || r === 'belt' || r === 'hips') && z > 0) z += B.belly * bell((y - 1.08) / 0.12) * bell(ax / 0.14) * Math.min(1, z / 0.06);
       if (B.seat && r === 'hips' && z < -0.02) z -= B.seat * bell((y - 0.9) / 0.06) * bell((ax - 0.07) / 0.06);
     } else if (r === 'upper' || r === 'fore' || r === 'cuff' || r === 'hand') {
@@ -199,6 +203,14 @@ const CharModel = {
       if (r === 'thigh') x += sx * B.legOut * sm(0.6, 0.92, y);
     }
     return [x, y, z];
+  },
+  // the Woman body's chest: two rounded breasts, each with a gentle slope above and a fuller, rounder curve
+  // underneath, a little apart with a soft dip between them (not one wide shelf across the chest)
+  bust(x, y, z, amt) {
+    const ax = Math.abs(x), sx = Math.sign(x) || 1, dy = y - 1.3, dx = (ax - 0.088) / 0.074, ey = dy / (dy > 0 ? 0.1 : 0.064);
+    const r2 = dx * dx + ey * ey; if (r2 >= 1) return [x, z];
+    const k = amt * Math.pow(1 - r2, 0.9) * Math.min(1, z / 0.08);   // a round dome, not a peak
+    return [x + sx * k * 0.3, z + k];
   },
   womanShape(x, y, z, r) { return this.reshape(x, y, z, r, this.BUILDS.woman); },
   // ---- a smooth shirt that stretches over the figure's chest, shoulders and arms, hiding the joint grooves.
@@ -257,7 +269,7 @@ const CharModel = {
     };
     // ---- torso: hem just over the belt, up to the shoulders, then in to a collar around the neck
     const ZC = -0.015, TC = 40, rows = [], tPts = [], tCand = [], nPts = [], nCand = [];
-    for (let y = 1.062; y <= 1.505; y += 0.0246) rows.push(y);
+    for (let y = 1.062; y <= 1.505; y += opt.bust ? 0.0123 : 0.0246) rows.push(y);   // the Woman body's shirt gets twice the rows, so the chest is round
     for (let i = 0; i < P.count; i++) {
       const r = reg[i], x = P.getX(i), y = P.getY(i), z = P.getZ(i);
       const inTorso = r === 'torso' || r === 'belt' || (r === 'upper' && Math.abs(x) < 0.205) || (r === 'neck' && y < 1.53) || (r === 'hips' && y > 1.0);
@@ -266,7 +278,7 @@ const CharModel = {
       if (r === 'neck' || (r === 'head' && y < 1.58)) nCand.push(i);   // at the back the neck belongs to the head piece
     }
     for (const [x, y, z] of surface(tCand)) if (Math.abs(x) < 0.21) tPts.push([y, Math.atan2(x, z - ZC), Math.hypot(x, z - ZC)]);
-    const TR = grid(rows, TC, tPts, 0.016, 2);
+    const TR = grid(rows, TC, tPts, opt.bust ? 0.012 : 0.016, opt.bust ? 4 : 2);
     // the collar: two rings that hug the neck at their own heights (measured over the neck's surface, evened out without shrinking)
     const nSurf = surface(nCand).filter(p => p[1] > 1.49 && p[1] < 1.57).map(([x, y, z]) => [y, Math.atan2(x, z - ZC), Math.hypot(x, z - ZC)]);
     const NRr = grid([1.518, 1.536], TC, nSurf.length ? nSurf : nPts, 0.01, 0).map(row => { const o = row.map((r, j) => Math.max(r, (row[(j + TC - 1) % TC] + r + row[(j + 1) % TC]) / 3)); o[TC] = o[0]; return o; });
@@ -397,6 +409,10 @@ const CharModel = {
           addTube(trings, thumb, THUMB_B, d.map(v => v * 0.009));
         }
       }
+    }
+    if (opt.bust) for (let i = 0; i < pos.length; i += 3) {   // the Woman body's chest, shaped on the shirt itself (see bust)
+      const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (z <= 0 || y < 1.15 || y > 1.45 || Math.abs(x) > 0.18) continue;
+      const q = this.bust(x, y, z, opt.bust); pos[i] = q[0]; pos[i + 2] = q[1];
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -767,8 +783,8 @@ const CharModel = {
   shellOf(build, o) {
     const v = this.variants[build] || this.variants.average; if (!(o && o.baggy) || !this._shellArgs) return v.shell;
     if (!v.baggy) { const A = this._shellArgs, B = this.BUILDS[build]; let P = A.P;
-      if (B) { const f = this.shapeOf(B); P = new THREE.Float32BufferAttribute(new Float32Array(A.P.array), 3); for (let i = 0; i < P.count; i++) { const q = f(P.getX(i), P.getY(i), P.getZ(i), A.reg[i]); P.setXYZ(i, q[0], q[1], q[2]); } }
-      v.baggy = this.buildShirt(P, A.reg, A.SI, A.SW, A.bones, A.idx, { baggy: true }); }
+      if (B) { const f = this.shapeOf(Object.assign({}, B, { bust: 0 })); P = new THREE.Float32BufferAttribute(new Float32Array(A.P.array), 3); for (let i = 0; i < P.count; i++) { const q = f(P.getX(i), P.getY(i), P.getZ(i), A.reg[i]); P.setXYZ(i, q[0], q[1], q[2]); } }
+      v.baggy = this.buildShirt(P, A.reg, A.SI, A.SW, A.bones, A.idx, { baggy: true, bust: B && B.bust }); }
     return v.baggy;
   },
   setBody(R, build, o) { const v = this.variants[build] || this.variants.average; R.mesh.geometry = v.geo; R.shirt.geometry = this.shellOf(build, o); R.bodyK = (this.BUILDS[build] || {}).k || 1; R.build = build; },

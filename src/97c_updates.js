@@ -16,6 +16,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-05T00:11Z', kind: 'small', title: 'Woman body: a natural chest, and long hair on some skins', notes: [
+    'The Woman body\'s chest now has a natural, rounded shape instead of a wide, flat one, with narrower shoulders.',
+    'The new long hair stays on Rookie Ranger, Circuit Siren, Jingle Elf and Cozy Reindeer. Every other skin is back to its own hairstyle, like Rookie Rae\'s bun.',
+  ] },
   { date: '2026-12-04T23:54Z', kind: 'small', title: 'A more feminine Woman body', notes: [
     'Skins worn with the Woman body (pick it under Body in the Locker) now have a more feminine figure: a little smaller, with fuller hips and chest.',
     'They also get fuller, longer hair that frames the face and falls past the shoulders, in the skin\'s own hair colour.',

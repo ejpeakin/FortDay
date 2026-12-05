@@ -374,6 +374,7 @@ function hornsModel(o, head, hs, c, k = 1, w = 1) {   // k: longer horns so they
 }
 // Long, full hair for skins worn on the Woman body: volume over the top and back of the head, side locks that frame
 // the face and a soft fall of hair down past the shoulders. Head space: the head is about 0.28 wide, top at y 0.17.
+const WOMAN_HAIR = new Set(['ranger', 'siren', 'jingle', 'rudy']);   // the skins that get it; the rest keep their own hairstyle
 function womanHair(o, head) {
   const c = o.hair != null ? o.hair : 0x2a1a10, dark = new THREE.Color(c).multiplyScalar(0.8).getHex(), L = [];
   // volume: a slightly bigger cap over the top, back and sides, open at the face
@@ -896,7 +897,7 @@ function buildCharacter(eq, skinned) {
   if (SKN) { /* hair is painted onto the model's scalp */ }
   else if (o.hat === 'slick') { const h = M(G.hair, new THREE.MeshPhongMaterial({ color: o.hair, shininess: 35, specular: 0x262626 }), 0, 0.006, -0.006, head); h.scale.set(1.02, 1.06, 1.04); }
   else if (!boxHead && !['helmet', 'dreads', 'toast'].includes(o.hat)) M(G.hair, o.hair != null ? o.hair : 0x2a1a10, 0, 0, 0, head);
-  if (FEM && !boxHead && !['helmet', 'dreads', 'afro', 'spikes', 'toast'].includes(o.hat)) womanHair(o, head);   // the Woman body: fuller, longer hair
+  if (FEM && !boxHead && WOMAN_HAIR.has(o.id)) womanHair(o, head);   // the Woman body: fuller, longer hair on some skins
   // caps and buns shaped for the rounded head
   if (!boxHead && o.hat === 'cap') {
     const crown = M(new THREE.SphereGeometry(1, 18, 9, 0, TAU, 0, Math.PI / 2), o.hatC, 0, 0.03, -0.004, head); crown.scale.set(0.141, 0.135, 0.156); crown.rotation.x = -0.12;
