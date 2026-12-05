@@ -207,7 +207,7 @@ const CharModel = {
   // the Woman body's chest: two rounded breasts, each with a gentle slope above and a fuller, rounder curve
   // underneath, a little apart with a soft dip between them (not one wide shelf across the chest)
   bust(x, y, z, amt) {
-    const ax = Math.abs(x), sx = Math.sign(x) || 1, dy = y - 1.3, dx = (ax - 0.088) / 0.074, ey = dy / (dy > 0 ? 0.1 : 0.064);
+    const ax = Math.abs(x), sx = Math.sign(x) || 1, dy = y - 1.34, dx = (ax - 0.09) / 0.085, ey = dy / (dy > 0 ? 0.125 : 0.07);
     const r2 = dx * dx + ey * ey; if (r2 >= 1) return [x, z];
     const k = amt * Math.pow(1 - r2, 0.9) * Math.min(1, z / 0.08);   // a round dome, not a peak
     return [x + sx * k * 0.3, z + k];
@@ -411,7 +411,7 @@ const CharModel = {
       }
     }
     if (opt.bust) for (let i = 0; i < pos.length; i += 3) {   // the Woman body's chest, shaped on the shirt itself (see bust)
-      const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (z <= 0 || y < 1.15 || y > 1.45 || Math.abs(x) > 0.18) continue;
+      const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (z <= 0 || y < 1.2 || y > 1.5 || Math.abs(x) > 0.2) continue;
       const q = this.bust(x, y, z, opt.bust); pos[i] = q[0]; pos[i + 2] = q[1];
     }
     const g = new THREE.BufferGeometry();
