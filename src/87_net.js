@@ -418,6 +418,7 @@ const Net = {
     else if (d.k === 'rbc') Reboot.cool(d.tw | 0);
     else if (d.k === 'pulse') BossPulse.got(d);   // Maria pulsed (src/86_bosspulse.js)
     else if (d.k === 'strike') WardenStrike.got(d);   // the Warden's lightning (src/86d_wardenstrike.js)
+    else if (d.k === 'vstep') VaeriusStep.got(d);   // Vaerius's Shadow Step (src/86e_vaeriusstep.js)
     else this.applyWorld(d);
   },
   flush() { const q = this.queue.splice(0); for (const d of q) { try { this.onMsg(this.hostId, d); } catch (e) { console.error(e); } } },

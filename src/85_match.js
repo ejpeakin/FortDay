@@ -205,7 +205,7 @@ const Match = {
   },
   setup() {
     Net.building = true;
-    genWorld(this.theme); Reboot.setup(this.mode); BossPulse.clear(); WardenStrike.clear(); Playground.stop();
+    genWorld(this.theme); Reboot.setup(this.mode); BossPulse.clear(); WardenStrike.clear(); VaeriusStep.clear(); Playground.stop();
     if (this.mode === 'playground') Playground.setup();   // the islet with the weapon stands, arena and teleporter
     // 1 in 50 ordinary chests becomes an Exotic Crate this match. The host rolls it and sends the list, so everyone sees the same crates.
     this.exotics = [];

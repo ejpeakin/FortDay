@@ -16,6 +16,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-06T16:56Z', kind: 'large', title: 'Vaerius steps out of the shadows', notes: [
+    'Every 35 seconds Vaerius melts into purple smoke and steps out right behind the closest player.',
+    'A dark purple circle opens behind you first, with a warning: "Vaerius is behind you!" A second later he lands, and a burst of shadow hits everyone in the circle for 25 damage.',
+    'Move out of the circle in time and the burst misses you. Then turn around: he is right there.',
+  ] },
   { date: '2026-12-05T00:17Z', kind: 'large', title: 'Vaerius and his castle', notes: [
     'A new boss: Vaerius, the Black-Hooded Rogue. He waits on his throne inside Vaerius\'s Sanctum, a dark castle on the south of the island, below Old Mill Row.',
     'The castle has round towers with purple roofs, a gatehouse, a courtyard behind the walls and a tall keep with glowing windows. A stair inside the left wall takes you up to the battlements.',
