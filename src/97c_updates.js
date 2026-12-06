@@ -19,7 +19,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
-  { date: '2026-12-06T17:28Z', kind: 'small', title: 'Tougher Vaerius, stronger shotguns', notes: [
+  { date: '2026-12-06T17:30Z', kind: 'small', title: 'Tougher Vaerius, stronger shotguns', notes: [
     'Vaerius now has 2,200 health, double what he had, and his shots and Death Ray are a bit more accurate.',
     'Every shotgun does double damage: Brawler Pump, Rattler Tactical, Twin Fang Double Barrel, Storm Drum, Kinetic Kicker and Maria\'s Sledge.',
   ] },
