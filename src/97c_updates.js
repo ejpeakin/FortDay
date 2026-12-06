@@ -16,7 +16,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
-  { date: '2026-12-06T16:56Z', kind: 'large', title: 'Vaerius steps out of the shadows', notes: [
+  { date: '2026-12-06T17:02Z', kind: 'large', title: 'Weapons break trees, rocks and houses', notes: [
+    'Every gun can now knock down trees, break rocks and tear off the walls, roofs and props of houses, just like the harvesting tool. Guns give no building materials for it.',
+    'Rockets blow down the trees and rocks they hit.',
+    'The katana chops through everything too, and gives double the building materials the harvesting tool does.',
+  ] },
+  { date: '2026-12-06T17:02Z', kind: 'large', title: 'Vaerius steps out of the shadows', notes: [
     'Every 35 seconds Vaerius melts into purple smoke and steps out right behind the closest player.',
     'A dark purple circle opens behind you first, with a warning: "Vaerius is behind you!" A second later he lands, and a burst of shadow hits everyone in the circle for 25 damage.',
     'Move out of the circle in time and the burst misses you. Then turn around: he is right there.',

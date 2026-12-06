@@ -205,7 +205,7 @@ function slash(a, it, st) {
   // builds, cars, rocks and creatures straight ahead
   const cp = Math.cos(a.pitch), h = raycast(a.pos.x, ey, a.pos.z, fx * cp, Math.sin(a.pitch), fz * cp, R + 0.4, a, false);
   { const ch = shotChest(a, a.pos.x, ey, a.pos.z, fx * cp, Math.sin(a.pitch), fz * cp, h.type ? h.t : R + 0.4); if (ch) { const t = ch.t; shootChest(a, ch.c, a.pos.x + fx * cp * t, ey + Math.sin(a.pitch) * t, a.pos.z + fz * cp * t); } }
-  if (h.type === 'col') { const c = h.obj; if (c.piece) Build.damage(c.piece, st.dmg * st.struct, a); else if (c.harv && c.harv.vehicle) Vehicles.damage(c.harv.vehicle, st.dmg * 0.4); else if (c.bld) Houses.damage(c.bld, st.dmg * st.struct, a, h); FX.burst(h.x, h.y, h.z, MATS[c.mat] ? MATS[c.mat].color : 0xcccccc, 5, 3, 0.35, 0.08); }
+  if (h.type === 'col') { const c = h.obj; if (c.piece) Build.damage(c.piece, st.dmg * st.struct, a); else if (c.harv && c.harv.vehicle) Vehicles.damage(c.harv.vehicle, st.dmg * 0.4); else if (c.bld) Houses.damage(c.bld, st.dmg * st.struct, a, h); wearWorld(a, c, h, 50, 2); FX.burst(h.x, h.y, h.z, MATS[c.mat] ? MATS[c.mat].color : 0xcccccc, 5, 3, 0.35, 0.08); }
   { const cr = Creatures.ray(a.pos.x, ey, a.pos.z, fx, 0, fz, R + 0.6); if (cr) Creatures.damage(cr.c, st.dmg, a, { x: a.pos.x + fx * cr.t, y: ey, z: a.pos.z + fz * cr.t }); }
   FX.slash(a.pos.x + fx * 0.3, ey - 0.15, a.pos.z + fz * 0.3, a.yaw, a.slashSide);
   if (a === player || Sfx.vol(a.pos.x, a.pos.y, a.pos.z) > 0.2) { Sfx.noise(0.14, 3600, 1.5, 0.16, 'highpass'); if (hits) Sfx.tone(1900, 0.09, 'triangle', 0.07, -700); }
@@ -226,6 +226,7 @@ function applyHit(a, st, h, d, pellets) {
     if (c.piece) Build.damage(c.piece, st.dmg * st.struct, a);
     else if (c.harv && c.harv.vehicle) Vehicles.damage(c.harv.vehicle, st.dmg * 0.4);
     else if (c.bld) Houses.damage(c.bld, st.dmg * st.struct, a, pellets > 1 ? null : h);
+    wearWorld(a, c, h, st.dmg * st.struct, 0);   // trees, rocks and house walls wear down too (no materials from guns)
     FX.burst(h.x, h.y, h.z, MATS[c.mat] ? MATS[c.mat].color : 0x999999, 2, 3, 0.3, 0.07);
   } else if (h.type === 'terrain') FX.burst(h.x, h.y, h.z, 0x8a7a5a, 2, 3, 0.35, 0.08);
   else if (h.type === 'creature') { Creatures.damage(h.obj, st.dmg, a, h); FX.burst(h.x, h.y, h.z, 0xff4050, 3, 3, 0.3, 0.07); }
@@ -370,7 +371,7 @@ function shockBurst(x, y, z, owner, st, fxOnly) {
     damageActor(a, st.dmg * (0.5 + f * 0.5) * (a === owner ? 0.25 : 1), a === owner ? null : owner, { x: a.pos.x, y: a.pos.y + 2, z: a.pos.z, w: 'Shockwave Cannon', kx, kz });
     if (!a.remote) shockLaunch(a, kx, kz);
   }
-  Build.explode(x, y, z, st.splash, st.dmg * st.struct); blastChests(x, y, z, st.splash, owner); Houses.blast(x, y, z, st.splash, st.dmg * st.struct, owner);
+  Build.explode(x, y, z, st.splash, st.dmg * st.struct); blastChests(x, y, z, st.splash, owner); Houses.blast(x, y, z, st.splash, st.dmg * st.struct, owner); blastHarv(x, y, z, st.splash, st.dmg * st.struct);
 }
 // thrown up and away by a shockwave (no fall damage from the landing)
 function shockLaunch(a, kx, kz) {
@@ -394,7 +395,7 @@ function explode(x, y, z, owner, st, fxOnly) {
     damageActor(a, st.dmg * f * (a === owner ? 0.5 : 1), a === owner ? null : owner, { x: a.pos.x, y: a.pos.y + 2, z: a.pos.z, w: 'Thunderclap RPG' });
     const inv = 1 / Math.max(0.5, d); a.vel.x += dx * inv * 9 * f; a.vel.z += dz * inv * 9 * f; a.vel.y += 6 * f; a.onGround = false;
   }
-  Build.explode(x, y, z, st.splash + 1.5, st.dmg * st.struct); blastChests(x, y, z, st.splash, owner); Houses.blast(x, y, z, st.splash + 1.5, st.dmg * st.struct, owner);
+  Build.explode(x, y, z, st.splash + 1.5, st.dmg * st.struct); blastChests(x, y, z, st.splash, owner); Houses.blast(x, y, z, st.splash + 1.5, st.dmg * st.struct, owner); blastHarv(x, y, z, st.splash + 1.5, st.dmg * st.struct);
   Vehicles.blast(x, y, z, st.splash + 2, st.dmg * 1.5);
   Creatures.blast(x, y, z, st.splash, st.dmg);
 }
@@ -429,6 +430,33 @@ function swingPick(a) {
   gainMats(a, mat, 4, h);
   if (c.left == null) c.left = staticHits(c);
   if (--c.left <= 0) { if (c.vb && c.vb._mesh) breakStatic(c); else c.spent = true; }
+}
+// Guns, the katana and the gauntlets wear down trees, rocks and the walls, roofs and props of houses the way the
+// harvesting tool does: dmg is counted against the tree's or rock's health, and every 50 of it is one tool hit on a
+// house piece. mul: materials per hit compared with the tool (0 = none, for guns; 2 = double, for the katana).
+// a blast knocks down the trees and breaks the rocks it reaches (less toward the edge)
+function blastHarv(x, y, z, r, dmg) {
+  for (const hv of W.harv) {
+    if (hv.dead || hv.vehicle || !hv.col) continue;
+    const d = Math.hypot(hv.x - x, hv.z - z); if (d > r + 1 || Math.abs(hv.y - y) > r + 6) continue;
+    hv.hp -= dmg * (1 - Math.min(1, d / (r + 1)) * 0.5); if (hv.hp <= 0) destroyHarv(hv);
+  }
+}
+function wearWorld(a, c, h, dmg, mul) {
+  if (!c || c.dead || c.piece || (c.harv && c.harv.vehicle) || !(dmg > 0)) return;
+  if (c.harv) {
+    const hv = c.harv; if (hv.dead) return;
+    if (mul) gainMats(a, hv.mat, hv.yield * mul, h);
+    hv.hp -= dmg; if (hv.hp <= 0) destroyHarv(hv);
+    return;
+  }
+  if (c.sunk == null) c.sunk = c.minY < groundH((c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2) - 1.2;
+  if (c.tough || c.sunk || c.spent) return;
+  if (mul) gainMats(a, MATS[c.mat] ? c.mat : 'brick', 4 * mul, h);
+  if (c.left == null) c.left = staticHits(c);
+  c.wear = (c.wear || 0) + dmg;
+  while (c.wear >= 50 && c.left > 0) { c.wear -= 50; c.left--; }
+  if (c.left <= 0) { if (c.vb && c.vb._mesh) breakStatic(c); else c.spent = true; }
 }
 // hits a world piece takes before it breaks: wood 4, brick 5, metal 6 (small things fewer)
 function staticHits(c) {

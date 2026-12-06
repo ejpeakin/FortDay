@@ -253,7 +253,7 @@ const VoidG = {
   hurt(owner, h, dmg) {
     const at = { x: h.x, y: h.y, z: h.z };
     if (h.type === 'actor') damageActor(h.obj, dmg, owner, { x: at.x, y: at.y, z: at.z, w: VOID_NAME });
-    else if (h.type === 'col') { const c = h.obj; if (c.piece) Build.damage(c.piece, dmg * 1.2, owner); else if (c.harv && c.harv.vehicle) Vehicles.damage(c.harv.vehicle, dmg * 0.4); else if (c.bld) Houses.damage(c.bld, dmg * 1.2, owner, at); }
+    else if (h.type === 'col') { const c = h.obj; if (c.piece) Build.damage(c.piece, dmg * 1.2, owner); else if (c.harv && c.harv.vehicle) Vehicles.damage(c.harv.vehicle, dmg * 0.4); else if (c.bld) Houses.damage(c.bld, dmg * 1.2, owner, at); wearWorld(owner, c, at, dmg * 1.2, 0); }
     else if (h.type === 'creature') Creatures.damage(h.obj, dmg, owner, at);
   },
 
