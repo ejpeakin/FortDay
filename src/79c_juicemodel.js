@@ -105,13 +105,39 @@ const JuiceModel = {
     }
     this.byU = {}; this.byL = {}; for (const L of this.limbs) { this.byU[L.u] = L; this.byL[L.l] = L; }
   },
-  wanted(R) { return !R.lite && (R.outfitId === 'nova' || R.outfitId === 'novax'); },
+  wanted(R) { return !R.lite && (R.outfitId === 'nova' || R.outfitId === 'novax' || R.outfitId === 'moonwalk'); },
   // which colours the body wears: '' as made, 'x' the Holiday Edition (Christmas Takeover)
-  variant(R) { return R.outfitId === 'novax' ? 'x' : ''; },
+  variant(R) { return R.outfitId === 'novax' ? 'x' : R.outfitId === 'moonwalk' ? 'm' : ''; },
   geosFor(v) {
     if (!v) return this.geos;
+    if (v === 'm') { if (!this._gm) this._gm = this.geos.map(g => this.moonwalker(g)); return this._gm; }
     if (!this._gx) this._gx = this.geos.map(g => this.holiday(g));
     return this._gx;
+  },
+  // The Moonwalker: the jacket becomes black sequins with long sleeves to the wrist, the undershirt (and the chain over
+  // it) a silver sequined shirt, the left hand a white sequined glove, the boots black loafers with white socks above
+  // them. Sequins are single vertices picked out brighter, so the jacket and shirt glitter. Only the colours change.
+  moonwalker(g) {
+    const c = g.attributes.color, p = g.attributes.position; if (!c || !p) return g;
+    const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(g.index); n.groups = g.groups; n.boundingSphere = g.boundingSphere;
+    const A = new Uint8Array(c.array), is = (i, r, gg, b) => A[i] === r && A[i + 1] === gg && A[i + 2] === b, rnd = seededRand(1958);
+    const set = (i, r, gg, b) => { A[i] = r; A[i + 1] = gg; A[i + 2] = b; };
+    const jacket = i => { const q = rnd(); if (q < 0.07) set(i, 96, 98, 108); else if (q < 0.16) set(i, 40, 40, 46); else set(i, 13, 13, 16); };
+    const silver = i => { const q = rnd(); if (q < 0.12) set(i, 232, 235, 242); else if (q < 0.24) set(i, 128, 132, 142); else set(i, 166, 170, 180); };
+    const glove = i => { const q = rnd(); if (q < 0.25) set(i, 255, 255, 255); else if (q < 0.4) set(i, 196, 198, 206); else set(i, 236, 237, 241); };
+    let body = false; for (let i = 0; i < A.length; i += 3) if (is(i, 27, 27, 30)) { body = true; break; }
+    for (let v = 0, i = 0; v < c.count; v++, i += 3) {
+      const x = p.getX(v), y = p.getY(v), ax = Math.abs(x);
+      if (is(i, 27, 27, 30)) jacket(i);                                                     // jacket
+      else if (is(i, 244, 243, 239)) { if (ax > 0.105) jacket(i); else silver(i); }        // undershirt: its short sleeves go under the jacket's
+      else if (body && is(i, 210, 214, 220)) { if (y > 0.5) silver(i); else set(i, 14, 14, 17); }   // the chain blends into the shirt, the wallet chain into the trousers
+      else if (body && is(i, 138, 86, 52)) {                                                // arms: sleeves to the wrist, a shirt cuff, then the hands
+        if (y > 0.634 || ax < 0.25) jacket(i); else if (y > 0.622) silver(i); else if (x > 0) glove(i);
+      }
+      else if (body && is(i, 29, 29, 32)) set(i, 14, 14, 17);                              // trousers
+      else if (body && (is(i, 18, 18, 20) || is(i, 58, 58, 62))) { if (y > 0.074) set(i, 14, 14, 17); else if (y > 0.05) set(i, 238, 238, 240); else set(i, 8, 8, 10); }   // trouser hems, white socks, loafers
+    }
+    n.setAttribute('color', new THREE.BufferAttribute(A, 3, true)); return n;
   },
   // the Holiday Edition: the jacket turns into a red coat with long sleeves down to the watch, and the white
   // undershirt into a grey knit sweater. Only the colours change; the shape and the bones are the same.

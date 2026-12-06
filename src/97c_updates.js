@@ -16,6 +16,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-06T17:10Z', kind: 'small', title: 'New skin: The Moonwalker', notes: [
+    'The Moonwalker is in the Item Shop for 3,500: Juice Earth\'s detailed body in a stage outfit.',
+    'A black sequined jacket over a silver sequined shirt, one white sequined glove, black trousers, white socks and black loafers. The sequins glitter as he moves.',
+  ] },
   { date: '2026-12-06T17:02Z', kind: 'large', title: 'Weapons break trees, rocks and houses', notes: [
     'Every gun can now knock down trees, break rocks and tear off the walls, roofs and props of houses, just like the harvesting tool. Guns give no building materials for it.',
     'Rockets blow down the trees and rocks they hit.',
