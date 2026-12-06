@@ -263,7 +263,7 @@ const VoidG = {
     if ((a.vgRayAt || 0) > Match.time) { this.deny(a, 'Death Ray', a.vgRayAt); return false; }
     a.vgCharge = { t: 0, slot: a.slot, aim: null }; a.emote = null; a.reloadT = 0;
     const T = a.ai && a.ai.target;
-    if (T && T.alive) { const ts = (T.scale || 1) * BODY_SCALE; a.vgCharge.aim = new THREE.Vector3(T.pos.x + rnd(-0.5, 0.5), T.pos.y + 1.1 * ts, T.pos.z + rnd(-0.5, 0.5)); }   // a bot aims where you stood when it started: move and it misses
+    if (T && T.alive) { const ts = (T.scale || 1) * BODY_SCALE; a.vgCharge.aim = new THREE.Vector3(T.pos.x + rnd(-0.35, 0.35), T.pos.y + 1.1 * ts, T.pos.z + rnd(-0.35, 0.35)); }   // a bot aims where you stood when it started: move and it misses
     this.chargeSound(a);
     if (Net.inMatch && !a.remote) Net.emit({ k: 'vw', t: 'c', id: a.id }, a.pos, NET_RANGE);
     return true;

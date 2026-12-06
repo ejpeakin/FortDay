@@ -1496,7 +1496,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1206-1724';
+const BUILD_ID = '1206-1728';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1566,20 +1566,20 @@ const WEAPONS = {
   pistol: { name: 'Sidearm', short: 'PISTOL', type: 'pistol', dmg: 24, rate: 6.5, mag: 16, reload: 1.3, spread: 0.016, ads: 0.006, range: 140, ammo: 'light', auto: false, struct: 1, head: 1.75, minR: 0 },
   smg: { name: 'Buzzsaw SMG', short: 'SMG', type: 'smg', dmg: 16, rate: 11, mag: 30, reload: 2.0, spread: 0.038, ads: 0.010, range: 100, ammo: 'light', auto: true, struct: 1, head: 1.75, minR: 0 },
   ar: { name: 'Trailblazer AR', short: 'RIFLE', type: 'ar', dmg: 30, rate: 5.5, mag: 30, reload: 2.2, spread: 0.026, ads: 0.007, range: 220, ammo: 'medium', auto: true, struct: 1, head: 1.75, minR: 0 },
-  shotgun: { name: 'Brawler Pump', short: 'PUMP', type: 'shotgun', dmg: 9.5, pellets: 10, rate: 1.15, mag: 5, reload: 4.2, spread: 0.075, ads: 0.042, range: 42, ammo: 'shells', auto: false, struct: 0.8, head: 1.75, minR: 0 },
+  shotgun: { name: 'Brawler Pump', short: 'PUMP', type: 'shotgun', dmg: 19, pellets: 10, rate: 1.15, mag: 5, reload: 4.2, spread: 0.075, ads: 0.042, range: 42, ammo: 'shells', auto: false, struct: 0.8, head: 1.75, minR: 0 },
   sniper: { name: 'Longshot Bolt', short: 'SNIPER', type: 'sniper', dmg: 105, rate: 0.6, mag: 1, reload: 2.4, spread: 0.06, ads: 0.0, range: 450, ammo: 'heavy', auto: false, struct: 1.2, head: 2.5, scope: true, minR: 1 },
   rocket: { name: 'Thunderclap RPG', short: 'RPG', type: 'rocket', dmg: 95, rate: 0.8, mag: 1, reload: 3.0, spread: 0.012, ads: 0.004, range: 300, ammo: 'rockets', auto: false, proj: 70, splash: 5.5, struct: 5, head: 1, minR: 2 },
   stormcaller: { name: "Warden's Stormcaller", short: 'MYTHIC', type: 'ar', dmg: 38, rate: 7, mag: 40, reload: 1.8, spread: 0.018, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true },
   // Vaerius's own weapon (src/86c_voidgauntlets.js): three homing skulls a volley, a charged Death Ray (right click) and the
   // Shadow Shroud (ability key). No ammo and no reload; every ability has its own cooldown.
   voidgauntlets: { name: 'Gauntlets of the Void Whisperer', short: 'MYTHIC', type: 'void', dmg: 25, pellets: 3, rate: 0.5, mag: 1, reload: 0.01, spread: 0.012, ads: 0.006, range: 140, ammo: 'light', auto: true, struct: 1.2, head: 1, mythic: true, voidg: true },
-  sledge: { name: "Maria's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 11, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
+  sledge: { name: "Maria's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 22, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
   frostbite: { name: 'Frostbite Rifle', short: 'EXOTIC', type: 'ar', dmg: 44, rate: 2.6, mag: 10, reload: 2.2, spread: 0.02, ads: 0.002, range: 300, ammo: 'heavy', auto: false, struct: 1, head: 2, slow: 2.5, exotic: true },
   // fun gun: fires a charged energy orb; the shockwave launches everyone caught in it up and away
   shock: { name: 'Shockwave Cannon', short: 'SHOCK', type: 'shock', dmg: 34, rate: 1.0, mag: 4, reload: 2.4, spread: 0.008, ads: 0.004, range: 120, ammo: 'medium', auto: false, proj: 46, splash: 5, struct: 0.8, head: 1, shock: 15, minR: 3 },
   // melee: every swing slices everyone in front of you within reach, about as hard as a close shotgun blast; no ammo, no reload
   katana: { name: 'Japanese Katana', short: 'KATANA', type: 'katana', dmg: 86, rate: 1.4, mag: 1, reload: 0.01, spread: 0, ads: 0, range: 3.6, ammo: 'light', auto: false, struct: 1.4, head: 1, melee: true, minR: 4 },
-  kicker: { name: 'Kinetic Kicker', short: 'EXOTIC', type: 'shotgun', dmg: 8, pellets: 10, rate: 1.3, mag: 6, reload: 3.4, spread: 0.07, ads: 0.04, range: 38, ammo: 'shells', auto: false, struct: 1, head: 1.6, knock: 17, exotic: true },
+  kicker: { name: 'Kinetic Kicker', short: 'EXOTIC', type: 'shotgun', dmg: 16, pellets: 10, rate: 1.3, mag: 6, reload: 3.4, spread: 0.07, ads: 0.04, range: 38, ammo: 'shells', auto: false, struct: 1, head: 1.6, knock: 17, exotic: true },
   // ---- more of every kind, Common to Legendary, from floor loot, chests and supply drops. vis: extra parts on the family's
   // model so each one looks different (src/41_guns.js); tone colours the gun when the factory finish is on.
   // rifles
@@ -1587,9 +1587,9 @@ const WEAPONS = {
   hawkeye: { name: 'Hawkeye DMR', short: 'DMR', type: 'ar', dmg: 44, rate: 3.0, mag: 12, reload: 2.3, spread: 0.02, ads: 0.0015, range: 320, ammo: 'medium', auto: false, struct: 1, head: 2, scope: true, minR: 0, vis: { tone: 0x2e3a2c, mods: ['long', 'optic'] } },
   viper: { name: 'Viper Carbine', short: 'CARBINE', type: 'ar', dmg: 24, rate: 7.8, mag: 35, reload: 1.9, spread: 0.03, ads: 0.009, range: 180, ammo: 'medium', auto: true, struct: 1, head: 1.75, minR: 0, vis: { tone: 0x4a5a3a, mods: ['tac', 'ext'] } },
   // shotguns
-  rattler: { name: 'Rattler Tactical Shotgun', short: 'TACTICAL', type: 'shotgun', dmg: 7, pellets: 10, rate: 2.1, mag: 8, reload: 4.6, spread: 0.085, ads: 0.05, range: 38, ammo: 'shells', auto: false, struct: 0.8, head: 1.75, minR: 0, vis: { tone: 0x2a2c33, mods: ['tac', 'optic'] } },
-  twinfang: { name: 'Twin Fang Double Barrel', short: 'DOUBLE', type: 'shotgun', dmg: 11.5, pellets: 10, rate: 3.2, mag: 2, reload: 2.6, spread: 0.095, ads: 0.06, range: 30, ammo: 'shells', auto: false, struct: 0.8, head: 1.75, minR: 0, vis: { tone: 0x6a4a2a, mods: ['dbl'] } },
-  stormdrum: { name: 'Storm Drum Shotgun', short: 'DRUM SG', type: 'shotgun', dmg: 6, pellets: 8, rate: 3.4, mag: 12, reload: 3.8, spread: 0.1, ads: 0.065, range: 30, ammo: 'shells', auto: true, struct: 0.7, head: 1.6, minR: 0, vis: { tone: 0x3a4250, mods: ['drum', 'grip'] } },
+  rattler: { name: 'Rattler Tactical Shotgun', short: 'TACTICAL', type: 'shotgun', dmg: 14, pellets: 10, rate: 2.1, mag: 8, reload: 4.6, spread: 0.085, ads: 0.05, range: 38, ammo: 'shells', auto: false, struct: 0.8, head: 1.75, minR: 0, vis: { tone: 0x2a2c33, mods: ['tac', 'optic'] } },
+  twinfang: { name: 'Twin Fang Double Barrel', short: 'DOUBLE', type: 'shotgun', dmg: 23, pellets: 10, rate: 3.2, mag: 2, reload: 2.6, spread: 0.095, ads: 0.06, range: 30, ammo: 'shells', auto: false, struct: 0.8, head: 1.75, minR: 0, vis: { tone: 0x6a4a2a, mods: ['dbl'] } },
+  stormdrum: { name: 'Storm Drum Shotgun', short: 'DRUM SG', type: 'shotgun', dmg: 12, pellets: 8, rate: 3.4, mag: 12, reload: 3.8, spread: 0.1, ads: 0.065, range: 30, ammo: 'shells', auto: true, struct: 0.7, head: 1.6, minR: 0, vis: { tone: 0x3a4250, mods: ['drum', 'grip'] } },
   // SMGs
   stinger: { name: 'Stinger SMG', short: 'STINGER', type: 'smg', dmg: 13, rate: 14, mag: 40, reload: 2.2, spread: 0.046, ads: 0.013, range: 85, ammo: 'light', auto: true, struct: 1, head: 1.75, minR: 0, vis: { tone: 0x2f3b52, mods: ['ext'] } },
   whisper: { name: 'Whisper SMG', short: 'WHISPER', type: 'smg', dmg: 17, rate: 9.5, mag: 30, reload: 2.0, spread: 0.032, ads: 0.008, range: 110, ammo: 'light', auto: true, struct: 1, head: 1.75, minR: 0, vis: { tone: 0x1f2226, mods: ['sup'] } },
@@ -9650,14 +9650,15 @@ const Match = {
   spawnVault(v) {
     const isW = v.boss === 'warden', isV = v.boss === 'vaerius';
     const boss = newActor({
-      name: isV ? 'Vaerius' : isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: 1100, maxHp: 1100, state: 'ground', ri: actors.length - 1,
+      name: isV ? 'Vaerius' : isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: isV ? 2200 : 1100, maxHp: isV ? 2200 : 1100, state: 'ground', ri: actors.length - 1,
       look: isV ? Vaerius.look()   // the Black-Hooded Rogue keeps his own dark look, Christmas or not (src/86c_voidgauntlets.js)
         : isW ? { shirt: 0x121214, pants: 0x0e0e10, skin: 0xd9b8a0, sleeve: 0xf0f0f2, hat: 0xeeff1f, pack: 0x161412, glider: 0x000000, gun: 0xffe066, warden: 1 }   // far away; up close he wears his own armour (src/79e_wardenmodel.js), Christmas or not
         : XmasWorld.bossLook({ shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, false),   // far away; up close she wears her own body (src/79d_mariamodel.js)
     });
     boss.inv[1] = makeWeapon(isV ? 'voidgauntlets' : isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
     if (v.bossAt) boss.pos.set(v.bossAt.x, v.fy, v.bossAt.z); else boss.pos.set(v.x, v.fy, v.z + 2);
-    initBotAI(boss, 0.5); boss.ai.err = 0.06; boss.ai.home = boss.pos.clone();
+    initBotAI(boss, 0.5); boss.ai.err = isV ? 0.042 : 0.06;   // Vaerius aims a little straighter
+    boss.ai.home = boss.pos.clone();
     BotRig.setLook(boss.ri, boss.look); actors.push(boss);
     if (isV) {   // Vaerius's three henchmen: ordinary lads dressed all in black (src/86c_voidgauntlets.js)
       const kit = ['ar', 'shotgun', 'smg'];
@@ -10397,7 +10398,7 @@ const VoidG = {
     if ((a.vgRayAt || 0) > Match.time) { this.deny(a, 'Death Ray', a.vgRayAt); return false; }
     a.vgCharge = { t: 0, slot: a.slot, aim: null }; a.emote = null; a.reloadT = 0;
     const T = a.ai && a.ai.target;
-    if (T && T.alive) { const ts = (T.scale || 1) * BODY_SCALE; a.vgCharge.aim = new THREE.Vector3(T.pos.x + rnd(-0.5, 0.5), T.pos.y + 1.1 * ts, T.pos.z + rnd(-0.5, 0.5)); }   // a bot aims where you stood when it started: move and it misses
+    if (T && T.alive) { const ts = (T.scale || 1) * BODY_SCALE; a.vgCharge.aim = new THREE.Vector3(T.pos.x + rnd(-0.35, 0.35), T.pos.y + 1.1 * ts, T.pos.z + rnd(-0.35, 0.35)); }   // a bot aims where you stood when it started: move and it misses
     this.chargeSound(a);
     if (Net.inMatch && !a.remote) Net.emit({ k: 'vw', t: 'c', id: a.id }, a.pos, NET_RANGE);
     return true;
@@ -14603,6 +14604,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-06T17:28Z', kind: 'small', title: 'Tougher Vaerius, stronger shotguns', notes: [
+    'Vaerius now has 2,200 health, double what he had, and his shots and Death Ray are a bit more accurate.',
+    'Every shotgun does double damage: Brawler Pump, Rattler Tactical, Twin Fang Double Barrel, Storm Drum, Kinetic Kicker and Maria\'s Sledge.',
+  ] },
   { date: '2026-12-06T17:24Z', kind: 'small', title: 'New skin: The Moonwalker', notes: [
     'The Moonwalker is a new character in the Item Shop for 3,500, with his own detailed body and glossy black curly hair down to his jaw.',
     'A black sequined jacket over a silver sequined shirt, one white sequined glove, black trousers, white socks and black loafers. The sequins glitter as he moves.',
