@@ -19,7 +19,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
-  { date: '2026-12-06T17:30Z', kind: 'small', title: 'New skin: The Moonwalker', notes: [
+  { date: '2026-12-06T17:24Z', kind: 'small', title: 'New skin: The Moonwalker', notes: [
     'The Moonwalker is a new character in the Item Shop for 3,500, with his own detailed body and glossy black curly hair down to his jaw.',
     'A black sequined jacket over a silver sequined shirt, one white sequined glove, black trousers, white socks and black loafers. The sequins glitter as he moves.',
   ] },
