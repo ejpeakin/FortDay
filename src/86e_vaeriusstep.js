@@ -6,7 +6,7 @@
 //  (Net message 'vstep').
 // =====================================================================
 const VSTEP_EVERY = 35, VSTEP_WARN = 1.1, VSTEP_DMG = 25, VSTEP_R = 3.2, VSTEP_RANGE = 45, VSTEP_FIRST = 10, VSTEP_DIST = 2.4;
-const VSTEP_COL = 0x9b3dff, VSTEP_DARK = 0x1a0b2e;
+const VSTEP_COL0 = 0x9b3dff, VSTEP_DARK0 = 0x1a0b2e;   // icy cyan at Christmas (vIce, src/86c_voidgauntlets.js)
 const VaeriusStep = {
   marks: [], puffs: [],
   isVaerius(a) { return !!(a && a.boss && a.look && a.look.vaerius); },
@@ -57,12 +57,12 @@ const VaeriusStep = {
   warn(b, p, t) {
     if (b && b.alive) this.smoke(b.pos.x, b.pos.y, b.pos.z, b.scale || 1);
     const g = new THREE.Group(); g.position.set(p[0], p[1] + 0.07, p[2]); scene.add(g);
-    const mat = o => new THREE.MeshBasicMaterial(Object.assign({ color: VSTEP_COL, transparent: true, depthWrite: false, side: THREE.DoubleSide }, o));
+    const mat = o => new THREE.MeshBasicMaterial(Object.assign({ color: vIce(VSTEP_COL0), transparent: true, depthWrite: false, side: THREE.DoubleSide }, o));
     const ring = new THREE.Mesh(new THREE.RingGeometry(VSTEP_R - 0.2, VSTEP_R, 40), mat({ opacity: 0.9 })); ring.rotation.x = -Math.PI / 2;
-    const fill = new THREE.Mesh(new THREE.CircleGeometry(VSTEP_R, 40), mat({ color: VSTEP_DARK, opacity: 0.5 })); fill.rotation.x = -Math.PI / 2; fill.scale.setScalar(0.05);
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(VSTEP_R, 40), mat({ color: vIce(VSTEP_DARK0), opacity: 0.5 })); fill.rotation.x = -Math.PI / 2; fill.scale.setScalar(0.05);
     for (const m of [ring, fill]) { m.renderOrder = 3; g.add(m); }
     this.marks.push({ g, ring, fill, t: 0 });
-    if (t === player && player.alive) { HUD.banner('Vaerius is behind you!', 'Turn around, or get out of the purple circle', 1.4); Input.rumble(140, 0.3, 0.25); }
+    if (t === player && player.alive) { HUD.banner('Vaerius is behind you!', 'Turn around, or get out of the ' + (Xmas.live ? 'icy' : 'purple') + ' circle', 1.4); Input.rumble(140, 0.3, 0.25); }
     const v = b ? Sfx.vol(b.pos.x, b.pos.y, b.pos.z) : 0.5;
     if (v > 0.03) { Sfx.noise(0.9, 900, 2, 0.08 * v, 'lowpass'); Sfx.tone(180, 0.9, 'sawtooth', 0.04 * v, -80); }
   },
@@ -81,15 +81,15 @@ const VaeriusStep = {
       }
     }
     this.smoke(x, y, z, (b && b.scale) || 1.55, true);
-    FX.flash(x, y + 1.5, z, 6, VSTEP_COL, 0.4);
+    FX.flash(x, y + 1.5, z, 6, vIce(VSTEP_COL0), 0.4);
     const v = Sfx.vol(x, y, z); if (v > 0.03) { Sfx.noise(0.35, 700, 1.5, 0.3 * v, 'lowpass'); Sfx.tone(70, 0.6, 'sawtooth', 0.1 * v, -30, 0.02); }
     if (player && player.alive) { const d = Math.hypot(player.pos.x - x, player.pos.z - z); if (d < 12) Cam.shake = Math.max(Cam.shake || 0, (1 - d / 12) * 0.35); }
   },
   // a column of dark purple smoke
   smoke(x, y, z, k, big) {
-    FX.burst(x, y + 1.2 * k, z, VSTEP_COL, big ? 26 : 16, big ? 6 : 3.5, 0.9, 0.22, 1.5);
-    FX.burst(x, y + 0.8 * k, z, VSTEP_DARK, big ? 22 : 18, big ? 4 : 2.5, 1.2, 0.35, 0.8);
-    const geo = new THREE.SphereGeometry(1, 12, 8), mat = new THREE.MeshBasicMaterial({ color: VSTEP_DARK, transparent: true, opacity: 0.55, depthWrite: false });
+    FX.burst(x, y + 1.2 * k, z, vIce(VSTEP_COL0), big ? 26 : 16, big ? 6 : 3.5, 0.9, 0.22, 1.5);
+    FX.burst(x, y + 0.8 * k, z, vIce(VSTEP_DARK0), big ? 22 : 18, big ? 4 : 2.5, 1.2, 0.35, 0.8);
+    const geo = new THREE.SphereGeometry(1, 12, 8), mat = new THREE.MeshBasicMaterial({ color: vIce(VSTEP_DARK0), transparent: true, opacity: 0.55, depthWrite: false });
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y + 1.1 * k, z); m.scale.set(0.6 * k, 1.1 * k, 0.6 * k); scene.add(m);
     this.puffs.push({ m, t: 0, k });
   },

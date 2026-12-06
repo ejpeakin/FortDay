@@ -789,7 +789,7 @@ const CharModel = {
   },
   setBody(R, build, o) { const v = this.variants[build] || this.variants.average; R.mesh.geometry = v.geo; R.shirt.geometry = this.shellOf(build, o); R.bodyK = (this.BUILDS[build] || {}).k || 1; R.build = build; },
   setLook(R, look) {
-    const o = look.vaerius ? VAERIUS_OUTFIT : look.hench ? HENCH_OUTFIT : cosById('outfit', look.outfit || 'ranger'); R.outfitId = o.id;   // Vaerius wears his own black and purple (src/86c_voidgauntlets.js)
+    const o = look.vaerius ? Vaerius.outfit() : look.hench ? Vaerius.henchOutfit() : cosById('outfit', look.outfit || 'ranger'); R.outfitId = o.id;   // Vaerius wears his own black and purple (src/86c_voidgauntlets.js)
     this.setBody(R, this.buildFor(o, look.body), o);
     R.mesh.material = R.shirt.material = this.material(o);
     if (R.lite) this.dressLite(R, o, look);

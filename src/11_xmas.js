@@ -1,7 +1,7 @@
 // =====================================================================
 //  Christmas Takeover: a looks-only event from December 1 to January 6, by the player's own clock.
 //  Nothing here changes how the game plays: no weapon stats, loot, drop rates, spawn spots, collision, AI,
-//  boss abilities or controls. Each part asks Xmas.live when it is built (the island at the start of every
+//  boss abilities or controls (one exception: two Exotic Crates in Vaerius's throne room, src/31_castle.js). Each part asks Xmas.live when it is built (the island at the start of every
 //  match, the lobby when the page loads), so on January 7 everything is back to its usual look by itself,
 //  and the Christmas items players bought stay in their lockers for good.
 //  To preview it outside those dates add ?xmas=1 to the page address (?xmas=0 turns it off).

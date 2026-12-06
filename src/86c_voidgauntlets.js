@@ -16,7 +16,20 @@ const VOID_SKULL_DMG = 25, VOID_SKULL_SPEED = 64, VOID_SKULL_LIFE = 3, VOID_VOLL
   VOID_SKULL_GAP = 0.25, VOID_SKULL_BLAST = 1.6, VOID_SKULL_NEAR = 1.0, VOID_RAY_BLAST = 4.4, VOID_RAY_SPLASH = 3,
   VOID_RAY_DMG = 100, VOID_RAY_RANGE = 60, VOID_RAY_CHARGE = 1.5, VOID_RAY_CD = 25,
   VOID_SHROUD_T = 4, VOID_SHROUD_CD = 20, VOID_SHROUD_CUT = 0.5;
-const VOID_COL = { gem: 0xb04cff, glow: 0x9b3dff, light: 0xe2c2ff, deep: 0x4a1680, black: 0x141218, plate: 0x25212c, edge: 0x3d3748, smoke: 0x0d0814 };
+const VOID_COL0 = { gem: 0xb04cff, glow: 0x9b3dff, light: 0xe2c2ff, deep: 0x4a1680, black: 0x141218, plate: 0x25212c, edge: 0x3d3748, smoke: 0x0d0814 };
+// Christmas Takeover (December 1 to January 6, src/11_xmas.js): Vaerius turns icy. His violet magic becomes cyan and
+// his black (cloth, plate, his castle's stone) turns white and silver. vIce() gives a colour's icy version while the
+// event is on and the colour itself the rest of the year, so everything goes back by itself on January 7.
+const _vIceC = new THREE.Color(), _vIceH = {};
+function vIce(hex) {
+  if (!Xmas.live) return hex;
+  _vIceC.setHex(hex).getHSL(_vIceH); const { h, s, l } = _vIceH;
+  if (s > 0.25 && h > 0.66 && h < 0.94) _vIceC.setHSL(0.52, Math.min(1, s * 1.05), l);   // violet -> icy cyan
+  else if (l < 0.36) _vIceC.setHSL(0.58, 0.1, Math.min(0.9, 0.62 + l * 0.9));           // black and dark grey -> silver
+  else return hex;
+  return _vIceC.getHex();
+}
+const VOID_COL = {}; for (const k in VOID_COL0) Object.defineProperty(VOID_COL, k, { get: () => vIce(VOID_COL0[k]), enumerable: true });
 const VOID_NAME = 'Gauntlets of the Void Whisperer';
 function isVoidG(it) { return !!(it && it.kind === 'weapon' && WEAPONS[it.wid] && WEAPONS[it.wid].voidg); }
 
@@ -85,13 +98,14 @@ const VoidG = {
 
   // ---------------------------------------------------------------- shared meshes
   mats() {
-    if (this._m) return this._m;
-    const add = (hex, op) => new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    if (this._m && this._mIce === Xmas.live) return this._m;
+    this._mIce = Xmas.live;
+    const add = (hex, op) => new THREE.MeshBasicMaterial({ color: vIce(hex), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     this._m = {
-      skull: new THREE.MeshBasicMaterial({ color: 0xdcb4ff, fog: false }), jaw: new THREE.MeshBasicMaterial({ color: 0xb784ff, fog: false }), hole: new THREE.MeshBasicMaterial({ color: 0x1a0630, fog: false }),
-      aura: add(0x8a2cff, 0.35), core: new THREE.MeshBasicMaterial({ color: 0xf1e2ff, fog: false }), halo: add(0x9b3dff, 0.55), ring: add(0xc07cff, 0.7), mote: new THREE.MeshBasicMaterial({ color: 0xe2c2ff, fog: false }),
-      beamCore: add(0xf6ecff, 0.95), beamGlow: add(0x9b3dff, 0.6), beamDark: new THREE.MeshBasicMaterial({ color: 0x14061f, transparent: true, opacity: 0.45, depthWrite: false, fog: false }),
-      tendril: new THREE.LineBasicMaterial({ color: 0xc78bff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+      skull: new THREE.MeshBasicMaterial({ color: vIce(0xdcb4ff), fog: false }), jaw: new THREE.MeshBasicMaterial({ color: vIce(0xb784ff), fog: false }), hole: new THREE.MeshBasicMaterial({ color: vIce(0x1a0630), fog: false }),
+      aura: add(0x8a2cff, 0.35), core: new THREE.MeshBasicMaterial({ color: vIce(0xf1e2ff), fog: false }), halo: add(0x9b3dff, 0.55), ring: add(0xc07cff, 0.7), mote: new THREE.MeshBasicMaterial({ color: vIce(0xe2c2ff), fog: false }),
+      beamCore: add(0xf6ecff, 0.95), beamGlow: add(0x9b3dff, 0.6), beamDark: new THREE.MeshBasicMaterial({ color: vIce(0x14061f), transparent: true, opacity: 0.45, depthWrite: false, fog: false }),
+      tendril: new THREE.LineBasicMaterial({ color: vIce(0xc78bff), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
       smoke: new THREE.MeshBasicMaterial({ color: VOID_COL.smoke, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }),
       swirl: add(0x9b3dff, 0.55),
     };
@@ -303,11 +317,11 @@ const VoidG = {
     scene.add(g);
     const b = { g, parts, lines, o: o.clone(), e: e.clone(), life: 0.5, max: 0.5 }; this.jag(b); this.beams.push(b);
     // dark energy along the beam, and the burst where it lands
-    for (let k = 1; k < 12; k++) { const f = k / 12; FX.burst(o.x + (e.x - o.x) * f, o.y + (e.y - o.y) * f, o.z + (e.z - o.z) * f, k % 2 ? VOID_COL.deep : 0x0b0510, 2, 1.4, 0.5, 0.12, -0.5); }
-    FX.flash(o.x, o.y, o.z, 0.9, 0xe2c2ff, 0.25);
+    for (let k = 1; k < 12; k++) { const f = k / 12; FX.burst(o.x + (e.x - o.x) * f, o.y + (e.y - o.y) * f, o.z + (e.z - o.z) * f, k % 2 ? VOID_COL.deep : vIce(0x0b0510), 2, 1.4, 0.5, 0.12, -0.5); }
+    FX.flash(o.x, o.y, o.z, 0.9, vIce(0xe2c2ff), 0.25);
     if (hit || len > VOID_RAY_RANGE - 1) {
-      FX.flash(e.x, e.y, e.z, 7.2, VOID_COL.glow, 0.7); FX.flash(e.x, e.y, e.z, 3.2, 0xf1e2ff, 0.35);
-      FX.burst(e.x, e.y, e.z, VOID_COL.light, 40, 16, 0.7, 0.18, 3); FX.burst(e.x, e.y, e.z, VOID_COL.glow, 38, 11, 0.9, 0.26, 0); FX.burst(e.x, e.y, e.z, 0x0b0510, 26, 6, 1.4, 0.45, -1.5);
+      FX.flash(e.x, e.y, e.z, 7.2, VOID_COL.glow, 0.7); FX.flash(e.x, e.y, e.z, 3.2, vIce(0xf1e2ff), 0.35);
+      FX.burst(e.x, e.y, e.z, VOID_COL.light, 40, 16, 0.7, 0.18, 3); FX.burst(e.x, e.y, e.z, VOID_COL.glow, 38, 11, 0.9, 0.26, 0); FX.burst(e.x, e.y, e.z, vIce(0x0b0510), 26, 6, 1.4, 0.45, -1.5);
       for (let i = 0; i < 10; i++) { const an = i / 10 * TAU; FX.burst(e.x + Math.cos(an) * 1.6, e.y + 0.3, e.z + Math.sin(an) * 1.6, i % 2 ? VOID_COL.glow : VOID_COL.deep, 4, 8, 0.6, 0.2, 0.5); }   // a ring of void fire
     }
     const v = Sfx.vol(o.x, o.y, o.z), ve = Sfx.vol(e.x, e.y, e.z);
@@ -355,8 +369,8 @@ const VoidG = {
   shroud(a) {
     a.shroudT = VOID_SHROUD_T; a.vgShAt = Match.time + VOID_SHROUD_CD; a.emote = null; a.vgCharge = null;
     const s = (a.scale || 1) * BODY_SCALE, x = a.pos.x, y = a.pos.y + 1 * s, z = a.pos.z;
-    FX.flash(x, y, z, 3 * s, 0x3a1060, 0.45);
-    FX.burst(x, y, z, 0x0a0610, 26, 7, 0.9, 0.24, -1); FX.burst(x, y, z, VOID_COL.glow, 18, 6, 0.6, 0.12, 0); FX.burst(x, y - 0.8 * s, z, VOID_COL.smoke, 14, 4, 1.1, 0.35, -0.6);
+    FX.flash(x, y, z, 3 * s, vIce(0x3a1060), 0.45);
+    FX.burst(x, y, z, vIce(0x0a0610), 26, 7, 0.9, 0.24, -1); FX.burst(x, y, z, VOID_COL.glow, 18, 6, 0.6, 0.12, 0); FX.burst(x, y - 0.8 * s, z, VOID_COL.smoke, 14, 4, 1.1, 0.35, -0.6);
     const v = Sfx.vol(x, y, z); if (v > 0.04) { Sfx.noise(0.8, 260, 0.6, 0.4 * v, 'lowpass'); Sfx.tone(160, 0.9, 'sine', 0.12 * v, -100); Sfx.noise(1.4, 2600, 5, 0.05 * v); Sfx.tone(440, 1.2, 'sine', 0.03 * v, -200, 0.2); }
     if (a === player) { Input.rumble(240, 0.6, 0.5); HUD.dirty = true; }
   },
@@ -395,7 +409,7 @@ const VoidG = {
       u.core.scale.setScalar(0.04 + 0.12 * k + Math.random() * 0.02 * k); u.halo.scale.setScalar(0.1 + 0.32 * k * (1 + Math.sin(now * 30) * 0.12));
       u.r1.scale.setScalar(0.22 + 0.12 * (1 - k)); u.r1.rotation.set(now * 5, now * 3, 0); u.r2.scale.setScalar(0.3 + 0.18 * (1 - k)); u.r2.rotation.set(-now * 4, 0, now * 6);
       for (const mo of u.motes) { const fr = (now * 1.6 + mo.ph) % 1, r = 0.9 * (1 - fr); mo.m.position.copy(mo.ax).multiplyScalar(r); mo.m.visible = k > 0.02; }
-      if (Math.random() < dt * 25) FX.burst(p.x, p.y, p.z, Math.random() < 0.5 ? VOID_COL.glow : 0x0b0510, 1, 1.2 + k * 2, 0.3, 0.06, 0);
+      if (Math.random() < dt * 25) FX.burst(p.x, p.y, p.z, Math.random() < 0.5 ? VOID_COL.glow : vIce(0x0b0510), 1, 1.2 + k * 2, 0.3, 0.06, 0);
     } else if (f.charge) { scene.remove(f.charge); f.charge = null; }
     // Shadow Shroud: black smoke and violet swirls all around
     if (a.shroudT > 0 && a.alive && near) {
@@ -408,7 +422,7 @@ const VoidG = {
       u.s2.scale.setScalar(0.85); u.s2.rotation.set(Math.PI / 2 + 0.5, -now * 5, 0.4); u.s2.position.y = Math.cos(now * 2.4) * 0.6;
       u.s3.scale.setScalar(0.6); u.s3.rotation.set(Math.PI / 2 - 0.6, now * 6, -0.3); u.s3.position.y = -0.3 + Math.sin(now * 4) * 0.3;
       f.shroud.visible = true; for (const m of [u.s1, u.s2, u.s3]) m.visible = fade > 0.15 || Math.random() < fade;
-      if (Math.random() < dt * 28) { const an = Math.random() * TAU, r = 0.5 * s; FX.burst(a.pos.x + Math.cos(an) * r, a.pos.y + rnd(0.2, 1.9) * s, a.pos.z + Math.sin(an) * r, Math.random() < 0.6 ? 0x0a0610 : VOID_COL.glow, 1, 0.8, 0.7, 0.16, -1.4); }
+      if (Math.random() < dt * 28) { const an = Math.random() * TAU, r = 0.5 * s; FX.burst(a.pos.x + Math.cos(an) * r, a.pos.y + rnd(0.2, 1.9) * s, a.pos.z + Math.sin(an) * r, Math.random() < 0.6 ? vIce(0x0a0610) : VOID_COL.glow, 1, 0.8, 0.7, 0.16, -1.4); }
     } else if (f.shroud) { scene.remove(f.shroud); f.shroud = null; }
     // while held, purple energy slowly circles the gauntlets
     if (this.holding(a) && a.alive && !a.vgCharge && near && camera.position.distanceToSquared(a.pos) < 45 * 45) {
@@ -526,12 +540,17 @@ const VoidG = {
 // ---------------------------------------------------------------- Vaerius: hood, glowing eyes, tattered cloak, amulet
 // He is a bot; up close he borrows a full body (CharPool) and wears this kit over it. Far away he is drawn in his
 // black and purple colours like any other bot. His look carries vaerius: 1 so guests know him too.
-const VAERIUS_OUTFIT = { id: 'vaerius', build: 'average', name: 'Vaerius', r: 5, shirt: 0x1b1822, pants: 0x121016, skin: 0x2a2233, sleeve: 0x231d2c, hair: 0x0c0b0d, hat: 'none', hatC: 0x0c0b0d };
+const VAERIUS_OUTFIT0 = { id: 'vaerius', build: 'average', name: 'Vaerius', r: 5, shirt: 0x1b1822, pants: 0x121016, skin: 0x2a2233, sleeve: 0x231d2c, hair: 0x0c0b0d, hat: 'none', hatC: 0x0c0b0d };
 // his henchmen: the ordinary lad's body, all in black
-const HENCH_OUTFIT = { id: 'henchman', build: 'average', name: 'Henchman', r: 0, shirt: 0x17161b, pants: 0x0e0d11, skin: 0x232127, sleeve: 0x17161b, hair: 0x0a0a0c, hat: 'cap', hatC: 0x0f0f12 };
+const HENCH_OUTFIT0 = { id: 'henchman', build: 'average', name: 'Henchman', r: 0, shirt: 0x17161b, pants: 0x0e0d11, skin: 0x232127, sleeve: 0x17161b, hair: 0x0a0a0c, hat: 'cap', hatC: 0x0f0f12 };
 const Vaerius = {
-  henchLook() { return { shirt: 0x17161b, pants: 0x0e0d11, skin: 0x232127, sleeve: 0x17161b, hat: 0x0f0f12, pack: 0x0e0d11, glider: 0x000000, gun: 0x9b3dff, hench: 1, body: 'man' }; },
-  look() { return { shirt: 0x1d1a24, pants: 0x131118, skin: 0x2a2233, sleeve: 0x1d1a24, hat: 0x1d1a24, pack: 0x131118, glider: 0x000000, gun: 0x9b3dff, vaerius: 1 }; },
+  // at Christmas: Vaerius in white and silver, his henchmen in pale grey with silver masks, their guns icy cyan
+  henchLook() { return Xmas.live ? { shirt: 0xd6dde5, pants: 0x8e98a4, skin: 0xb9c2cc, sleeve: 0xd6dde5, hat: 0xeef2f6, pack: 0x8e98a4, glider: 0x000000, gun: 0x3ee0ff, hench: 1, body: 'man' }
+    : { shirt: 0x17161b, pants: 0x0e0d11, skin: 0x232127, sleeve: 0x17161b, hat: 0x0f0f12, pack: 0x0e0d11, glider: 0x000000, gun: 0x9b3dff, hench: 1, body: 'man' }; },
+  look() { return Xmas.live ? { shirt: 0xf2f5f8, pants: 0xb4bcc6, skin: 0xd5dce4, sleeve: 0xe6ebf0, hat: 0xf2f5f8, pack: 0xb4bcc6, glider: 0x000000, gun: 0x3ee0ff, vaerius: 1 }
+    : { shirt: 0x1d1a24, pants: 0x131118, skin: 0x2a2233, sleeve: 0x1d1a24, hat: 0x1d1a24, pack: 0x131118, glider: 0x000000, gun: 0x9b3dff, vaerius: 1 }; },
+  outfit() { return Xmas.live ? this._oi || (this._oi = Object.assign({}, VAERIUS_OUTFIT0, { id: 'vaerius_ice', shirt: 0xf2f5f8, pants: 0xb4bcc6, skin: 0xd5dce4, sleeve: 0xe6ebf0, hair: 0xeef2f6, hatC: 0xeef2f6, shoes: 0xc4ccd6 })) : VAERIUS_OUTFIT0; },
+  henchOutfit() { return Xmas.live ? this._hi || (this._hi = Object.assign({}, HENCH_OUTFIT0, { id: 'henchman_ice', shirt: 0xd6dde5, pants: 0x8e98a4, skin: 0xb9c2cc, sleeve: 0xd6dde5, hair: 0xeef2f6, hatC: 0xeef2f6, shoes: 0xb4bcc6 })) : HENCH_OUTFIT0; },
   is(a) { return !!(a && a.boss && a.look && a.look.vaerius); },
   _k: null,
   kit(R) {
@@ -540,25 +559,28 @@ const Vaerius = {
     const a = R.actor;
     if (a && a.look && a.look.hench && R.kit) this.blacken(R.kit);   // the henchmen's cap and hair go black too
     if (!this.is(a) || !R.mHead || !R.mTorso) return;
-    if (!this._k) this._k = this.build();
+    if (!this._k || this._kIce !== Xmas.live) { this._k = this.build(); this._kIce = Xmas.live; }
     if (R.kit) { R.mHead.remove(R.kit); R.kit = null; }   // no hair or hat under the hood, no face, no backpack under the cloak
     R._vkHid = true; if (R.pack) R.pack.visible = false; if (R.face) R.face.visible = false;
     R.vkH = this._k.H.clone(); R.mHead.add(R.vkH); R.vkT = this._k.T.clone(); R.mTorso.add(R.vkT);
   },
   blacken(g) {
+    if (this._blkIce !== Xmas.live) { this._blk = null; this._blkIce = Xmas.live; }
     const cache = this._blk || (this._blk = new Map()), hsl = {};
     const dark = m => {
       if (!m || !m.color) return m; if (cache.has(m)) return cache.get(m);
       const d = m.clone(); m.color.getHSL(hsl);
-      if (m.vertexColors) d.color.setHex(0x2c2a32); else if (hsl.l < 0.82) d.color.setHSL(hsl.h, hsl.s * 0.25, 0.04 + hsl.l * 0.12);   // eye whites stay
+      if (Xmas.live) { if (m.vertexColors) d.color.setHex(0xc4ccd6); else if (hsl.l < 0.82) d.color.setHSL(0.58, 0.08, 0.7 + hsl.l * 0.2); }   // at Christmas: pale silver
+      else if (m.vertexColors) d.color.setHex(0x2c2a32); else if (hsl.l < 0.82) d.color.setHSL(hsl.h, hsl.s * 0.25, 0.04 + hsl.l * 0.12);   // eye whites stay
       cache.set(m, d); cache.set(d, d); return d;
     };
     g.traverse(m => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(dark) : dark(m.material); });
   },
   build() {
-    const cloth = new THREE.MeshLambertMaterial({ color: 0x17141d, side: THREE.DoubleSide }), metal = new THREE.MeshPhongMaterial({ color: 0x2a2632, shininess: 50, specular: 0x555060 }),
-      dark = new THREE.MeshBasicMaterial({ color: 0x040206 }), glow = new THREE.MeshBasicMaterial({ color: 0xb04cff, side: THREE.DoubleSide }), eye = new THREE.MeshBasicMaterial({ color: 0xf0d8ff }),
-      halo = new THREE.MeshBasicMaterial({ color: 0xa64dff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }), chain = new THREE.MeshPhongMaterial({ color: 0x5a5662, shininess: 80 });
+    const ice = Xmas.live;   // at Christmas: a white hood and cloak, silver armour, icy cyan eyes and gems
+    const cloth = new THREE.MeshLambertMaterial({ color: ice ? 0xeef2f6 : 0x17141d, side: THREE.DoubleSide }), metal = new THREE.MeshPhongMaterial({ color: ice ? 0xaab3be : 0x2a2632, shininess: ice ? 90 : 50, specular: ice ? 0xffffff : 0x555060 }),
+      dark = new THREE.MeshBasicMaterial({ color: ice ? 0x06121a : 0x040206 }), glow = new THREE.MeshBasicMaterial({ color: ice ? 0x3ee8ff : 0xb04cff, side: THREE.DoubleSide }), eye = new THREE.MeshBasicMaterial({ color: ice ? 0xd8fbff : 0xf0d8ff }),
+      halo = new THREE.MeshBasicMaterial({ color: ice ? 0x4de6ff : 0xa64dff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }), chain = new THREE.MeshPhongMaterial({ color: ice ? 0xc8d0da : 0x5a5662, shininess: 80 });
     const mk = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, to) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz); to.add(m); return m; };
     // ---- head: a deep hood open at the front, darkness inside, two glowing violet eyes
     const H = new THREE.Group();

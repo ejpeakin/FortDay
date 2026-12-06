@@ -7,6 +7,11 @@
 // =====================================================================
 const CASTLE_NAME = "Vaerius's Sanctum";
 const CASTLE_A = 20;          // the curtain wall's half width (a vault's is 13)
+// at Christmas (src/11_xmas.js) the castle turns icy: pale silver stone, white trim, ice-blue roofs and banners, cyan glow
+const CASTLE_ICE = { stone: 0xc9d1db, stone2: 0xaab4c0, trim: 0xeef2f6, floor: 0xb9c2cd, roof: 0x2d8fb4, roof2: 0x23779a, wood: 0x8f99a6, iron: 0x6c7684, banner: 0x1f9cc8, glow: 0x3ee8ff, glow2: 0xb2f6ff };
+// Christmas loot: two Exotic Crates in the throne room, every match. Decided by the date in UTC (not the player's own
+// clock) so everyone in an online match builds the same chests; ?xmas=1 / ?xmas=0 still force it for testing.
+function castleXmasLoot() { const f = Xmas.forced(); if (f != null) return f; const d = new Date(), m = d.getUTCMonth(); return m === 11 || (m === 0 && d.getUTCDate() <= 6); }
 const CASTLE_COL = { stone: 0x3d3946, stone2: 0x2f2c37, trim: 0x4a4554, floor: 0x37333f, roof: 0x3b2452, roof2: 0x2c1a3e, wood: 0x4a3324, iron: 0x1b1a20, banner: 0x4a1f73, glow: 0x9b3dff, glow2: 0xc58bff };
 
 // The south side of the island, a little west of the middle; the nearest flat dry land that is clear of the towns.
@@ -30,7 +35,7 @@ function castleSpot() {
 }
 
 function buildCastle(v, b, eb) {
-  const C = CASTLE_COL, A = CASTLE_A, fy = v.h + 0.3, fz = v.z > 0 ? 1 : -1;   // the gate faces the middle of the island
+  const C = Xmas.live ? CASTLE_ICE : CASTLE_COL, A = CASTLE_A, fy = v.h + 0.3, fz = v.z > 0 ? 1 : -1;   // the gate faces the middle of the island
   // local (u across, w back to front: the gate is at w = -A) to world
   const X = u => v.x + u, Z = w => v.z + w * fz;
   const rng = (w0, w1) => { const a = Z(w0), c = Z(w1); return a < c ? [a, c] : [c, a]; };
@@ -150,6 +155,7 @@ function buildCastle(v, b, eb) {
   addChest('chest', X(-8.5), fy, Z(13), rot, path);
   addChest('chest', X(8.5), fy, Z(13), rot, path);
   addChest('chest', X(-15.5), fy, Z(-8), rot + Math.PI / 2 * fz, path.slice(0, 2));
+  if (castleXmasLoot()) for (const u of [-3.6, 3.6]) addChest('exotic', X(u), fy, Z(9.9), rot, path);   // Christmas: two Exotic Crates in front of the throne
   spawnSpot(X(12), fy, Z(-8), path.slice(0, 2)); spawnSpot(X(-4), fy, Z(-11), path.slice(0, 2));
   // where Vaerius and his henchmen stand
   v.fy = fy;
