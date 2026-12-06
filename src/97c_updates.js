@@ -7,7 +7,10 @@
 //  announcement (the NEW tag on it and the dot on the tab) goes away on its own: after 1 day for small updates,
 //  large updates and bug fixes, after 3 days for a new season (UPDATE_KINDS below).
 //  It starts empty on purpose: entries are added from now on.
+//  UPDATES_QUIET_UNTIL: every update dated at or before it (except a new season) was announced by hand already and
+//  shows no NEW tag; move it forward to quiet the list again.
 // =====================================================================
+const UPDATES_QUIET_UNTIL = Date.parse('2026-12-06T17:21Z');
 const UPDATE_KINDS = [
   // [kind, heading, what it covers, when there are none, how many days it is announced]
   ['large', 'Large update', 'Big new features, modes and places', 'No large updates yet.', 1],
@@ -16,8 +19,8 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
-  { date: '2026-12-06T17:10Z', kind: 'small', title: 'New skin: The Moonwalker', notes: [
-    'The Moonwalker is in the Item Shop for 3,500: Juice Earth\'s detailed body in a stage outfit.',
+  { date: '2026-12-06T17:30Z', kind: 'small', title: 'New skin: The Moonwalker', notes: [
+    'The Moonwalker is a new character in the Item Shop for 3,500, with his own detailed body and glossy black curly hair down to his jaw.',
     'A black sequined jacket over a silver sequined shirt, one white sequined glove, black trousers, white socks and black loafers. The sequins glitter as he moves.',
   ] },
   { date: '2026-12-06T17:02Z', kind: 'large', title: 'Weapons break trees, rocks and houses', notes: [
@@ -103,7 +106,7 @@ const Updates = {
   // every update that is out (not one dated in the future), newest first
   all(now = Date.now()) { return UPDATES.filter(u => { const t = this.at(u); return Number.isFinite(t) && this.kind(u.kind) && t <= now; }).sort((a, b) => this.at(b) - this.at(a)); },
   // still announced: within 1 day of going live (3 days for a new season)
-  isNew(u, now = Date.now()) { const k = this.kind(u.kind); return !!k && now - this.at(u) < k[4] * 864e5; },
+  isNew(u, now = Date.now()) { const k = this.kind(u.kind); if (!k || (u.kind !== 'season' && this.at(u) <= UPDATES_QUIET_UNTIL)) return false; return now - this.at(u) < k[4] * 864e5; },
   news(now = Date.now()) { return this.all(now).filter(u => this.isNew(u, now)); },
   // the dot on the Updates tab while something is announced (called by Lobby.refresh)
   badge() { const d = $('updDot'); if (d) { const on = this.news().length > 0; if (d.hidden === on) d.hidden = !on; } },

@@ -110,7 +110,10 @@ const JuiceModel = {
   variant(R) { return R.outfitId === 'novax' ? 'x' : R.outfitId === 'moonwalk' ? 'm' : ''; },
   geosFor(v) {
     if (!v) return this.geos;
-    if (v === 'm') { if (!this._gm) this._gm = this.geos.map(g => this.moonwalker(g)); return this._gm; }
+    if (v === 'm') {   // his own hair instead of the dreads (the mesh that sits only on top of the head)
+      if (!this._gm) this._gm = this.geos.filter(g => { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; return !(b.min.y > 0.84 && b.max.y > 0.98 && g.attributes.position.count > 2000); }).map(g => this.moonwalker(g));
+      return this._gm;
+    }
     if (!this._gx) this._gx = this.geos.map(g => this.holiday(g));
     return this._gx;
   },
@@ -132,12 +135,52 @@ const JuiceModel = {
       else if (is(i, 244, 243, 239)) { if (ax > 0.105) jacket(i); else silver(i); }        // undershirt: its short sleeves go under the jacket's
       else if (body && is(i, 210, 214, 220)) { if (y > 0.5) silver(i); else set(i, 14, 14, 17); }   // the chain blends into the shirt, the wallet chain into the trousers
       else if (body && is(i, 138, 86, 52)) {                                                // arms: sleeves to the wrist, a shirt cuff, then the hands
-        if (y > 0.634 || ax < 0.25) jacket(i); else if (y > 0.622) silver(i); else if (x > 0) glove(i);
+        if (y > 0.634 || ax < 0.25) jacket(i); else if (y > 0.622) silver(i); else if (x > 0) glove(i); else set(i, 172, 118, 84);
       }
+      else if (!body && is(i, 138, 86, 52)) set(i, 172, 118, 84);                          // his face: a lighter skin tone than Juice Earth's
+      else if (!body && is(i, 90, 51, 34)) set(i, 132, 74, 64);                            // lips
+      else if (!body && (is(i, 22, 16, 12) || is(i, 26, 18, 12))) set(i, 10, 8, 7);       // hairline and brows: jet black
       else if (body && is(i, 29, 29, 32)) set(i, 14, 14, 17);                              // trousers
       else if (body && (is(i, 18, 18, 20) || is(i, 58, 58, 62))) { if (y > 0.074) set(i, 14, 14, 17); else if (y > 0.05) set(i, 238, 238, 240); else set(i, 8, 8, 10); }   // trouser hems, white socks, loafers
     }
     n.setAttribute('color', new THREE.BufferAttribute(A, 3, true)); return n;
+  },
+  // The Moonwalker's hair: glossy black jheri curls. Small round curls cover the top of the head with some volume,
+  // fall around the sides and the back to the jaw, and a few hang over the forehead; the face stays clear. It is made
+  // in the model's own units (height 0..1) and rides the Head bone.
+  curls() {
+    if (this._curls) return this._curls;
+    const rnd = seededRand(1979), pos = [], nor = [], hb = this.idx.Head || 0;
+    const ball = new THREE.IcosahedronGeometry(1, 1), bp = ball.attributes.position;
+    const curl = (x, y, z, r) => {
+      const sx = r * (0.85 + rnd() * 0.3), sy = r * (0.9 + rnd() * 0.35), sz = r * (0.85 + rnd() * 0.3);
+      for (let i = 0; i < bp.count; i++) { const a = bp.getX(i), b = bp.getY(i), c = bp.getZ(i); pos.push(x + a * sx, y + b * sy, z + c * sz); const l = Math.hypot(a / sx, b / sy, c / sz) || 1; nor.push(a / sx / l, b / sy / l, c / sz / l); }
+    };
+    const C = [0, 0.893, -0.006];   // the middle of his head
+    // the top and the crown: an even shell over the scalp, a little fuller on top
+    for (let i = 0; i < 520; i++) {
+      const u = rnd() * 2 - 1, th = rnd() * TAU, s = Math.sqrt(1 - u * u), dx = s * Math.cos(th), dy = u, dz = s * Math.sin(th);
+      if (dy < -0.05) continue;
+      if (dz > 0.25 && dy < 0.55) continue;                                // the forehead and the face
+      const ry = 0.066 + 0.012 * Math.max(0, dy), r = 1 + rnd() * 0.08;
+      curl(C[0] + dx * 0.061 * r, C[1] + dy * ry * r, C[2] + dz * 0.066 * r, 0.0105 + rnd() * 0.004);
+    }
+    // the sides and the back, falling to the jaw and a little wider at the ends
+    for (let i = 0; i < 620; i++) {
+      const th = rnd() * TAU, t = rnd(), y = 0.905 - t * 0.085, dx = Math.sin(th), dz = Math.cos(th);
+      if (dz > 0.3) continue;                                              // in front of the ears: keep the face clear
+      const out = 1 + t * 0.12 + rnd() * 0.06;
+      curl(dx * 0.062 * out, y, -0.006 + dz * 0.068 * out, 0.0105 + rnd() * 0.005);
+    }
+    // a few loose curls over the forehead
+    for (let i = 0; i < 9; i++) curl((rnd() - 0.5) * 0.06, 0.93 + rnd() * 0.012, 0.047 + rnd() * 0.008, 0.009 + rnd() * 0.003);
+    const g = new THREE.BufferGeometry(), n = pos.length / 3;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { si[i * 4] = hb; sw[i * 4] = 1; }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    ball.dispose();
+    return (this._curls = g);
   },
   // the Holiday Edition: the jacket turns into a red coat with long sleeves down to the watch, and the white
   // undershirt into a grey knit sweater. Only the colours change; the shape and the bones are the same.
@@ -171,11 +214,13 @@ const JuiceModel = {
     for (let i = 0; i < this.N; i++) { const b = new THREE.Bone(); b.scale.setScalar(this.k); root.add(b); bones.push(b); }
     const skel = new THREE.Skeleton(bones, this.inv), mat = this.map ? new THREE.MeshLambertMaterial({ map: this.map, skinning: true }) : new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true });
     const v = this.variant(R), meshes = this.geosFor(v).map(geo => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = true; root.add(m); return m; });
+    let hairMat = null;
+    if (v === 'm') { hairMat = new THREE.MeshPhongMaterial({ color: 0x0d0b0a, specular: 0x34343a, shininess: 28, skinning: true }); const h = new THREE.SkinnedMesh(this.curls(), hairMat); h.bind(skel, new THREE.Matrix4()); h.frustumCulled = false; h.castShadow = true; root.add(h); meshes.push(h); }
     R.body.add(root);
-    R[this.key] = { v, root, bones, meshes, mat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
+    R[this.key] = { v, root, bones, meshes, mat, hairMat, P: Array.from({ length: this.N }, () => new THREE.Vector3()), Q: Array.from({ length: this.N }, () => new THREE.Quaternion()) };
     this.hideNormal(R, true);
   },
-  detach(R) { R.body.remove(R[this.key].root); R[this.key].mat.dispose(); R[this.key] = null; this.hideNormal(R, false); },
+  detach(R) { R.body.remove(R[this.key].root); R[this.key].mat.dispose(); if (R[this.key].hairMat) R[this.key].hairMat.dispose(); R[this.key] = null; this.hideNormal(R, false); },
   // the normal body and everything worn on it go away while the detailed body is on (the backpack stays)
   hideNormal(R, off) {
     // (the normal body can't simply be hidden: its bones carry the backpack, so it gets a material that draws nothing)

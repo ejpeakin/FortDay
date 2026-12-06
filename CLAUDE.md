@@ -34,7 +34,7 @@ Your session may be out of date: the other person can push while you work.
 | The Warden's armoured body (black, white plates, neon yellow trim; made by `tools/warden_model.py` into `assets/warden.glb`) | `src/79e_wardenmodel.js` |
 | Vaerius's Shadow Step (every 35 s he vanishes in purple smoke and steps out behind the closest player, 25 damage in a circle) | `src/86e_vaeriusstep.js` |
 | The Warden's Lightning Strike (yellow circles under the 3 closest players, then lightning) | `src/86d_wardenstrike.js` |
-| Juice Earth's detailed body and the skins that wear it with other colours (Holiday Edition, The Moonwalker: `holiday`, `moonwalker`) | `src/79c_juicemodel.js`; the skins in `COS.outfit` in `src/10_core.js` |
+| Juice Earth's detailed body and the skins that wear it with other colours (Holiday Edition: `holiday`); The Moonwalker, a character of his own on that body (own colours in `moonwalker`, glossy black curls from `curls` instead of the dreads) | `src/79c_juicemodel.js`; the skins in `COS.outfit` in `src/10_core.js` |
 | Building (walls, ramps, floors, cones): placing, health, collision | `src/70_build.js` |
 | How builds look (cartoony, to match the island): chunky framed shapes, bright wood / brick / metal drawn in code, dark outlines, bold cracks as they lose health | `src/71_buildlook.js` |
 | Characters and their size; the Woman and Man body choice (Woman: smaller, fuller hips in `BUILDS.woman`, a rounded chest from `bust` shaped on the shirt, long hair from `womanHair` on the skins in `WOMAN_HAIR`) | `src/40_actors.js`, `src/79_charmodel.js` |
