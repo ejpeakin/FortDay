@@ -43,6 +43,7 @@ const CloudSave = {
     try { localStorage.setItem('stormbreak.v1', JSON.stringify(d)); } catch (e) { /* ignore */ }
     if (typeof Profile.syncSeason === 'function') Profile.syncSeason();
     if (Social.me) Gifts.apply(Social.me.username);   // src/89c_gifts.js: accounts that get everything
+    Guard.run('admin', () => Admin.signedIn());   // admin tools and gifts from admins (src/89e_admin.js)
     Lobby.refresh(); HUD.dirty = true;
     await this.upload();
     if (msg) Social.note(msg);
@@ -63,7 +64,7 @@ const CloudSave = {
     if (this.on) Social.sb.rpc('log_time', { mins: m }).then(done, () => {});
     else if (!Social.user) Social.sb.rpc('log_guest', { device: Track.device(), name: Profile.d.name || 'Player', kind: 'time', mins: m }).then(done, () => {});
   },
-  signedOut() { if (!this._guestVisit) { this._guestVisit = true; setTimeout(() => { if (!Social.user) this.logPlay('visit'); }, 4000); }
+  signedOut() { Admin.signedOut(); if (!this._guestVisit) { this._guestVisit = true; setTimeout(() => { if (!Social.user) this.logPlay('visit'); }, 4000); }
     this.on = false; this.uid = null; clearTimeout(this.timer); if (Players.owner) { Players.owner = false; Players.db = null; Lobby.refresh(); } },
   // every Profile.save() while signed in: upload a few seconds later (many saves in a row become one upload)
   dirty() { if (!this.on) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.upload(), 4000); },

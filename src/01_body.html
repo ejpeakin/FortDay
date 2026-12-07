@@ -42,6 +42,7 @@
       <button data-tab="career" title="Your stats and rank">Career</button>
       <button data-tab="armory" title="Every weapon you have found, and the rare finds you have claimed">Armory</button>
       <button data-tab="updates" class="upd-tab" title="Everything new in FortDay: updates, bug fixes and new seasons">Updates<i class="upd-dot" id="updDot" hidden></i></button>
+      <button data-tab="admin" id="tabAdmin" title="Admin: gift cosmetics to any player" hidden>Admin</button>
       <button data-tab="players" id="tabPlayers" title="Only on your computer: who played and for how long" hidden>Players</button>
       <button data-tab="shop" class="shop-tab" title="Buy skins and items with FortBux">Shop</button>
     </nav>
@@ -153,6 +154,17 @@
       <div class="pass-track" id="passTrack"></div>
     </section>
 
+    <section class="panel adm" id="tab-admin" hidden>
+      <div class="pl-head"><h2>Admin</h2><span class="hint" id="admWho"></span></div>
+      <p class="hint">Gift any cosmetic to any player. Type their player name, pick what to give, and send. They get it the next time they are in the lobby, with a note saying it came from you.</p>
+      <div class="adm-form">
+        <label>Player name<input id="admName" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="PlayerName"></label>
+        <label>Category<select id="admCat"></select></label>
+        <label>Item<select id="admItem"></select></label>
+        <button class="buy equip" id="admSend" type="button">Send gift</button>
+      </div>
+      <div class="hint" id="admMsg" role="status"></div>
+    </section>
     <section class="panel" id="tab-players" hidden>
       <div class="pl-head"><h2>Players</h2><span class="hint">Only on this computer</span></div>
       <div class="pl-acts"><button class="buy equip" id="plRefresh" type="button">Refresh</button><button class="buy" id="plLink" type="button">Sheet link</button></div>

@@ -325,6 +325,60 @@ begin
   );
 end $$;
 
+-- ---------------------------------------------------------------- admins and gifts
+-- Admin accounts can gift cosmetics to any player. The admin list lives here, in the database, so nobody can make
+-- themselves an admin from the page. Darthmayo is an admin; to add another, run once in the SQL Editor:
+--   insert into public.admins (id) select id from public.profiles where lower(username) = lower('TheirPlayerName') on conflict do nothing;
+create table if not exists public.admins (id uuid primary key references public.profiles (id) on delete cascade);
+alter table public.admins enable row level security;   -- no policies: only the functions below read it
+insert into public.admins (id) select id from public.profiles where lower(username) = 'darthmayo' on conflict do nothing;
+
+-- a gift waits here until the player it is for signs in; their game adds the items to their locker and marks it claimed
+create table if not exists public.gifts (
+  id bigint generated always as identity primary key,
+  from_id uuid not null references public.profiles (id) on delete cascade,
+  to_id uuid not null references public.profiles (id) on delete cascade,
+  items jsonb not null,            -- ["outfit:moonwalk", ...] or ["*"] for every cosmetic
+  label text not null default '',  -- what the player is told they got
+  created_at timestamptz not null default now(),
+  claimed_at timestamptz
+);
+create index if not exists gifts_to on public.gifts (to_id) where claimed_at is null;
+alter table public.gifts enable row level security;   -- no policies: only the functions below read and write it
+
+-- Darthmayo's account is an admin even if it was made after this file was run
+create or replace function public.am_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins where id = auth.uid())
+      or exists (select 1 from profiles where id = auth.uid() and lower(username) = 'darthmayo');
+$$;
+
+create or replace function public.admin_gift(target text, items jsonb, label text) returns json
+language plpgsql security definer set search_path = public as $$
+declare t profiles; n int;
+begin
+  if not public.am_admin() then raise exception 'Only an admin can send gifts'; end if;
+  if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) < 1 or jsonb_array_length(items) > 500 then raise exception 'Pick something to gift'; end if;
+  if exists (select 1 from jsonb_array_elements(items) e where jsonb_typeof(e) <> 'string' or not (e #>> '{}') ~ '^(\*|[a-z]+:[A-Za-z0-9_]{1,40})$') then raise exception 'Not a cosmetic'; end if;
+  select * into t from profiles where lower(username) = lower(trim(target));
+  if t.id is null then return json_build_object('ok', false, 'msg', 'No player is called ' || target || '.'); end if;
+  select count(*) into n from gifts where from_id = auth.uid() and created_at > now() - interval '1 minute';
+  if n >= 30 then return json_build_object('ok', false, 'msg', 'That is a lot of gifts at once. Wait a minute.'); end if;
+  insert into gifts (from_id, to_id, items, label) values (auth.uid(), t.id, items, left(coalesce(label, ''), 120));
+  return json_build_object('ok', true, 'name', t.username);
+end $$;
+
+-- the signed-in player's waiting gifts, marked claimed as they are handed over
+create or replace function public.claim_gifts() returns json
+language plpgsql security definer set search_path = public as $$
+declare out json;
+begin
+  with g as (update gifts set claimed_at = now() where to_id = auth.uid() and claimed_at is null returning id, from_id, items, label, created_at)
+  select coalesce(json_agg(json_build_object('items', g.items, 'label', g.label, 'from', p.username) order by g.created_at), '[]'::json) into out
+  from g join profiles p on p.id = g.from_id;
+  return out;
+end $$;
+
 -- ---------------------------------------------------------------- who may call what
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.are_friends(uuid, uuid) from public, anon, authenticated;
@@ -336,7 +390,7 @@ do $$
 declare f text;
 begin
   foreach f in array array['social_state()', 'search_players(text)', 'send_friend_request(uuid)', 'respond_friend_request(bigint, boolean)',
-    'cancel_friend_request(bigint)', 'remove_friend(uuid)', 'set_email_notify(boolean)', 'send_party_invite(uuid, text)', 'dismiss_party_invite(bigint)', 'load_progress()', 'save_progress(jsonb)', 'log_play(text)', 'am_owner()', 'owner_players()', 'log_time(integer)'] loop
+    'cancel_friend_request(bigint)', 'remove_friend(uuid)', 'set_email_notify(boolean)', 'send_party_invite(uuid, text)', 'dismiss_party_invite(bigint)', 'load_progress()', 'save_progress(jsonb)', 'log_play(text)', 'am_owner()', 'owner_players()', 'log_time(integer)', 'am_admin()', 'admin_gift(text, jsonb, text)', 'claim_gifts()'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon';
     execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;

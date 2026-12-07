@@ -301,7 +301,7 @@ const Social = {
     const ni = $('nameIn'); ni.readOnly = !!this.me; ni.title = this.me ? 'Your account name' : 'Click to change your name';
     if (!this.ready) return;
     const me = this.me, st = this.state, online = st.friends.filter(f => this.online.has(f.id)).length, waiting = st.incoming.length + st.invites.length;
-    $('socSum').textContent = me ? me.username : this.user ? 'Signing in…' : 'Sign in';
+    $('socSum').innerHTML = me ? esc(me.username) + Admin.tag(me.username) : this.user ? 'Signing in…' : 'Sign in';   // admins get an ADMIN tag (src/89e_admin.js)
     $('socSub').textContent = me ? (st.friends.length ? online + ' of ' + st.friends.length + ' friends online' : 'Add friends by their player name') : 'Make an account to add friends';
     $('socBadge').hidden = !waiting; $('socBadge').textContent = waiting;
     if (this.fp && this.user && !this.recovering) this.fp = null;   // signed in some other way meanwhile
@@ -318,7 +318,7 @@ const Social = {
     if (!me) return;
     $('socNotify').checked = !!me.email_notify;
     const btn = (act, id, label, cls, off) => `<button type="button" class="${cls || ''}" data-act="${act}" data-id="${esc(String(id))}"${off ? ' disabled' : ''}>${label}</button>`;
-    const row = (name, btns, dot) => `<div class="soc-row">${dot == null ? '' : `<i class="soc-dot${dot ? ' on' : ''}" title="${dot ? 'Playing now' : 'Offline'}"></i>`}<b>${esc(name)}</b><span class="soc-btns">${btns}</span></div>`;
+    const row = (name, btns, dot) => `<div class="soc-row">${dot == null ? '' : `<i class="soc-dot${dot ? ' on' : ''}" title="${dot ? 'Playing now' : 'Offline'}"></i>`}<b>${esc(name)}${Admin.tag(name)}</b><span class="soc-btns">${btns}</span></div>`;
     const friendIds = new Set(st.friends.map(f => f.id)), sentTo = new Set(st.outgoing.map(r => r.to)), fromThem = new Map(st.incoming.map(r => [r.from, r.id]));
     let h = this.found.map(p => row(p.username, friendIds.has(p.id) ? btn('', p.id, 'Friends', '', true) : sentTo.has(p.id) ? btn('', p.id, 'Sent', '', true) : fromThem.has(p.id) ? btn('accept', fromThem.get(p.id), 'Accept', 'pri') : btn('add', p.id, 'Add', 'pri'))).join('');
     if ($('socFound').innerHTML !== h) $('socFound').innerHTML = h;

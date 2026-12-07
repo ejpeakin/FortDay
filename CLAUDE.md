@@ -45,6 +45,7 @@ Your session may be out of date: the other person can push while you work.
 | HUD | `src/95_hud.js` |
 | Multiplayer rooms | `src/87_net.js`, `server.js` |
 | Accounts, friends, party invites | `src/89_social.js`, `supabase/` |
+| Admin accounts (Darthmayo): the ADMIN tag, the lobby's Admin tab that gifts cosmetics to any player, gifts waiting for players to sign in. Who is an admin is decided by the database (`admins`, `am_admin`, `admin_gift`, `claim_gifts` in `supabase/schema.sql`); `ADMIN_NAMES` only places the tag | `src/89e_admin.js` |
 
 ### Things to keep consistent
 

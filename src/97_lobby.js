@@ -421,10 +421,13 @@ const Lobby = {
     { const el = $('coinLbl'), nv = d.coins.toLocaleString(); if (el.textContent !== nv && el.textContent !== '0') { const box = el.parentElement; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); } el.textContent = nv; }   // the FortBux counter bounces when it changes
     [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     if (this.tab === 'players' && !Players.available()) this.tab = 'play';
+    if (this.tab === 'admin' && !Admin.on) this.tab = 'play';
+    $('tabAdmin').hidden = !Admin.on;   // admin accounts only (src/89e_admin.js)
     $('tabPlayers').hidden = !Players.available();   // only the owner's account (or a browser with the old Sheet link)
-    for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players']) $('tab-' + t).hidden = t !== this.tab;
+    for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players', 'admin']) $('tab-' + t).hidden = t !== this.tab;
     if (this.tab === 'players') { Players.render(); Players.load(false); }
     if (this.tab === 'armory') Armory.render();
+    if (this.tab === 'admin') Admin.render();
     if (this.tab === 'updates') Updates.render(); else Updates.badge();
     if (document.activeElement !== $('nameIn')) $('nameIn').value = Profile.d.name || '';
     $('lobby').classList.toggle('shop-wide', this.tab === 'shop' || this.tab === 'locker' || this.tab === 'armory');

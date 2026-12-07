@@ -1020,6 +1020,12 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 .xm-shop-head span{font-size:13px;color:#ffeec0}
 .scard.xm{border-color:rgba(255,224,138,.55)}
 .xm-lim{position:absolute;top:6px;left:6px;z-index:1;padding:2px 6px;border-radius:6px;font:800 10px/1.2 var(--f-display);letter-spacing:.08em;color:#fff;background:linear-gradient(90deg,#c8102e,#1f8a3e)}
+.adm-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:#e8364f;color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em;vertical-align:middle;line-height:16px}
+.adm-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:14px 0 10px}
+.adm-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;opacity:.9}
+.adm-form input,.adm-form select{min-width:180px;padding:9px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font:inherit;font-size:14px}
+.adm-form select option{background:#1b1e2a}
+#admMsg.bad{color:#ff8a8a}
 </style>
 </head>
 <body>
@@ -1067,6 +1073,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <button data-tab="career" title="Your stats and rank">Career</button>
       <button data-tab="armory" title="Every weapon you have found, and the rare finds you have claimed">Armory</button>
       <button data-tab="updates" class="upd-tab" title="Everything new in FortDay: updates, bug fixes and new seasons">Updates<i class="upd-dot" id="updDot" hidden></i></button>
+      <button data-tab="admin" id="tabAdmin" title="Admin: gift cosmetics to any player" hidden>Admin</button>
       <button data-tab="players" id="tabPlayers" title="Only on your computer: who played and for how long" hidden>Players</button>
       <button data-tab="shop" class="shop-tab" title="Buy skins and items with FortBux">Shop</button>
     </nav>
@@ -1178,6 +1185,17 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <div class="pass-track" id="passTrack"></div>
     </section>
 
+    <section class="panel adm" id="tab-admin" hidden>
+      <div class="pl-head"><h2>Admin</h2><span class="hint" id="admWho"></span></div>
+      <p class="hint">Gift any cosmetic to any player. Type their player name, pick what to give, and send. They get it the next time they are in the lobby, with a note saying it came from you.</p>
+      <div class="adm-form">
+        <label>Player name<input id="admName" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="PlayerName"></label>
+        <label>Category<select id="admCat"></select></label>
+        <label>Item<select id="admItem"></select></label>
+        <button class="buy equip" id="admSend" type="button">Send gift</button>
+      </div>
+      <div class="hint" id="admMsg" role="status"></div>
+    </section>
     <section class="panel" id="tab-players" hidden>
       <div class="pl-head"><h2>Players</h2><span class="hint">Only on this computer</span></div>
       <div class="pl-acts"><button class="buy equip" id="plRefresh" type="button">Refresh</button><button class="buy" id="plLink" type="button">Sheet link</button></div>
@@ -1496,7 +1514,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1206-1752';
+const BUILD_ID = '1207-1540';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -12182,7 +12200,7 @@ const Social = {
     const ni = $('nameIn'); ni.readOnly = !!this.me; ni.title = this.me ? 'Your account name' : 'Click to change your name';
     if (!this.ready) return;
     const me = this.me, st = this.state, online = st.friends.filter(f => this.online.has(f.id)).length, waiting = st.incoming.length + st.invites.length;
-    $('socSum').textContent = me ? me.username : this.user ? 'Signing in…' : 'Sign in';
+    $('socSum').innerHTML = me ? esc(me.username) + Admin.tag(me.username) : this.user ? 'Signing in…' : 'Sign in';   // admins get an ADMIN tag (src/89e_admin.js)
     $('socSub').textContent = me ? (st.friends.length ? online + ' of ' + st.friends.length + ' friends online' : 'Add friends by their player name') : 'Make an account to add friends';
     $('socBadge').hidden = !waiting; $('socBadge').textContent = waiting;
     if (this.fp && this.user && !this.recovering) this.fp = null;   // signed in some other way meanwhile
@@ -12199,7 +12217,7 @@ const Social = {
     if (!me) return;
     $('socNotify').checked = !!me.email_notify;
     const btn = (act, id, label, cls, off) => `<button type="button" class="${cls || ''}" data-act="${act}" data-id="${esc(String(id))}"${off ? ' disabled' : ''}>${label}</button>`;
-    const row = (name, btns, dot) => `<div class="soc-row">${dot == null ? '' : `<i class="soc-dot${dot ? ' on' : ''}" title="${dot ? 'Playing now' : 'Offline'}"></i>`}<b>${esc(name)}</b><span class="soc-btns">${btns}</span></div>`;
+    const row = (name, btns, dot) => `<div class="soc-row">${dot == null ? '' : `<i class="soc-dot${dot ? ' on' : ''}" title="${dot ? 'Playing now' : 'Offline'}"></i>`}<b>${esc(name)}${Admin.tag(name)}</b><span class="soc-btns">${btns}</span></div>`;
     const friendIds = new Set(st.friends.map(f => f.id)), sentTo = new Set(st.outgoing.map(r => r.to)), fromThem = new Map(st.incoming.map(r => [r.from, r.id]));
     let h = this.found.map(p => row(p.username, friendIds.has(p.id) ? btn('', p.id, 'Friends', '', true) : sentTo.has(p.id) ? btn('', p.id, 'Sent', '', true) : fromThem.has(p.id) ? btn('accept', fromThem.get(p.id), 'Accept', 'pri') : btn('add', p.id, 'Add', 'pri'))).join('');
     if ($('socFound').innerHTML !== h) $('socFound').innerHTML = h;
@@ -12260,6 +12278,7 @@ const CloudSave = {
     try { localStorage.setItem('stormbreak.v1', JSON.stringify(d)); } catch (e) { /* ignore */ }
     if (typeof Profile.syncSeason === 'function') Profile.syncSeason();
     if (Social.me) Gifts.apply(Social.me.username);   // src/89c_gifts.js: accounts that get everything
+    Guard.run('admin', () => Admin.signedIn());   // admin tools and gifts from admins (src/89e_admin.js)
     Lobby.refresh(); HUD.dirty = true;
     await this.upload();
     if (msg) Social.note(msg);
@@ -12280,7 +12299,7 @@ const CloudSave = {
     if (this.on) Social.sb.rpc('log_time', { mins: m }).then(done, () => {});
     else if (!Social.user) Social.sb.rpc('log_guest', { device: Track.device(), name: Profile.d.name || 'Player', kind: 'time', mins: m }).then(done, () => {});
   },
-  signedOut() { if (!this._guestVisit) { this._guestVisit = true; setTimeout(() => { if (!Social.user) this.logPlay('visit'); }, 4000); }
+  signedOut() { Admin.signedOut(); if (!this._guestVisit) { this._guestVisit = true; setTimeout(() => { if (!Social.user) this.logPlay('visit'); }, 4000); }
     this.on = false; this.uid = null; clearTimeout(this.timer); if (Players.owner) { Players.owner = false; Players.db = null; Lobby.refresh(); } },
   // every Profile.save() while signed in: upload a few seconds later (many saves in a row become one upload)
   dirty() { if (!this.on) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.upload(), 4000); },
@@ -12405,6 +12424,78 @@ const Dev = {
     }
   },
   reset() { this.god = this.fly = this.noStorm = this.refill = false; this.sync(); },
+};
+
+// =====================================================================
+//  Admin accounts. Darthmayo is an admin: an ADMIN tag by the name, an Admin tab in the lobby that gifts any
+//  cosmetic (one item, a whole category, or every cosmetic) to any player by their player name, and everything
+//  in the game already (src/89c_gifts.js) plus the Dev tools (src/89d_dev.js).
+//  Who is an admin is decided by the database (supabase/schema.sql: admins, am_admin), never by this page, so
+//  nobody can make themselves an admin; ADMIN_NAMES below only decides where the ADMIN tag shows.
+//  A gift waits in the database until the player signs in (or within a minute if they are on already); their
+//  game then adds it to their locker and tells them who sent it.
+// =====================================================================
+const ADMIN_NAMES = ['darthmayo'];
+const Admin = {
+  on: false, msg: '', bad: false, busy: false, timer: null,
+  isName(n) { return !!n && ADMIN_NAMES.includes(String(n).toLowerCase()); },
+  tag(n) { return this.isName(n) ? ' <span class="adm-tag" title="Admin account">ADMIN</span>' : ''; },
+  init() {
+    const cat = $('admCat'); if (!cat) return;
+    cat.innerHTML = '<option value="*">Every cosmetic</option>' + COS_CATS.map(([k, n]) => '<option value="' + k + '">' + esc(n) + '</option>').join('');
+    cat.addEventListener('change', () => this.items());
+    $('admSend').addEventListener('click', () => this.send());
+    $('admName').addEventListener('keydown', e => { if (e.key === 'Enter') this.send(); e.stopPropagation(); });
+    this.items();
+  },
+  // the item list for the chosen category
+  items() {
+    const c = $('admCat').value, sel = $('admItem');
+    sel.disabled = c === '*';
+    sel.innerHTML = c === '*' ? '<option value="*">Everything in every category</option>'
+      : '<option value="*">Every one of them</option>' + COS[c].map(i => '<option value="' + esc(i.id) + '">' + esc(i.name) + '</option>').join('');
+  },
+  async signedIn() {
+    const sb = Social.sb; if (!sb) return;
+    const { data, error } = await sb.rpc('am_admin');
+    this.on = !error && data === true;
+    if (error) console.warn('FortDay admin: run supabase/schema.sql again', error.message);
+    Lobby.refresh();
+    this.claim();
+    clearInterval(this.timer); this.timer = setInterval(() => { if (Match.state === 'lobby') this.claim(); }, 60000);
+  },
+  signedOut() { this.on = false; clearInterval(this.timer); this.timer = null; if (Lobby.tab === 'admin') Lobby.tab = 'play'; },
+  // gifts sent to this account: into the locker, with a note saying who sent them
+  async claim() {
+    const sb = Social.sb; if (!sb || !Social.user || !CloudSave.on) return;
+    const { data, error } = await sb.rpc('claim_gifts');
+    if (error || !Array.isArray(data) || !data.length) return;
+    const d = Profile.d;
+    for (const g of data) {
+      let n = 0;
+      const give = key => { const [cat, id] = String(key).split(':'); if (COS[cat] && COS[cat].some(c => c.id === id) && !d.owned[cat + ':' + id]) { d.owned[cat + ':' + id] = true; n++; } };
+      for (const k of g.items || []) { if (k === '*') { for (const [cat] of COS_CATS) for (const c of COS[cat]) give(cat + ':' + c.id); } else give(k); }
+      Social.note((g.from || 'An admin') + ' gifted you ' + (g.label || 'a cosmetic') + '!' + (n ? '' : ' (You already had it.)'));
+    }
+    Profile.save(); Lobby.refresh(); HUD.dirty = true;
+  },
+  async send() {
+    if (!this.on || this.busy) return;
+    const name = $('admName').value.trim(), cat = $('admCat').value, id = $('admItem').value;
+    if (!SOC_NAME.test(name)) return this.say('Type the player name of the account to gift.', true);
+    let items, label;
+    if (cat === '*') { items = ['*']; label = 'every cosmetic in FortDay'; }
+    else if (id === '*') { items = COS[cat].map(c => cat + ':' + c.id); label = 'every ' + (COS_CATS.find(c => c[0] === cat) || ['', cat])[1]; }
+    else { const it = COS[cat].find(c => c.id === id); if (!it) return; items = [cat + ':' + id]; label = it.name; }
+    this.busy = true; this.say('Sending…');
+    const { data, error } = await Social.sb.rpc('admin_gift', { target: name, items, label });
+    this.busy = false;
+    if (error) return this.say(error.message || 'Could not send the gift.', true);
+    if (!data || !data.ok) return this.say((data && data.msg) || 'Could not send the gift.', true);
+    this.say('Gifted ' + label + ' to ' + data.name + '. They get it next time they are in the lobby.');
+  },
+  say(t, bad) { this.msg = t; this.bad = !!bad; const el = $('admMsg'); if (el) { el.textContent = t; el.classList.toggle('bad', !!bad); } },
+  render() { const me = Social.me && Social.me.username; $('admWho').innerHTML = me ? 'Signed in as ' + esc(me) + this.tag(me) : ''; },
 };
 
 // =====================================================================
@@ -14202,10 +14293,13 @@ const Lobby = {
     { const el = $('coinLbl'), nv = d.coins.toLocaleString(); if (el.textContent !== nv && el.textContent !== '0') { const box = el.parentElement; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); } el.textContent = nv; }   // the FortBux counter bounces when it changes
     [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     if (this.tab === 'players' && !Players.available()) this.tab = 'play';
+    if (this.tab === 'admin' && !Admin.on) this.tab = 'play';
+    $('tabAdmin').hidden = !Admin.on;   // admin accounts only (src/89e_admin.js)
     $('tabPlayers').hidden = !Players.available();   // only the owner's account (or a browser with the old Sheet link)
-    for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players']) $('tab-' + t).hidden = t !== this.tab;
+    for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players', 'admin']) $('tab-' + t).hidden = t !== this.tab;
     if (this.tab === 'players') { Players.render(); Players.load(false); }
     if (this.tab === 'armory') Armory.render();
+    if (this.tab === 'admin') Admin.render();
     if (this.tab === 'updates') Updates.render(); else Updates.badge();
     if (document.activeElement !== $('nameIn')) $('nameIn').value = Profile.d.name || '';
     $('lobby').classList.toggle('shop-wide', this.tab === 'shop' || this.tab === 'locker' || this.tab === 'armory');
@@ -14910,7 +15004,7 @@ function boot() {
   try { CharModel.load(); } catch (e) { console.warn(e); }
   HUD.init();
   Input.init(); Settings.init(); Tutorial.init(); Inv.init(); InvPanel.init();
-  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('dev', () => Dev.init());
+  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('admin', () => Admin.init()); Guard.run('dev', () => Dev.init());
   // back from the $1 checkout: ?bp=CODE in the address unlocks the Battle Pass, then the code is removed from the address
   (async () => {
     let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
