@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-07T15:40Z', kind: 'small', title: 'Gifts from admins', notes: [
+    'Admin accounts now have an ADMIN tag by their name.',
+    'Admins can gift skins and other cosmetics to any player. A gift lands in your locker the next time you are in the lobby, with a note saying who sent it.',
+  ] },
   { date: '2026-12-06T17:30Z', kind: 'small', title: 'Tougher Vaerius, stronger shotguns', notes: [
     'Vaerius now has 2,200 health, double what he had, and his shots and Death Ray are a bit more accurate.',
     'Every shotgun does double damage: Brawler Pump, Rattler Tactical, Twin Fang Double Barrel, Storm Drum, Kinetic Kicker and Maria\'s Sledge.',
