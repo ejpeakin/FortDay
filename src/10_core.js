@@ -259,8 +259,36 @@ const STYLES = {
 // ---------------------------------------------------------------- cosmetics (all original, all purely visual)
 const COS = {
   outfit: [
-    // every other skin was taken out (new ones are on the way); Rookie Rae is the plain look everyone starts in
     { id: 'rae', build: 'average', hair: 0x1a120c, name: 'Rookie Rae', r: 0, shirt: 0xe85d75, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0xf3f3f3, hat: 'bun', hatC: 0x2b1a12 },
+    { id: 'ranger', build: 'average', hair: 0x5a3a1a, name: 'Rookie Ranger', r: 0, shirt: 0x2fa3a0, pants: 0x5b4a3a, skin: 0xe0b48c, sleeve: 0x2fa3a0, hat: 'cap', hatC: 0xff8a3d, badge: 0xff8a3d },
+    { id: 'moss', build: 'heavy', hair: 0x3f6a2a, name: 'Moss Golem', r: 1, shirt: 0x4f7a3a, pants: 0x3e2f22, skin: 0x6f9a4c, sleeve: 0x4f7a3a, hat: 'leaves', hatC: 0x8bc34a, unlock: 'tier:3' },
+    { id: 'comet', build: 'average', hair: 0x6a4a2a, name: 'Comet Cadet', r: 2, shirt: 0xeeeeee, pants: 0xdddddd, skin: 0xf0c9a0, sleeve: 0xff7a2a, hat: 'helmet', hatC: 0xf4f4f4, unlock: 'tier:6' },
+    { id: 'siren', build: 'slim', hair: 0x2be3ff, name: 'Circuit Siren', r: 2, shirt: 0x1b1b3a, pants: 0x2be3ff, skin: 0xc9a0ff, sleeve: 0xff2fd0, hat: 'antenna', hatC: 0x2be3ff, unlock: 'tier:10' },
+    { id: 'toast', build: 'average', name: 'Sir Toastworth', r: 3, shirt: 0xc98a3c, pants: 0x6b4a2b, skin: 0xf2d29b, sleeve: 0xc98a3c, hat: 'toast', hatC: 0xb06a2a, head: [1.7, 1.55, 0.5], unlock: 'tier:14' },
+    // chest find only: a 1 in 1,000 roll on any chest you open, once per player (never sold, no code, not on the Pass)
+    // rockstar in black and red: his black horns over black dreads with red-dyed tips, black long-sleeve with a red winged
+    // emblem and red sleeve stripes, black jeans with a red side stripe, silver chain with a red star, I AM MUSIC in white on the back
+    { id: 'nightwarden', build: 'slim', name: 'Play Carti', r: 5, shirt: 0x131317, pants: 0x141418, skin: 0x6a4330, sleeve: 0x131317, hair: 0x0c0b0d,
+      hat: 'dreads', hatC: 0x0c0b0d, tip: 0xd0142c, tipCut: [17, 18], hairSeed: 9090, horns: 0x17171b, rockstar: 0xd0142c, chain: 'star', back: 'I AM MUSIC', backFill: '#ffffff', backEdge: '#0c0b0d', personal: true, unlock: 'chest' },
+    { id: 'tycoon', build: 'heavy', hair: 0x1a1a1a, name: 'Gilt Tycoon', r: 4, shirt: 0xd4a72c, pants: 0xd4a72c, skin: 0xe8c06a, sleeve: 0x1a1a1a, hat: 'tophat', hatC: 0x1a1a1a, unlock: 'tier:25' },
+    { id: 'stormborn', build: 'average', hair: 0x0e0e10, name: 'Pluma Peso', r: 4, shirt: 0x141416, pants: 0x17181d, skin: 0xf1cdb0, sleeve: 0x141416, hat: 'none', hoodie: true, jeans: true, shiesty: 0x0e0e10, sneakers: 0xf6f6f4, stripes: 0xe6e8ee, unlock: 'tier:30' },
+    { id: 'nova', build: 'average', name: 'Juice Earth', r: 4, shirt: 0xf3f2ee, pants: 0xe8731e, skin: 0x70482f, sleeve: 0xf3f2ee,
+      hat: 'dreads', hatC: 0x110c0a, tip: 0xb8792e, knot: true, limitedSeason: 0, collar: true, cargo: true, chain: true, beard: true, shoes: 0x6b4423, boots: true, back: '999', chestLogo: '999', personal: true, unlock: 'shop', price: 5000 },
+    // Juice Earth's detailed body in a stage outfit: black sequined jacket over a silver sequined shirt, one white
+    // sequined glove, black trousers, white socks and black loafers (the colours are swapped on the model in src/79c_juicemodel.js)
+    { id: 'moonwalk', build: 'average', name: 'The Moonwalker', r: 4, shirt: 0xc4c8d0, pants: 0x121215, skin: 0xac7654, sleeve: 0x141418, jacket: 0x141418,
+      hat: 'afro', afroSize: 0.7, hairSeed: 1979, hatC: 0x0c0a09, collar: true, shoes: 0x0c0c0e, personal: true, unlock: 'shop', price: 3500, music: true },
+    { id: 'tripy', build: 'slim', name: 'Tripy Red', r: 4, shirt: 0x161618, pants: 0x18181c, skin: 0x8a5a3c, sleeve: 0x161618, hair: 0x6a0c10,
+      hat: 'dreads', hatC: 0x6a0c10, tip: 0xff2a2a, hairSeed: 777, hoodie: true, cargo: true, shades: 0x0c0c0e, faceTats: true, drip: 0xe0142a, personal: true, unlock: 'shop', price: 1500 },
+    { id: 'uzi', build: 'slim', name: 'Lil Uzi', r: 4, shirt: 0xff4fa8, jacket: 0x141418, pants: 0x121216, skin: 0x7a4a30, sleeve: 0x141418, hair: 0x141010, shoes: 0xf2f2f2,
+      hat: 'spikes', hatC: 0x141010, tip: 0x1c1616, spikeScale: 0.55, hairSeed: 1212, leather: true, studBelt: true, earring: true, baggy: true, faceTats: 'uzi', personal: true, unlock: 'shop', price: 1500 },
+    { id: 'headliner', build: 'muscular', name: 'Headliner', r: 4, shirt: 0x1a1426, pants: 0x101018, skin: 0xc68a5e, sleeve: 0xffd84a, hair: 0x2a1a10, hat: 'headphones', hatC: 0xff3fa6,
+      jacket: 0xffd84a, leather: true, studBelt: true, unlock: 'shop', price: 1500, music: true },
+    { id: 'week', build: 'slim', name: 'The Week', r: 4, shirt: 0x17171c, pants: 0x17171c, skin: 0x6e4630, sleeve: 0x17171c, hair: 0x0e0b0a, shoes: 0x0c0c0e,
+      hat: 'afro', afroSize: 0.8, lineup: true, hatC: 0x0e0b0a, suit: true, tieC: 0xb3121e, mustache: true, shades: 0x0a0a0c, personal: true, unlock: 'shop', price: 1500 },
+    // retro showman: black fedora with a gold band, black silk shirt printed with gold moons and stars, gold moon chain
+    { id: 'bruno', build: 'slim', name: 'Bruno Moon', r: 4, shirt: 0x16141d, pants: 0xefe6d2, skin: 0xb07a52, sleeve: 0x16141d, hair: 0x15100c, shoes: 0xf4f4f2, sneakers: 0xf6f6f4,
+      hat: 'fedora', hatC: 0x17171c, band: 0xd4a72c, print: 0xd8b04a, chain: 'gold', shades: 0x0b0b0e, mustache: true, back: 'MOON', backFill: '#d8b04a', backEdge: '#16141d', personal: true, unlock: 'shop', price: 1500, music: true },
   ],
   backpack: [
     { id: 'none', name: 'No Backpack', r: 0 },
@@ -342,7 +370,7 @@ const COIN = 'FortBux';
 const PASS_TIERS = 30, XP_PER_TIER = 5000, XP_PER_LEVEL = 50000, DAILY_XP = 500, LEVEL_COINS = 50, MATCH_COINS_MAX = 100, PASS_PRICE = 5000, PASS_USD = '$1',
   // the $1 checkout page (e.g. a Stripe Payment Link). After paying it should send the buyer back to
   // https://ejpeakin.github.io/FortDay/?bp=<this season's checkout code>, which unlocks the pass automatically.
-  PASS_PAY_URL = '', PASS_RANK = 4 /* Diamond */, TICKET_CHANCE = 1 / 10000, CHEST_SKIN = '' /* none for now: the chest skin left with the other skins */, CHEST_SKIN_CHANCE = 1 / 1000;
+  PASS_PAY_URL = '', PASS_RANK = 4 /* Diamond */, TICKET_CHANCE = 1 / 10000, CHEST_SKIN = 'nightwarden', CHEST_SKIN_CHANCE = 1 / 1000;
 // ---------------------------------------------------------------- seasons: 30 days each, the first is Music Festival 2026
 // a new season starts on the 1st of every month (the player's own clock); Season 1 is November 2026 (it began on the 16th)
 const SEASON_START = { y: 2026, m: 10 }, SEASON_NAMES = ['Music Festival 2026'];
@@ -374,7 +402,7 @@ const RANKS = [['Bronze', 0], ['Silver', 300], ['Gold', 700], ['Platinum', 1200]
 function cosById(cat, id) { return COS[cat].find(c => c.id === id) || COS[cat][0]; }
 function passRewards() {
   const out = {};
-  for (const [cat] of COS_CATS) for (const c of COS[cat]) if (c.unlock && c.unlock.startsWith('tier:')) out[+c.unlock.slice(5)] = { cat, item: c };
+  for (const [cat] of COS_CATS) for (const c of COS[cat]) if (c.unlock && c.unlock.startsWith('tier:') && !c.retired) out[+c.unlock.slice(5)] = { cat, item: c };
   return out;
 }
 
@@ -430,6 +458,7 @@ const Profile = {
   unlocked(item) {
     const u = item.unlock; if (!u) return true;
     if (this.owns(item)) return true;
+    if (item.retired) return false;   // a retired skin: only the players who already had it
     if (u === 'chest') return false;   // only by finding it in a chest
     if (this.ticket()) return true;   // Music Concert Ticket: the whole shop for the rest of the season
     if (u === 'win') return !!this.d.umbrella;
@@ -448,7 +477,13 @@ const Profile = {
     if (d.coins < PASS_PRICE) return { err: 'You need ' + (PASS_PRICE - d.coins).toLocaleString() + ' more ' + COIN + ' for the Battle Pass.' };
     d.coins -= PASS_PRICE; d.passSeason = Season.id(); d.rp = Math.max(d.rp, this.passFloor()); this.save(); return { ok: true };
   },
-  canClaim(it) { return !!it && this.passPickLeft() && it.cat === 'outfit' && it.unlock !== 'chest' && !this.owns(it) && !!it.unlock; },
+  // once per save, when skins were retired: Pass skins this player had already reached become theirs for good
+  keepRetired() {
+    const d = this.d; if (d.retiredKept) return;
+    for (const c of COS.outfit) if (c.retired && c.unlock && c.unlock.startsWith('tier:') && this.tier() >= +c.unlock.slice(5)) d.owned['outfit:' + c.id] = true;
+    d.retiredKept = true; this.save();
+  },
+  canClaim(it) { return !!it && this.passPickLeft() && it.cat === 'outfit' && it.unlock !== 'chest' && !it.retired && !this.owns(it) && !!it.unlock; },
   claimPassSkin(it) {
     if (!this.canClaim(it)) return false;
     const d = this.d; d.owned['outfit:' + it.id] = true; d.eq.outfit = it.id; d.passPick = Season.id(); this.save(); return true;

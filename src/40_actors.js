@@ -189,7 +189,7 @@ const BotRig = {
   },
 };
 function randomLook() {
-  const o = pick(COS.outfit.filter(c => !c.personal && !Xmas.gone(c))), bp = pick(COS.backpack.filter(b => b.c && !Xmas.gone(b))), gl = pick(COS.glider.filter(g => g.id !== 'umbrella' && !Xmas.gone(g)));
+  const o = pick(COS.outfit.filter(c => !c.personal && !c.retired && !Xmas.gone(c))), bp = pick(COS.backpack.filter(b => b.c && !Xmas.gone(b))), gl = pick(COS.glider.filter(g => g.id !== 'umbrella' && !Xmas.gone(g)));
   return { outfit: o.id, body: Math.random() < 0.5 ? 'woman' : 'man', shirt: o.shirt, pants: o.pants, skin: o.skin, sleeve: o.sleeve, hat: o.hair != null ? o.hair : o.hatC, pack: bp.c, glider: gl.c, gun: 0x444444 };
 }
 

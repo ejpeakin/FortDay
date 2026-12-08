@@ -235,7 +235,7 @@ const Lobby = {
     $('scFill').style.width = (xp / XP_PER_LEVEL * 100).toFixed(1) + '%';
     $('scDaily').innerHTML = (d.lastDaily || 0) >= Profile.today() ? 'Daily bonus <b>+' + DAILY_XP + ' XP collected</b> · come back tomorrow' : 'Open FortDay each day for <b>+' + DAILY_XP + ' XP</b>';
     // one shop item in the spotlight each day
-    const pool = COS.outfit.filter(c => c.unlock === 'shop' && !Profile.owns(c) && !(c.limitedSeason != null && sid > c.limitedSeason) && !Xmas.gone(c));
+    const pool = COS.outfit.filter(c => c.unlock === 'shop' && !c.retired && !Profile.owns(c) && !(c.limitedSeason != null && sid > c.limitedSeason) && !Xmas.gone(c));
     const f = $('scFeat'); f.hidden = !pool.length;
     if (pool.length) { const it = (Xmas.live && pool.find(c => c.xmas)) || pool.find(c => c.id === 'nova') || pool[Profile.today() % pool.length]; this.featured = it; f.innerHTML = '<i>FEATURED</i><span></span><em>' + (it.price || 0).toLocaleString() + ' FortBux</em>'; f.querySelector('span').textContent = it.name; }
   },
@@ -422,7 +422,8 @@ const Lobby = {
     if (this.tab === 'players' && !Players.available()) this.tab = 'play';
     if (this.tab === 'admin' && !Admin.on) this.tab = 'play';
     if (this.tab === 'armory' || this.tab === 'updates') this.tab = 'play';
-    if (!COS.outfit.some(c => c.id === Profile.d.eq.outfit)) Profile.d.eq.outfit = COS.outfit[0].id;   // a skin that was taken out: back to the plain look   // these pages were taken out of the lobby
+    Profile.keepRetired();
+    if (!Profile.unlocked(cosById('outfit', Profile.d.eq.outfit))) Profile.d.eq.outfit = COS.outfit[0].id;   // wearing a retired skin they don't own: back to the plain look   // these pages were taken out of the lobby
     $('tabAdmin').hidden = !Admin.on;   // admin accounts only (src/89e_admin.js)
     $('tabPlayers').hidden = !Players.available();   // only the owner's account (or a browser with the old Sheet link)
     for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players', 'admin']) $('tab-' + t).hidden = t !== this.tab;
@@ -440,9 +441,9 @@ const Lobby = {
     if (this.tab === 'shop') {
       this.shopHero();
       $('shopBal').textContent = d.coins.toLocaleString();
-      const all = []; for (const [cat] of COS_CATS) for (const c of COS[cat]) if (c.unlock !== 'chest' && !(c.limitedSeason != null && Season.id() > c.limitedSeason && !Profile.owns(c)) && !(Xmas.gone(c) && !Profile.owns(c))) all.push(c);   // chest finds are never sold; limited items leave after their season
+      const all = []; for (const [cat] of COS_CATS) for (const c of COS[cat]) if (c.unlock !== 'chest' && !(c.retired && !Profile.owns(c)) && !(c.limitedSeason != null && Season.id() > c.limitedSeason && !Profile.owns(c)) && !(Xmas.gone(c) && !Profile.owns(c))) all.push(c);   // chest finds are never sold; limited items leave after their season
       const featured = c => c.premium || c.music || c.r >= 4;
-      const filters = [['all', 'All', all.length], ['featured', 'Featured', all.filter(featured).length], ...COS_CATS.map(([k, n]) => [k, n, COS[k].length])];
+      const filters = [['all', 'All', all.length], ['featured', 'Featured', all.filter(featured).length], ...COS_CATS.map(([k, n]) => [k, n, all.filter(c => c.cat === k).length])];
       if (Xmas.live) filters.unshift(['xmas', 'Christmas Takeover', all.filter(c => c.xmas).length]); else if (this.shopFilter === 'xmas') this.shopFilter = 'all';
       $('shopFilters').innerHTML = filters.map(([k, n, c]) => `<button role="tab" aria-selected="${this.shopFilter === k}" class="${this.shopFilter === k ? 'on' : ''}" data-f="${k}"${k === 'xmas' ? ' data-xmas="1"' : ''}>${n}<i>${c}</i></button>`).join('');
       const order = COS_CATS.map(c => c[0]);

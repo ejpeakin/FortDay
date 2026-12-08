@@ -77,7 +77,7 @@ const XmasLobby = {
     if (lg) { lg.classList.add('xmas'); lg.setAttribute('aria-label', 'FortDay: Christmas Edition'); lg.innerHTML = '<i class="xm-cap" aria-hidden="true"></i><span class="xm-l1">FORT<span>DAY:</span></span><small aria-hidden="true">CHRISTMAS EDITION</small>'; }
     const b = $('xmasBadge'); if (b) b.hidden = false;
     $('tabs').addEventListener('click', e => { if (!e.target.closest('button')) return; Sfx.init(); [1568, 2093, 2637].forEach((f, i) => Sfx.tone(f, 0.22, 'sine', 0.035, 0, i * 0.045)); });   // a little sleigh bell
-    Lobby.shopFilter = 'xmas'; { const xi = COS_CATS.map(([k]) => COS[k].find(c => c.xmas)).find(Boolean); if (xi) Lobby.shopSel = { cat: xi.cat, id: xi.id }; }
+    Lobby.shopFilter = 'xmas'; { const xi = COS_CATS.map(([k]) => COS[k].find(c => c.xmas && !c.retired)).find(Boolean); if (xi) Lobby.shopSel = { cat: xi.cat, id: xi.id }; }
   },
   shopHead() {
     return '<div class="xm-shop-head"><b>Christmas Takeover</b><span>Limited Christmas items. In the shop until January 6, then they leave for good. Cosmetic only.</span></div>';
