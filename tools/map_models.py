@@ -1,67 +1,32 @@
 #!/usr/bin/env python3
-"""Turn the uploaded tree pack and rocks into small, coloured models for the island (src/77c_mapmodels_data.js).
+"""Turn the uploaded oak and rocks into the island's trees and rocks (src/77c_mapmodels_data.js).
 
 Inputs
-  trees: an OBJ holding several trees side by side, one object per tree, each with one texture whose top half is
-         leaves and bottom half is bark (v counted from the top) (the 22 trees pack: trees9.obj)
-  rocks: a JSON dump of the rock FBX files made by tools/fbx_to_json.html (positions + colour sampled from each
-         rock's own texture), because FBX can't be read here without extra libraries
+  oak:   a JSON dump of the low-poly oak (Leaf_Oak.fbx: a trunk, branches and leaf cards, in centimetres), made in a
+         browser with three.js's FBXLoader (tools/fbx_dump.html), with its leaf picture (a branch with see-through
+         edges, PNG) and its bark picture (JPEG)
+  rocks: a JSON dump of the rock FBX files (positions + colour sampled from each rock's own texture)
 
 What it does
-  - splits the trees apart, stands each on the ground at the origin and scales it to a game-sized height
-  - keeps the trunk and branches (simplified, brown)
-  - groups the leaf cards into a few clumps and makes each a soft round ball of leaves where the cards were, green
-    (one autumn tree), with a light cap of snow on top
+  - stands the oak on the ground at the origin and scales it to a game-sized height (metres)
+  - leaf cards: each card shows the branch picture the right way up, and the cards high in the crown use a copy of the
+    picture with a light dusting of snow on the top edges of the leaves. Their light comes from the middle of the crown
+    outwards, so the crown is lit softly like one big bush.
+  - the leaf picture (and its snowy copy) and the bark picture are packed in as PNG / JPEG
   - simplifies every rock by merging nearby points (vertex clustering) and keeps its texture colours, plus light snow
-  - packs everything as base64: positions int16, normals int8, colours uint8, indices uint16
+  - packs every model as base64: positions int16, normals int8, colours uint8, texture coordinates uint16, indices uint16
 
-usage: python3 tools/map_models.py <trees9.obj> <rocks.json> <out.js>
+usage: python3 tools/map_models.py <oak.json> <leaf.png> <bark.jpg> <rocks.json> <out.js>
 """
-import base64, json, math, struct, sys
+import base64, io, json, math, sys
 import numpy as np
+from PIL import Image, ImageFilter
 
-obj_path, rocks_path, out_path = sys.argv[1:4]
+oak_path, leaf_path, bark_path, rocks_path, out_path = sys.argv[1:6]
 RNG = np.random.default_rng(7)
-
-# ---------------------------------------------------------------- trees
-TREES = {   # object in the OBJ -> how it looks in the game (height in metres, leaf colour, how many clumps of leaves)
-    'Bottom_T': dict(h=13.0, leaf=0x3d7a3a, k=8),
-    'Bark___1': dict(h=12.0, leaf=0x4a8a3c, k=8),
-    'Mossy_Tr': dict(h=10.0, leaf=0x5a9a42, k=8),
-    'Bark___0': dict(h=9.0, leaf=0x4f9040, k=8),
-    'Walnut_L': dict(h=7.5, leaf=0xc97a2e, k=8),
-    'Bark___S': dict(h=9.5, leaf=0x2f6a3a, k=8),
-    'Sonnerat': dict(h=6.5, leaf=0x6a8a3a, k=8),
-}
-BARK = np.array([0x5e, 0x42, 0x2c], float) / 255
 SNOW = np.array([0.96, 0.97, 1.0])
-
-def hexc(h): return np.array([(h >> 16) & 255, (h >> 8) & 255, h & 255], float) / 255
-
-def read_obj(path):
-    V, T, objs, cur = [], [], {}, None
-    for line in open(path):
-        c = line[:2]
-        if c == 'v ': V.append(line.split()[1:4])
-        elif c == 'vt': T.append(line.split()[1:3])
-        elif c == 'o ': cur = line.split()[1]; objs[cur] = []
-        elif c == 'f ':
-            pts = [p.split('/') for p in line.split()[1:]]
-            vi = [int(p[0]) - 1 for p in pts]; ti = [int(p[1]) - 1 if len(p) > 1 and p[1] else -1 for p in pts]
-            for k in range(1, len(vi) - 1): objs[cur].append((vi[0], vi[k], vi[k + 1], ti[0], ti[k], ti[k + 1]))
-    return np.array(V, float), np.array(T, float) if T else np.zeros((1, 2)), {k: np.array(v, np.int64) for k, v in objs.items()}
-
-def components(F):
-    """faces that share a corner belong to the same piece (a leaf card, a branch...)"""
-    par = {}
-    def f(x):
-        r = x
-        while par.get(r, r) != r: r = par[r]
-        while par.get(x, x) != r: par[x], x = r, par.get(x, x)
-        return r
-    for a, b, c in F:
-        ra = f(a); par[f(b)] = ra; par[f(c)] = ra
-    return np.array([f(a) for a, b, c in F])
+OAK_H = 11.0          # metres, before each tree's own random size (0.8 to 1.2 times)
+LEAF_TINT = np.array([0.86, 1.0, 0.78])   # the leaf picture is a little yellow: a touch greener
 
 def face_normals(P, F):
     n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
@@ -101,68 +66,57 @@ def vert_normals(P, F):
     for k in range(3): np.add.at(N, F[:, k], n)
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
 
-def icosphere():
-    """a round ball of 80 triangles"""
-    t = (1 + 5 ** 0.5) / 2
-    P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]]
-    F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
-         [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
-    P = [list(np.array(p) / np.linalg.norm(p)) for p in P]; mid = {}
-    def m(a, b):
-        k = (min(a, b), max(a, b))
-        if k not in mid: q = np.array(P[a]) + np.array(P[b]); P.append(list(q / np.linalg.norm(q))); mid[k] = len(P) - 1
-        return mid[k]
-    G = []
-    for a, b, c in F:
-        ab, bc, ca = m(a, b), m(b, c), m(c, a); G += [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]
-    return np.array(P), np.array(G)
-BALL_P, BALL_F = icosphere()
+# ---------------------------------------------------------------- the oak
+def leaf_atlas(path):
+    """the branch picture (256 x 512) and, beside it, a copy with light snow on the top edges of the leaves: 512 x 512"""
+    im = Image.open(path).convert('RGBA').resize((256, 512), Image.LANCZOS); a = np.asarray(im, float) / 255
+    solid = a[..., 3] > 0.5
+    above = np.zeros_like(solid); above[5:] = ~solid[:-5]          # the pixel a little above is open sky: a top edge
+    edge = solid & above
+    m = np.asarray(Image.fromarray((edge * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5)), float) / 255
+    m = np.clip(m * 2.2, 0, 1) * solid * (0.85 + 0.15 * RNG.random(solid.shape))
+    snowy = a.copy(); snowy[..., :3] = a[..., :3] * (1 - m[..., None]) + SNOW * m[..., None]
+    out = np.concatenate([a, snowy], 1)
+    img = Image.fromarray(np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8), 'RGBA')
+    buf = io.BytesIO(); img.quantize(256, method=Image.FASTOCTREE).save(buf, 'PNG', optimize=True)
+    return base64.b64encode(buf.getvalue()).decode()
 
-def kmeans(X, w, k, iters=25):
-    C = X[RNG.choice(len(X), k, replace=False, p=w / w.sum())]
-    for _ in range(iters):
-        lab = np.argmin(((X[:, None] - C[None]) ** 2).sum(2), 1)
-        for j in range(k):
-            if (lab == j).any(): C[j] = np.average(X[lab == j], axis=0, weights=w[lab == j])
-    return C, lab
+def bark_pic(path):
+    img = Image.open(path).convert('RGB').resize((128, 128), Image.LANCZOS)
+    buf = io.BytesIO(); img.save(buf, 'JPEG', quality=80, optimize=True); return base64.b64encode(buf.getvalue()).decode()
 
-def build_tree(V, T, faces, cfg, name):
-    F, TF = faces[:, :3], faces[:, 3:]
-    leaf = T[TF, 1].mean(1) < 0.5                     # the texture's first half (v below 0.5, counted from the top) is leaves, the rest bark
-    used = np.unique(F); remap = -np.ones(len(V), np.int64); remap[used] = np.arange(len(used))
-    P = V[used].copy(); F = remap[F]
-    # stand it at the origin: centre of the trunk's foot, lowest point at 0, then scale to the game height
-    bark_pts = P[np.unique(F[~leaf])]
-    foot = bark_pts[bark_pts[:, 1] < bark_pts[:, 1].min() + 0.06 * np.ptp(P[:, 1])]
-    P[:, 0] -= foot[:, 0].mean(); P[:, 2] -= foot[:, 2].mean(); P[:, 1] -= P[:, 1].min()
-    P *= cfg['h'] / P[:, 1].max()
-    out = []
-    # bark: the tree's own trunk and branches, simplified, brown
-    bp, bc, bf = simplify_to(P, np.tile(BARK, (len(P), 1)), F[~leaf], 180)
-    out.append((bp, bc * (0.85 + 0.3 * RNG.random((len(bc), 1))), bf))
-    # leaves: the tree's leaf cards are grouped into a few clumps, and each clump becomes a soft round ball of leaves where
-    # the cards were, as wide and tall as they spread. Light snow sits on the top of each ball.
-    LF = F[leaf]; ctr = P[LF].mean(1); _, area = face_normals(P, LF)
-    cen, lab = kmeans(ctr, area + 1e-9, cfg['k'])
-    top = ctr[:, 1].max(); base_c = hexc(cfg['leaf'])
-    for j in range(cfg['k']):
-        pts = ctr[lab == j]
-        if len(pts) < 3: continue
-        rad = np.clip(np.sqrt(np.average((pts - cen[j]) ** 2, axis=0, weights=area[lab == j] + 1e-9)) * 1.9, 0.45, None)
-        rad[1] = max(rad[1], 0.6 * min(rad[0], rad[2]))
-        jit = 1 + 0.22 * (RNG.random(len(BALL_P)) - 0.5)                 # a little lumpy, not a perfect ball
-        p = cen[j] + BALL_P * jit[:, None] * rad
-        n = BALL_P / rad; n /= np.linalg.norm(n, axis=1, keepdims=True)
-        shade = 0.82 + 0.18 * RNG.random() + 0.22 * (cen[j][1] / top - 0.6)  # lighter toward the top of the crown
-        col = np.clip(base_c * shade * (0.9 + 0.2 * RNG.random((len(p), 1))), 0, 1)
-        snow = np.clip((n[:, 1] - 0.3) / 0.22, 0, 1) * (0.8 + 0.2 * RNG.random(len(p)))   # a cap of snow on the top of the clump
-        col = col * (1 - snow[:, None]) + SNOW * snow[:, None]
-        out.append((p, col, BALL_F.copy()))
-    base = 0; Ps, Cs, Fs = [], [], []
-    for (a, c, f) in out: Ps.append(a); Cs.append(c); Fs.append(f + base); base += len(a)
-    P2, F2 = np.concatenate(Ps), np.concatenate(Fs)
-    meta = dict(h=float(P2[:, 1].max()), r=float(max(0.3, np.ptp(bark_pts[:, 0]) * cfg['h'] / np.ptp(V[used][:, 1]) * 0.35)))
-    return P2, vert_normals(P2, F2), np.concatenate(Cs), F2, meta
+def build_oak(d):
+    parts = {}
+    for k in ('leaf', 'bark'):
+        parts[k] = [(np.array(m['pos'], float).reshape(-1, 3) / 100, np.array(m['nor'], float).reshape(-1, 3), np.array(m['uv'], float).reshape(-1, 2)) for m in d[k]]
+    allP = np.concatenate([p for k in parts for p, _, _ in parts[k]])
+    trunk = np.concatenate([p for p, _, _ in parts['bark']]); foot = trunk[trunk[:, 1] < trunk[:, 1].min() + 0.3]
+    off = np.array([foot[:, 0].mean(), allP[:, 1].min(), foot[:, 2].mean()]); k = OAK_H / (allP[:, 1].max() - allP[:, 1].min())
+    # bark: as it is, a little lighter or darker in places
+    bp = np.concatenate([(p - off) * k for p, _, _ in parts['bark']]); bn = np.concatenate([n for _, n, _ in parts['bark']])
+    bu = np.concatenate([u for _, _, u in parts['bark']]) * [1, 3]      # the bark picture repeats up the trunk
+    bc = np.tile([0.9, 0.86, 0.82], (len(bp), 1)) * (0.88 + 0.2 * RNG.random((len(bp), 1)))
+    # leaves: every card the right way up, snow on the upper ones, light from the middle of the crown outwards
+    lp, lu, lc = [], [], []
+    leaf_all = np.concatenate([(p - off) * k for p, _, _ in parts['leaf']]); top = leaf_all[:, 1].max(); bot = leaf_all[:, 1].min()
+    for p, n, u in parts['leaf']:
+        p = (p - off) * k; u = u.copy()
+        # which way is "up" in the picture on this card? if it points down in the world, mirror the picture
+        A = np.stack([u[1] - u[0], u[2] - u[0]], 1); E = np.stack([p[1] - p[0], p[2] - p[0]], 1)
+        try: dPdv = E @ np.linalg.inv(A)[:, 1]
+        except np.linalg.LinAlgError: dPdv = np.array([0, 1, 0])
+        if dPdv[1] < 0: u[:, 1] = 1 - u[:, 1]
+        h = (p[:, 1].mean() - bot) / (top - bot)
+        snowy = h > 0.2 and RNG.random() < 0.85
+        u[:, 0] = u[:, 0] / 2 + (0.5 if snowy else 0)
+        u[:, 0] = np.clip(u[:, 0], 0.002, 0.998)
+        shade = 0.84 + 0.14 * RNG.random() + 0.14 * (h - 0.5)
+        lp.append(p); lu.append(u); lc.append(np.tile(np.clip(LEAF_TINT * shade, 0, 1), (len(p), 1)))
+    lp = np.concatenate(lp); ctr = lp.mean(0); ext = np.maximum(np.ptp(lp, axis=0) / 2, 1e-3)
+    d_ = (lp - ctr) / ext; d_[:, 1] += 0.45; ln = d_ / np.linalg.norm(d_, axis=1, keepdims=True)
+    lf = np.arange(len(lp)).reshape(-1, 3); bf = np.arange(len(bp)).reshape(-1, 3)
+    r = float(max(0.3, np.ptp(foot[:, 0]) * k / 2))
+    return [('leaf', lp, ln, np.concatenate(lc), np.concatenate(lu), lf), ('bark', bp, bn, bc, bu, bf)], dict(h=float(lp[:, 1].max()), r=r)
 
 # ---------------------------------------------------------------- rocks
 def build_rock(m, target):
@@ -184,30 +138,34 @@ def build_rock(m, target):
 
 # ---------------------------------------------------------------- pack
 models = []
-V, T, objs = read_obj(obj_path)
-for name, cfg in TREES.items():
-    P, N, C, F, meta = build_tree(V, T, objs[name], cfg, name); models.append(('tree', name, P, N, C, F, meta))
+oak_parts, oak_meta = build_oak(json.load(open(oak_path)))
+for part, P, N, C, U, F in oak_parts: models.append(('tree', 'oak_' + part, P, N, C, U, F, dict(oak_meta, part=part)))
 R = json.load(open(rocks_path))
 for group in ('boulder', 'moss'):
     for m in R[group]:
-        P, N, C, F, meta = build_rock(m, 900 if group == 'boulder' else 520); models.append(('rock', m['name'], P, N, C, F, meta))
+        P, N, C, F, meta = build_rock(m, 900 if group == 'boulder' else 520); models.append(('rock', m['name'], P, N, C, np.zeros((len(P), 2)), F, meta))
 
 blob = bytearray(); head = []
 def pad(k):
     while len(blob) % k: blob.append(0)
-for kind, name, P, N, C, F, meta in models:
-    s = float(np.abs(P).max()) / 32000; assert len(P) < 65536
+for kind, name, P, N, C, U, F, meta in models:
+    s = float(np.abs(P).max()) / 32000; assert len(P) < 65536 and U.min() >= 0 and U.max() <= 3.0
     head.append(dict(kind=kind, name=name, nv=len(P), nf=len(F), s=s, off=len(blob), **meta))
     blob += np.round(P / s).astype(np.int16).tobytes()
     blob += np.clip(np.round(N * 127), -127, 127).astype(np.int8).tobytes()
     blob += np.clip(np.round(C * 255), 0, 255).astype(np.uint8).tobytes(); pad(2)
+    blob += np.clip(np.round(U / 3 * 65535), 0, 65535).astype(np.uint16).tobytes()      # texture coordinates 0..3
     blob += F.astype(np.uint16).tobytes(); pad(4)
     print(f'{kind:5s} {name:28s} verts {len(P):5d} tris {len(F):5d} h {meta["h"]:.2f}')
 b64 = base64.b64encode(bytes(blob)).decode()
-js = ('// Trees and rocks for the island, made by tools/map_models.py from the uploaded tree pack and rocks. Don\'t edit by hand.\n'
-      '// MAP_MODELS: one entry per model (kind, name, vertex/triangle counts, position scale, byte offset, height);\n'
-      '// MAP_MODELS_B64: for each, int16 positions, int8 normals, uint8 colours, uint16 triangle corners.\n'
+js = ('// Trees and rocks for the island, made by tools/map_models.py from the uploaded oak and rocks. Don\'t edit by hand.\n'
+      '// MAP_MODELS: one entry per model (kind, name, vertex/triangle counts, position scale, byte offset, height; the oak is\n'
+      '// two entries, its leaves and its bark); MAP_MODELS_B64: for each, int16 positions, int8 normals, uint8 colours,\n'
+      '// uint16 texture coordinates (0..3), uint16 triangle corners. MAP_OAK_LEAF: the leaf picture beside a snowy copy (PNG);\n'
+      '// MAP_OAK_BARK: the bark picture (JPEG).\n'
       f'const MAP_MODELS = {json.dumps(head, separators=(",", ":"))};\n'
-      f"const MAP_MODELS_B64 = '{b64}';\n")
+      f"const MAP_MODELS_B64 = '{b64}';\n"
+      f"const MAP_OAK_LEAF = '{leaf_atlas(leaf_path)}';\n"
+      f"const MAP_OAK_BARK = '{bark_pic(bark_path)}';\n")
 open(out_path, 'w').write(js)
 print('wrote', out_path, len(js), 'bytes')

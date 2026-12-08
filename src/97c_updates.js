@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-08T19:20Z', kind: 'small', title: 'Oak trees everywhere', notes: [
+    'Every tree on the island is now a leafy oak, with real-looking leaves, a bark trunk and branches, and a light dusting of snow on its leaves.',
+    'The trees sway in the wind, and their shadows on the snow are leaf-shaped.',
+  ] },
   { date: '2026-12-08T18:20Z', kind: 'large', title: 'A new snowy forest', notes: [
     'Every tree on the island is new: seven kinds of tree, with their own trunks and branches, soft round clumps of leaves (one kind in autumn orange) and a light cap of snow on top.',
     'The boulders are new too: a big granite boulder and seven mossy rocks, taking turns across the island, each with a light dusting of snow.',

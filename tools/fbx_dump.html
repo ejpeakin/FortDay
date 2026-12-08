@@ -1,0 +1,12 @@
+<!doctype html>
+<!-- Dumps an FBX model's meshes (world positions, normals, texture coordinates) as JSON, split into leaf and bark parts by
+     material name, for tools/map_models.py. Serve this folder with three.min.js, fflate.min.js and FBXLoader.js (three r128)
+     beside it, open dump page?f=<model.fbx> in a browser, and save window.out (the JSON text) to a file. -->
+<html><body><script src="three.min.js"></script><script src="fflate.min.js"></script><script src="FBXLoader.js"></script><script>
+new THREE.FBXLoader().load(new URLSearchParams(location.search).get('f'), o => {
+  o.updateMatrixWorld(true); const out = { leaf: [], bark: [] };
+  o.traverse(m => { if (!m.isMesh) return; const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld);
+    const k = /Leaf/i.test([].concat(m.material)[0].name) ? 'leaf' : 'bark';
+    out[k].push({ name: m.name, pos: Array.from(g.attributes.position.array, v => +v.toFixed(3)), nor: Array.from(g.attributes.normal.array, v => +v.toFixed(4)), uv: Array.from(g.attributes.uv.array, v => +v.toFixed(5)) }); });
+  window.out = JSON.stringify(out); document.body.textContent = 'done: ' + window.out.length + ' characters in window.out'; window.done = 1; });
+</script></body></html>

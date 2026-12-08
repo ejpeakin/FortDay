@@ -219,7 +219,7 @@ function chunkInst(parts, items, rad, shadow) {
   for (const L of groups.values()) {
     const box = new THREE.Box3(); for (const t of L) box.expandByPoint(_pp.set(t.x, t.y, t.z));
     const sp = box.getBoundingSphere(new THREE.Sphere()); sp.radius += rad;
-    const ms = parts.map(([geo, mat]) => { const gv = geoView(geo, sp); W.disp.push(gv); const m = new THREE.InstancedMesh(gv, mat, L.length); m.frustumCulled = true; m.castShadow = shadow; m.receiveShadow = true; W.group.add(m); return m; });
+    const ms = parts.map(([geo, mat, depth]) => { const gv = geoView(geo, sp); W.disp.push(gv); const m = new THREE.InstancedMesh(gv, mat, L.length); m.frustumCulled = true; m.castShadow = shadow; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth; W.group.add(m); return m; });
     L.forEach((t, i) => {
       _qq.setFromEuler(e.set(t.tx || 0, t.rot, t.tz || 0, 'YXZ')); _mm.compose(_pp.set(t.x, t.y, t.z), _qq, _ss.set(t.s, t.s * (t.sy || 1), t.s));
       for (const m of ms) { m.setMatrixAt(i, _mm); m.setColorAt(i, _c1.setRGB(t.k, t.k, t.k)); } t.meshes = ms; t.idx = i;
@@ -242,11 +242,11 @@ function scatterForest(R) {
     let pick = R() * wsum, ki = 0; while (ki < defs.length - 1 && (pick -= defs[ki].w) > 0) ki++;
     lists[ki].push({ x, z, y: h - 0.25, s: 0.8 + R() * 0.4, rot: R() * TAU, tx: (R() - 0.5) * 0.1, tz: (R() - 0.5) * 0.1, k: 0.86 + R() * 0.28 }); placed++;
   }
-  const mat = Nature.matTree || (Nature.matTree = coverMat(false, 1e5, 1e6, 0.011)), gmat = Nature.matTreeGlow || (Nature.matTreeGlow = coverMat(true, 1e5, 1e6, 0.011));
+  const M = MapModels.mats();
   defs.forEach((K, ki) => {
-    // (the trees already have light snow on them, so the Christmas frosting isn't added again)
-    W.disp.push(K.geo); if (K.glow) W.disp.push(K.glow); const L = lists[ki]; if (!L.length) return;
-    chunkInst(K.glow ? [[K.geo, mat], [K.glow, gmat]] : [[K.geo, mat]], L, 12, true);
+    // (the oak already has light snow on its leaves, so the Christmas frosting isn't added again)
+    W.disp.push(K.geo, K.leaves); const L = lists[ki]; if (!L.length) return;
+    chunkInst([[K.geo, M.bark], [K.leaves, M.leaf, M.leafDepth]], L, 12, true);
     for (const t of L) {
       const rr = K.r * t.s, col = Grid.add({ minX: t.x - rr, maxX: t.x + rr, minZ: t.z - rr, maxZ: t.z + rr, minY: t.y - 1, maxY: t.y + K.h * t.s, kind: 'static', mat: 'wood' });
       const hv = { kind: 'tree', meshes: t.meshes, idx: t.idx, hp: 160, mat: 'wood', yield: 9, col, x: t.x, y: t.y, z: t.z }; col.harv = hv; W.harv.push(hv);
