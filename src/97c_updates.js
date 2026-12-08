@@ -19,6 +19,15 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-08T18:20Z', kind: 'large', title: 'A new snowy forest', notes: [
+    'Every tree on the island is new: seven kinds of tree, with their own trunks and branches, soft round clumps of leaves (one kind in autumn orange) and a light cap of snow on top.',
+    'The boulders are new too: a big granite boulder and seven mossy rocks, taking turns across the island, each with a light dusting of snow.',
+  ] },
+  { date: '2026-12-08T17:43Z', kind: 'small', title: 'Cash Cups are coming, and the skins are being remade', notes: [
+    'A Cash Cups announcement now shows when you open FortDay: Cash Cups are coming soon.',
+    'The Armory and Updates pages and the Nautiq ad are gone from the lobby.',
+    'The skins are out of the Shop and the Pass while new ones are made. Any skin you already owned is yours to keep and wear.',
+  ] },
   { date: '2026-12-07T15:40Z', kind: 'small', title: 'Gifts from admins', notes: [
     'Admin accounts now have an ADMIN tag by their name.',
     'Admins can gift skins and other cosmetics to any player. A gift lands in your locker the next time you are in the lobby, with a note saying who sent it.',

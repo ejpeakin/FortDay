@@ -229,7 +229,7 @@ function chunkInst(parts, items, rad, shadow) {
 }
 function clearGround(x, z, pad) { if (pathDist(x, z) < pad + 2) return false; for (const s of W.spots) if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return false; return true; }
 function scatterForest(R) {
-  const th = W.theme, defs = treeDefs(th.trees.type), lists = defs.map(() => []), wsum = defs.reduce((a, d) => a + d.w, 0);
+  const th = W.theme, defs = MapModels.trees(), lists = defs.map(() => []), wsum = defs.reduce((a, d) => a + d.w, 0);   // the same snowy trees on every island (src/32b_mapmodels.js)
   const nT = Math.round(th.trees.n * 1.3 * W.R * W.R / (330 * 330)); let placed = 0, tries = 0;
   while (placed < nT && tries < nT * 14) {
     tries++;
@@ -240,11 +240,11 @@ function scatterForest(R) {
     if (!clearGround(x, z, 1.6)) continue;
     if (Math.abs(groundH(x + 2, z) - h) > 2.4 || Math.abs(groundH(x, z + 2) - h) > 2.4) continue;
     let pick = R() * wsum, ki = 0; while (ki < defs.length - 1 && (pick -= defs[ki].w) > 0) ki++;
-    lists[ki].push({ x, z, y: h - 0.25, s: 0.8 + R() * 0.75, rot: R() * TAU, tx: (R() - 0.5) * 0.1, tz: (R() - 0.5) * 0.1, k: 0.86 + R() * 0.28 }); placed++;
+    lists[ki].push({ x, z, y: h - 0.25, s: 0.8 + R() * 0.4, rot: R() * TAU, tx: (R() - 0.5) * 0.1, tz: (R() - 0.5) * 0.1, k: 0.86 + R() * 0.28 }); placed++;
   }
   const mat = Nature.matTree || (Nature.matTree = coverMat(false, 1e5, 1e6, 0.011)), gmat = Nature.matTreeGlow || (Nature.matTreeGlow = coverMat(true, 1e5, 1e6, 0.011));
   defs.forEach((K, ki) => {
-    if (th.xmas) XmasWorld.frostGeo(K.geo);   // Christmas Takeover: snow on the branches
+    // (the trees already have light snow on them, so the Christmas frosting isn't added again)
     W.disp.push(K.geo); if (K.glow) W.disp.push(K.glow); const L = lists[ki]; if (!L.length) return;
     chunkInst(K.glow ? [[K.geo, mat], [K.glow, gmat]] : [[K.geo, mat]], L, 12, true);
     for (const t of L) {
@@ -272,23 +272,24 @@ function rockGeo(seed, top, strata, baseHex) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeBoundingSphere(); return g;
 }
 function scatterBoulders(R) {
-  const th = W.theme, nat = NAT[th.style], n = Math.round(th.rocks * W.R * W.R / (330 * 330)), geos = [0, 1, 2].map(i => rockGeo(th.seed + i * 17, nat.moss, th.style === 'desert', th.rock)), lists = [[], [], []]; let tries = 0, cnt = 0;
-  const rockC = new THREE.Color(th.rock), mat = Nature.matRock || (Nature.matRock = new THREE.MeshLambertMaterial({ vertexColors: true }));
+  // the uploaded rocks on every island, taking turns so each one shows up spread across the map (src/32b_mapmodels.js)
+  const th = W.theme, n = Math.round(th.rocks * W.R * W.R / (330 * 330)), kinds = MapModels.rocks(), geos = kinds.map(k => k.geo), lists = kinds.map(() => []); let tries = 0, cnt = 0, turn = 0;
+  const mat = Nature.matRock || (Nature.matRock = new THREE.MeshLambertMaterial({ vertexColors: true }));
   while (cnt < n && tries < n * 12) {
     tries++;
     const a = R() * TAU, r = Math.sqrt(R()) * W.R, x = Math.cos(a) * r, z = Math.sin(a) * r, h = groundH(x, z);
     if (h < W.waterY - 1 || nearSite(x, z, 2) || !clearGround(x, z, 2.5)) continue;
-    const s = 1.1 + R() * 2.3, gi = Math.floor(R() * 3); cnt++;
-    const main = { x, z, y: h + s * 0.2, s, sy: 0.8 + R() * 0.35, rot: R() * TAU, tx: (R() - 0.5) * 0.3, tz: (R() - 0.5) * 0.3, k: 0.88 + R() * 0.24, big: true }; lists[gi].push(main);
+    const s = 1.1 + R() * 2.3, gi = turn++ % kinds.length; cnt++;
+    const main = { x, z, y: h - s * 0.04, s, sy: 0.8 + R() * 0.35, rot: R() * TAU, tx: (R() - 0.5) * 0.3, tz: (R() - 0.5) * 0.3, k: 0.88 + R() * 0.24, big: true }; lists[gi].push(main);
     const extra = R() < 0.55 ? 1 + Math.floor(R() * 3) : 0;
-    for (let e = 0; e < extra; e++) { const ea = R() * TAU, ed = s * (0.9 + R() * 0.9), ex = x + Math.cos(ea) * ed, ez = z + Math.sin(ea) * ed, eh = groundH(ex, ez), es = s * (0.2 + R() * 0.28); if (eh < W.waterY - 1) continue; lists[Math.floor(R() * 3)].push({ x: ex, z: ez, y: eh + es * 0.15, s: es, sy: 0.8 + R() * 0.4, rot: R() * TAU, tx: (R() - 0.5) * 0.5, tz: (R() - 0.5) * 0.5, k: 0.88 + R() * 0.24 }); }
+    for (let e = 0; e < extra; e++) { const ea = R() * TAU, ed = s * (0.9 + R() * 0.9), ex = x + Math.cos(ea) * ed, ez = z + Math.sin(ea) * ed, eh = groundH(ex, ez), es = s * (0.2 + R() * 0.28); if (eh < W.waterY - 1) continue; lists[turn++ % kinds.length].push({ x: ex, z: ez, y: eh - es * 0.04, s: es, sy: 0.8 + R() * 0.4, rot: R() * TAU, tx: (R() - 0.5) * 0.5, tz: (R() - 0.5) * 0.5, k: 0.88 + R() * 0.24 }); }
   }
   geos.forEach((g, gi) => {
     W.disp.push(g); const L = lists[gi]; if (!L.length) return; chunkInst([[g, mat]], L, 6, true);
     for (const t of L) {
-      for (const m of t.meshes) m.setColorAt(t.idx, _c1.copy(rockC).multiplyScalar(t.k));
+      for (const m of t.meshes) m.setColorAt(t.idx, _c1.setRGB(t.k, t.k, t.k));   // the rocks keep their own colours, a little lighter or darker each
       if (!t.big) continue;
-      const rr = t.s * 0.74, h = t.y - t.s * 0.2, col = Grid.add({ minX: t.x - rr, maxX: t.x + rr, minZ: t.z - rr, maxZ: t.z + rr, minY: h - 1, maxY: h + t.s * 0.95 * t.sy, kind: 'static', mat: 'brick' });
+      const rr = t.s * 0.74, h = t.y, col = Grid.add({ minX: t.x - rr, maxX: t.x + rr, minZ: t.z - rr, maxZ: t.z + rr, minY: h - 1, maxY: h + t.s * kinds[gi].h * t.sy, kind: 'static', mat: 'brick' });
       const hv = { kind: 'rock', meshes: t.meshes, idx: t.idx, hp: 220, mat: 'brick', yield: 8, col, x: t.x, y: h, z: t.z }; col.harv = hv; W.harv.push(hv);
     }
   });
