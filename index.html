@@ -1108,8 +1108,6 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <button data-tab="locker" title="Change your skin, back bling, glider and more">Locker</button>
       <button data-tab="pass" title="Season levels and the rewards you unlock">Pass</button>
       <button data-tab="career" title="Your stats and rank">Career</button>
-      <button data-tab="armory" title="Every weapon you have found, and the rare finds you have claimed">Armory</button>
-      <button data-tab="updates" class="upd-tab" title="Everything new in FortDay: updates, bug fixes and new seasons">Updates<i class="upd-dot" id="updDot" hidden></i></button>
       <button data-tab="admin" id="tabAdmin" title="Admin: gift cosmetics to any player" hidden>Admin</button>
       <button data-tab="players" id="tabPlayers" title="Only on your computer: who played and for how long" hidden>Players</button>
       <button data-tab="shop" class="shop-tab" title="Buy skins and items with FortBux">Shop</button>
@@ -1551,7 +1549,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1208-1723';
+const BUILD_ID = '1208-1731';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -14332,6 +14330,7 @@ const Lobby = {
     [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     if (this.tab === 'players' && !Players.available()) this.tab = 'play';
     if (this.tab === 'admin' && !Admin.on) this.tab = 'play';
+    if (this.tab === 'armory' || this.tab === 'updates') this.tab = 'play';   // these pages were taken out of the lobby
     $('tabAdmin').hidden = !Admin.on;   // admin accounts only (src/89e_admin.js)
     $('tabPlayers').hidden = !Players.available();   // only the owner's account (or a browser with the old Sheet link)
     for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players', 'admin']) $('tab-' + t).hidden = t !== this.tab;
@@ -14527,8 +14526,7 @@ const Armory = {
     if (!rec.f) rec.f = now;
     const bit = 1 << it.rarity, newR = !(rec.r & bit);
     rec.n++; rec.r |= bit; rec.b = Math.max(rec.b, it.rarity); rec.l = now; Profile.save();
-    if (isNew && it.rarity >= 5 && Match.state === 'play') this.celebrate(it);
-    else if (newR && typeof HUD !== 'undefined') HUD.toast((isNew ? 'New in your Armory: ' : 'Armory: ') + itemName(it));
+    // (the Armory page is out of the lobby for now, so finds are still recorded but no longer announced)
   },
   recordFind(id) {
     if (this.practice()) return;

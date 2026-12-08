@@ -99,8 +99,7 @@ const Armory = {
     if (!rec.f) rec.f = now;
     const bit = 1 << it.rarity, newR = !(rec.r & bit);
     rec.n++; rec.r |= bit; rec.b = Math.max(rec.b, it.rarity); rec.l = now; Profile.save();
-    if (isNew && it.rarity >= 5 && Match.state === 'play') this.celebrate(it);
-    else if (newR && typeof HUD !== 'undefined') HUD.toast((isNew ? 'New in your Armory: ' : 'Armory: ') + itemName(it));
+    // (the Armory page is out of the lobby for now, so finds are still recorded but no longer announced)
   },
   recordFind(id) {
     if (this.practice()) return;
