@@ -56,14 +56,7 @@ Xmas.check();
 const XMAS_CANDY_WRAP = 0xc8102f;
 const XMAS_JUICE = { coat: 0xb0121c, cuff: 0x8a0c14, knit: 0x9a9ba0 };
 const XMAS_COS = {
-  outfit: [
-    // Juice Earth's holiday edition: the same detailed body in a long-sleeved red coat over a grey knit sweater (src/79c_juicemodel.js)
-    Object.assign({}, COS.outfit.find(c => c.id === 'nova'), { id: 'novax', name: 'Juice Earth: Holiday Edition', shirt: XMAS_JUICE.coat, sleeve: XMAS_JUICE.coat, pants: 0x1d1d20, shoes: 0x121214, limitedSeason: undefined, xmas: true, unlock: 'shop', price: 2000 }),
-    { id: 'kringle', build: 'heavy', name: 'Kringle Commander', r: 4, shirt: 0xc8102e, pants: 0xc8102e, skin: 0xf1c9a5, sleeve: 0xc8102e, hair: 0xf2f2f2, hat: 'santa', hatC: 0xc8102e, xbeard: true, boots: true, shoes: 0x141416, xmas: true, unlock: 'shop', price: 1500 },
-    { id: 'frosty', build: 'heavy', name: 'Frost Buddy', r: 3, shirt: 0xf4f8ff, pants: 0xeef3fb, skin: 0xf8fbff, sleeve: 0xf4f8ff, hair: 0xf4f8ff, hat: 'snowtop', hatC: 0x17171c, scarf: 0xd8202e, carrot: true, shoes: 0x2a2a30, xmas: true, unlock: 'shop', price: 1200 },
-    { id: 'jingle', build: 'slim', name: 'Jingle Elf', r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, hair: 0x8a4a1e, hat: 'elf', hatC: 0x1f8a3e, elfEars: true, boots: true, shoes: 0x1f6b32, xmas: true, unlock: 'shop', price: 1200 },
-    { id: 'rudy', build: 'average', name: 'Cozy Reindeer', r: 3, shirt: 0xb3161f, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0x1f6b3a, hair: 0x3a2414, hat: 'antlers', hatC: 0x8a5a2b, rednose: true, scarf: 0x1f6b3a, xmas: true, unlock: 'shop', price: 1200 },
-  ],
+  outfit: [],   // the Christmas skins were taken out with all the other skins
   backpack: [{ id: 'giftsack', name: 'Gift Sack', r: 3, c: 0xc8102e, xmas: true, unlock: 'shop', price: 800 }],
   pickaxe: [{ id: 'candycane', name: 'Candy Cane Crusher', r: 3, c: 0xd8202e, xmas: true, unlock: 'shop', price: 800 }],
   glider: [{ id: 'candywing', name: 'Candy Wing', r: 2, c: 0xd8202e, xmas: true, unlock: 'shop', price: 700 }],

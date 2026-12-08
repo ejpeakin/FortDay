@@ -88,31 +88,6 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 .check{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
 .check input{width:18px;height:18px;accent-color:var(--sun)}
 .lb-foot{grid-column:2;grid-row:3;display:flex;flex-direction:column;gap:8px;position:relative}
-/* the Nautiq ad, bottom left of the lobby */
-.ad-nq{position:fixed;left:max(16px,var(--sl));bottom:calc(22px + var(--sb));width:272px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:8px;align-items:center;padding:14px 14px 12px;border-radius:16px;overflow:hidden;text-decoration:none;color:#eafcff;
-  background:radial-gradient(120% 90% at 85% 0%,rgba(110,240,255,.35),transparent 55%),linear-gradient(160deg,#0a3d62 0%,#06283f 55%,#041a2b 100%);border:1px solid rgba(120,230,255,.45);box-shadow:0 10px 30px rgba(0,10,30,.55),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .2s,box-shadow .2s;z-index:2}
-.ad-nq:hover,.ad-nq:focus-visible{transform:translateY(-3px);box-shadow:0 16px 36px rgba(0,20,50,.6),0 0 0 2px #5ff0ff;outline:none}
-.ad-nq[hidden]{display:none}
-.ad-nq-tag{position:absolute;top:8px;right:34px;font:800 9px var(--f-body);letter-spacing:.12em;color:rgba(220,250,255,.65);border:1px solid rgba(220,250,255,.35);border-radius:4px;padding:1px 4px}
-.ad-nq-x{position:absolute;top:4px;right:6px;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:rgba(220,250,255,.7);font:700 18px/1 var(--f-body);cursor:pointer}
-.ad-nq-x:hover{background:rgba(255,255,255,.12);color:#fff}
-.ad-nq-waves{position:absolute;left:0;right:0;bottom:0;width:200%;height:44px;pointer-events:none;animation:adNqWave 7s linear infinite}
-.ad-nq-waves path{fill:rgba(80,220,255,.16)}
-.ad-nq-waves path.b{fill:rgba(40,170,230,.22)}
-@keyframes adNqWave{to{transform:translateX(-50%)}}
-.ad-nq-icon{grid-row:1;width:46px;height:46px;fill:none;stroke:#7ff4ff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(95,240,255,.6));animation:adNqBob 3.2s ease-in-out infinite}
-.ad-nq-icon circle:first-child{fill:rgba(95,240,255,.1);stroke-width:2}
-.ad-nq-icon .r{fill:#7ff4ff;stroke:none}
-@keyframes adNqBob{50%{transform:translateY(-3px) rotate(-4deg)}}
-.ad-nq-txt{display:flex;flex-direction:column;min-width:0;position:relative}
-.ad-nq-k{font:700 10.5px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#8fe9ff}
-.ad-nq-txt b{font-family:var(--f-display);font-weight:900;font-style:italic;font-size:30px;line-height:1;letter-spacing:.04em;background:linear-gradient(180deg,#ffffff 20%,#7ff4ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 14px rgba(95,240,255,.35)}
-.ad-nq-sub{font:600 12.5px var(--f-body);color:#d4f6ff;margin-top:2px}
-.ad-nq-go{grid-column:1/3;position:relative;justify-self:stretch;text-align:center;padding:8px 10px;border-radius:10px;background:linear-gradient(180deg,#5ff0ff,#18b8e0);color:#03263a;font:900 14px var(--f-display);letter-spacing:.06em;text-transform:uppercase;box-shadow:0 3px 0 #0b6f8f}
-.ad-nq-go i{font-style:normal;margin-left:4px}
-#lobby.shop-wide .ad-nq{display:none}
-@media (max-width:760px){.ad-nq{display:none}}
-@media (prefers-reduced-motion:reduce){.ad-nq-waves,.ad-nq-icon{animation:none}}
 /* Cash Cups announcement (shown each time the game opens) */
 .cc-wrap{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,10,28,.62);backdrop-filter:blur(3px);animation:ccFade .3s ease-out}
 .cc-wrap[hidden]{display:none}
@@ -1092,15 +1067,6 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <i class="cc-coin a" aria-hidden="true">$</i><i class="cc-coin b" aria-hidden="true">$</i><i class="cc-coin c" aria-hidden="true">$</i>
     </div>
   </div>
-  <!-- an ad for another game, bottom left of the lobby (src/97_lobby.js: the × hides it until the page is reloaded) -->
-  <a class="ad-nq" id="adNautiq" href="https://nautiq-2026.netlify.app/" target="_blank" rel="noopener" aria-label="Play Nautiq, another free browser game (opens in a new tab)">
-    <span class="ad-nq-tag">AD</span>
-    <svg class="ad-nq-waves" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q 37.5 12 75 30 T 150 30 T 225 30 T 300 30 T 375 30 T 450 30 T 525 30 T 600 30 V60 H0Z"/><path class="b" d="M0 38 Q 37.5 24 75 38 T 150 38 T 225 38 T 300 38 T 375 38 T 450 38 T 525 38 T 600 38 V60 H0Z"/></svg>
-    <svg class="ad-nq-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M24 8v22M17 13h14M24 30c-6 0-10-4-11-8M24 30c6 0 10-4 11-8M10 22l3 1 1-3M38 22l-3 1-1-3"/><circle class="r" cx="24" cy="10" r="2.6"/></svg>
-    <span class="ad-nq-txt"><span class="ad-nq-k">Another free game</span><b>NAUTIQ</b><span class="ad-nq-sub">Set sail in a whole new game</span></span>
-    <span class="ad-nq-go">Play free <i aria-hidden="true">&rsaquo;</i></span>
-    <button class="ad-nq-x" id="adNautiqX" type="button" aria-label="Hide this ad" title="Hide">&times;</button>
-  </a>
   <header class="lb-top">
     <div class="logo">FORT<span>DAY</span></div>
     <nav class="tabs" id="tabs">
@@ -1549,7 +1515,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1208-1731';
+const BUILD_ID = '1208-1737';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1811,36 +1777,8 @@ const STYLES = {
 // ---------------------------------------------------------------- cosmetics (all original, all purely visual)
 const COS = {
   outfit: [
+    // every other skin was taken out (new ones are on the way); Rookie Rae is the plain look everyone starts in
     { id: 'rae', build: 'average', hair: 0x1a120c, name: 'Rookie Rae', r: 0, shirt: 0xe85d75, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0xf3f3f3, hat: 'bun', hatC: 0x2b1a12 },
-    { id: 'ranger', build: 'average', hair: 0x5a3a1a, name: 'Rookie Ranger', r: 0, shirt: 0x2fa3a0, pants: 0x5b4a3a, skin: 0xe0b48c, sleeve: 0x2fa3a0, hat: 'cap', hatC: 0xff8a3d, badge: 0xff8a3d },
-    { id: 'moss', build: 'heavy', hair: 0x3f6a2a, name: 'Moss Golem', r: 1, shirt: 0x4f7a3a, pants: 0x3e2f22, skin: 0x6f9a4c, sleeve: 0x4f7a3a, hat: 'leaves', hatC: 0x8bc34a, unlock: 'tier:3' },
-    { id: 'comet', build: 'average', hair: 0x6a4a2a, name: 'Comet Cadet', r: 2, shirt: 0xeeeeee, pants: 0xdddddd, skin: 0xf0c9a0, sleeve: 0xff7a2a, hat: 'helmet', hatC: 0xf4f4f4, unlock: 'tier:6' },
-    { id: 'siren', build: 'slim', hair: 0x2be3ff, name: 'Circuit Siren', r: 2, shirt: 0x1b1b3a, pants: 0x2be3ff, skin: 0xc9a0ff, sleeve: 0xff2fd0, hat: 'antenna', hatC: 0x2be3ff, unlock: 'tier:10' },
-    { id: 'toast', build: 'average', name: 'Sir Toastworth', r: 3, shirt: 0xc98a3c, pants: 0x6b4a2b, skin: 0xf2d29b, sleeve: 0xc98a3c, hat: 'toast', hatC: 0xb06a2a, head: [1.7, 1.55, 0.5], unlock: 'tier:14' },
-    // chest find only: a 1 in 1,000 roll on any chest you open, once per player (never sold, no code, not on the Pass)
-    // rockstar in black and red: his black horns over black dreads with red-dyed tips, black long-sleeve with a red winged
-    // emblem and red sleeve stripes, black jeans with a red side stripe, silver chain with a red star, I AM MUSIC in white on the back
-    { id: 'nightwarden', build: 'slim', name: 'Play Carti', r: 5, shirt: 0x131317, pants: 0x141418, skin: 0x6a4330, sleeve: 0x131317, hair: 0x0c0b0d,
-      hat: 'dreads', hatC: 0x0c0b0d, tip: 0xd0142c, tipCut: [17, 18], hairSeed: 9090, horns: 0x17171b, rockstar: 0xd0142c, chain: 'star', back: 'I AM MUSIC', backFill: '#ffffff', backEdge: '#0c0b0d', personal: true, unlock: 'chest' },
-    { id: 'tycoon', build: 'heavy', hair: 0x1a1a1a, name: 'Gilt Tycoon', r: 4, shirt: 0xd4a72c, pants: 0xd4a72c, skin: 0xe8c06a, sleeve: 0x1a1a1a, hat: 'tophat', hatC: 0x1a1a1a, unlock: 'tier:25' },
-    { id: 'stormborn', build: 'average', hair: 0x0e0e10, name: 'Pluma Peso', r: 4, shirt: 0x141416, pants: 0x17181d, skin: 0xf1cdb0, sleeve: 0x141416, hat: 'none', hoodie: true, jeans: true, shiesty: 0x0e0e10, sneakers: 0xf6f6f4, stripes: 0xe6e8ee, unlock: 'tier:30' },
-    { id: 'nova', build: 'average', name: 'Juice Earth', r: 4, shirt: 0xf3f2ee, pants: 0xe8731e, skin: 0x70482f, sleeve: 0xf3f2ee,
-      hat: 'dreads', hatC: 0x110c0a, tip: 0xb8792e, knot: true, limitedSeason: 0, collar: true, cargo: true, chain: true, beard: true, shoes: 0x6b4423, boots: true, back: '999', chestLogo: '999', personal: true, unlock: 'shop', price: 5000 },
-    // Juice Earth's detailed body in a stage outfit: black sequined jacket over a silver sequined shirt, one white
-    // sequined glove, black trousers, white socks and black loafers (the colours are swapped on the model in src/79c_juicemodel.js)
-    { id: 'moonwalk', build: 'average', name: 'The Moonwalker', r: 4, shirt: 0xc4c8d0, pants: 0x121215, skin: 0xac7654, sleeve: 0x141418, jacket: 0x141418,
-      hat: 'afro', afroSize: 0.7, hairSeed: 1979, hatC: 0x0c0a09, collar: true, shoes: 0x0c0c0e, personal: true, unlock: 'shop', price: 3500, music: true },
-    { id: 'tripy', build: 'slim', name: 'Tripy Red', r: 4, shirt: 0x161618, pants: 0x18181c, skin: 0x8a5a3c, sleeve: 0x161618, hair: 0x6a0c10,
-      hat: 'dreads', hatC: 0x6a0c10, tip: 0xff2a2a, hairSeed: 777, hoodie: true, cargo: true, shades: 0x0c0c0e, faceTats: true, drip: 0xe0142a, personal: true, unlock: 'shop', price: 1500 },
-    { id: 'uzi', build: 'slim', name: 'Lil Uzi', r: 4, shirt: 0xff4fa8, jacket: 0x141418, pants: 0x121216, skin: 0x7a4a30, sleeve: 0x141418, hair: 0x141010, shoes: 0xf2f2f2,
-      hat: 'spikes', hatC: 0x141010, tip: 0x1c1616, spikeScale: 0.55, hairSeed: 1212, leather: true, studBelt: true, earring: true, baggy: true, faceTats: 'uzi', personal: true, unlock: 'shop', price: 1500 },
-    { id: 'headliner', build: 'muscular', name: 'Headliner', r: 4, shirt: 0x1a1426, pants: 0x101018, skin: 0xc68a5e, sleeve: 0xffd84a, hair: 0x2a1a10, hat: 'headphones', hatC: 0xff3fa6,
-      jacket: 0xffd84a, leather: true, studBelt: true, unlock: 'shop', price: 1500, music: true },
-    { id: 'week', build: 'slim', name: 'The Week', r: 4, shirt: 0x17171c, pants: 0x17171c, skin: 0x6e4630, sleeve: 0x17171c, hair: 0x0e0b0a, shoes: 0x0c0c0e,
-      hat: 'afro', afroSize: 0.8, lineup: true, hatC: 0x0e0b0a, suit: true, tieC: 0xb3121e, mustache: true, shades: 0x0a0a0c, personal: true, unlock: 'shop', price: 1500 },
-    // retro showman: black fedora with a gold band, black silk shirt printed with gold moons and stars, gold moon chain
-    { id: 'bruno', build: 'slim', name: 'Bruno Moon', r: 4, shirt: 0x16141d, pants: 0xefe6d2, skin: 0xb07a52, sleeve: 0x16141d, hair: 0x15100c, shoes: 0xf4f4f2, sneakers: 0xf6f6f4,
-      hat: 'fedora', hatC: 0x17171c, band: 0xd4a72c, print: 0xd8b04a, chain: 'gold', shades: 0x0b0b0e, mustache: true, back: 'MOON', backFill: '#d8b04a', backEdge: '#16141d', personal: true, unlock: 'shop', price: 1500, music: true },
   ],
   backpack: [
     { id: 'none', name: 'No Backpack', r: 0 },
@@ -1922,7 +1860,7 @@ const COIN = 'FortBux';
 const PASS_TIERS = 30, XP_PER_TIER = 5000, XP_PER_LEVEL = 50000, DAILY_XP = 500, LEVEL_COINS = 50, MATCH_COINS_MAX = 100, PASS_PRICE = 5000, PASS_USD = '$1',
   // the $1 checkout page (e.g. a Stripe Payment Link). After paying it should send the buyer back to
   // https://ejpeakin.github.io/FortDay/?bp=<this season's checkout code>, which unlocks the pass automatically.
-  PASS_PAY_URL = '', PASS_RANK = 4 /* Diamond */, TICKET_CHANCE = 1 / 10000, CHEST_SKIN = 'nightwarden', CHEST_SKIN_CHANCE = 1 / 1000;
+  PASS_PAY_URL = '', PASS_RANK = 4 /* Diamond */, TICKET_CHANCE = 1 / 10000, CHEST_SKIN = '' /* none for now: the chest skin left with the other skins */, CHEST_SKIN_CHANCE = 1 / 1000;
 // ---------------------------------------------------------------- seasons: 30 days each, the first is Music Festival 2026
 // a new season starts on the 1st of every month (the player's own clock); Season 1 is November 2026 (it began on the 16th)
 const SEASON_START = { y: 2026, m: 10 }, SEASON_NAMES = ['Music Festival 2026'];
@@ -2156,14 +2094,7 @@ Xmas.check();
 const XMAS_CANDY_WRAP = 0xc8102f;
 const XMAS_JUICE = { coat: 0xb0121c, cuff: 0x8a0c14, knit: 0x9a9ba0 };
 const XMAS_COS = {
-  outfit: [
-    // Juice Earth's holiday edition: the same detailed body in a long-sleeved red coat over a grey knit sweater (src/79c_juicemodel.js)
-    Object.assign({}, COS.outfit.find(c => c.id === 'nova'), { id: 'novax', name: 'Juice Earth: Holiday Edition', shirt: XMAS_JUICE.coat, sleeve: XMAS_JUICE.coat, pants: 0x1d1d20, shoes: 0x121214, limitedSeason: undefined, xmas: true, unlock: 'shop', price: 2000 }),
-    { id: 'kringle', build: 'heavy', name: 'Kringle Commander', r: 4, shirt: 0xc8102e, pants: 0xc8102e, skin: 0xf1c9a5, sleeve: 0xc8102e, hair: 0xf2f2f2, hat: 'santa', hatC: 0xc8102e, xbeard: true, boots: true, shoes: 0x141416, xmas: true, unlock: 'shop', price: 1500 },
-    { id: 'frosty', build: 'heavy', name: 'Frost Buddy', r: 3, shirt: 0xf4f8ff, pants: 0xeef3fb, skin: 0xf8fbff, sleeve: 0xf4f8ff, hair: 0xf4f8ff, hat: 'snowtop', hatC: 0x17171c, scarf: 0xd8202e, carrot: true, shoes: 0x2a2a30, xmas: true, unlock: 'shop', price: 1200 },
-    { id: 'jingle', build: 'slim', name: 'Jingle Elf', r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, hair: 0x8a4a1e, hat: 'elf', hatC: 0x1f8a3e, elfEars: true, boots: true, shoes: 0x1f6b32, xmas: true, unlock: 'shop', price: 1200 },
-    { id: 'rudy', build: 'average', name: 'Cozy Reindeer', r: 3, shirt: 0xb3161f, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0x1f6b3a, hair: 0x3a2414, hat: 'antlers', hatC: 0x8a5a2b, rednose: true, scarf: 0x1f6b3a, xmas: true, unlock: 'shop', price: 1200 },
-  ],
+  outfit: [],   // the Christmas skins were taken out with all the other skins
   backpack: [{ id: 'giftsack', name: 'Gift Sack', r: 3, c: 0xc8102e, xmas: true, unlock: 'shop', price: 800 }],
   pickaxe: [{ id: 'candycane', name: 'Candy Cane Crusher', r: 3, c: 0xd8202e, xmas: true, unlock: 'shop', price: 800 }],
   glider: [{ id: 'candywing', name: 'Candy Wing', r: 2, c: 0xd8202e, xmas: true, unlock: 'shop', price: 700 }],
@@ -7332,6 +7263,7 @@ const Vehicles = {
 // ---------------------------------------------------------------- the 1 in 1,000 chest skin (Play Carti)
 const ChestSkin = {
   roll(c) {
+    if (!CHEST_SKIN || !COS.outfit.some(o => o.id === CHEST_SKIN)) return;   // no chest skin right now
     if (Match.mode === 'tutorial' || Profile.d.owned['outfit:' + CHEST_SKIN]) return;   // once per player
     if (!(Math.random() < CHEST_SKIN_CHANCE || window.__forceSkin)) return;
     window.__forceSkin = false;
@@ -13951,8 +13883,6 @@ const Lobby = {
     this.rebuild();
     this.bindUI(); this.refresh();
     Guard.run('xmas lobby', () => XmasLobby.dom());
-    // the × on the Nautiq ad hides it until the page is reloaded (and doesn't open the game)
-    $('adNautiqX').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('adNautiq').hidden = true; });
     Guard.run('cash cups', () => CashCupBanner.show());
   },
   // ---- the season's stage: a sunset sky, neon arches, a big screen with the season's name, sweeping spotlights and sparkles
@@ -14330,7 +14260,8 @@ const Lobby = {
     [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     if (this.tab === 'players' && !Players.available()) this.tab = 'play';
     if (this.tab === 'admin' && !Admin.on) this.tab = 'play';
-    if (this.tab === 'armory' || this.tab === 'updates') this.tab = 'play';   // these pages were taken out of the lobby
+    if (this.tab === 'armory' || this.tab === 'updates') this.tab = 'play';
+    if (!COS.outfit.some(c => c.id === Profile.d.eq.outfit)) Profile.d.eq.outfit = COS.outfit[0].id;   // a skin that was taken out: back to the plain look   // these pages were taken out of the lobby
     $('tabAdmin').hidden = !Admin.on;   // admin accounts only (src/89e_admin.js)
     $('tabPlayers').hidden = !Players.available();   // only the owner's account (or a browser with the old Sheet link)
     for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players', 'admin']) $('tab-' + t).hidden = t !== this.tab;
@@ -14975,10 +14906,10 @@ const XmasLobby = {
     if (lg) { lg.classList.add('xmas'); lg.setAttribute('aria-label', 'FortDay: Christmas Edition'); lg.innerHTML = '<i class="xm-cap" aria-hidden="true"></i><span class="xm-l1">FORT<span>DAY:</span></span><small aria-hidden="true">CHRISTMAS EDITION</small>'; }
     const b = $('xmasBadge'); if (b) b.hidden = false;
     $('tabs').addEventListener('click', e => { if (!e.target.closest('button')) return; Sfx.init(); [1568, 2093, 2637].forEach((f, i) => Sfx.tone(f, 0.22, 'sine', 0.035, 0, i * 0.045)); });   // a little sleigh bell
-    Lobby.shopFilter = 'xmas'; Lobby.shopSel = { cat: 'outfit', id: 'novax' };
+    Lobby.shopFilter = 'xmas'; { const xi = COS_CATS.map(([k]) => COS[k].find(c => c.xmas)).find(Boolean); if (xi) Lobby.shopSel = { cat: xi.cat, id: xi.id }; }
   },
   shopHead() {
-    return '<div class="xm-shop-head"><b>Christmas Takeover</b><span>Limited Christmas skins and items. In the shop until January 6, then they leave for good. Cosmetic only.</span></div>';
+    return '<div class="xm-shop-head"><b>Christmas Takeover</b><span>Limited Christmas items. In the shop until January 6, then they leave for good. Cosmetic only.</span></div>';
   },
 };
 

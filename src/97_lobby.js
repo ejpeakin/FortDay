@@ -44,8 +44,6 @@ const Lobby = {
     this.rebuild();
     this.bindUI(); this.refresh();
     Guard.run('xmas lobby', () => XmasLobby.dom());
-    // the × on the Nautiq ad hides it until the page is reloaded (and doesn't open the game)
-    $('adNautiqX').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('adNautiq').hidden = true; });
     Guard.run('cash cups', () => CashCupBanner.show());
   },
   // ---- the season's stage: a sunset sky, neon arches, a big screen with the season's name, sweeping spotlights and sparkles
@@ -423,7 +421,8 @@ const Lobby = {
     [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     if (this.tab === 'players' && !Players.available()) this.tab = 'play';
     if (this.tab === 'admin' && !Admin.on) this.tab = 'play';
-    if (this.tab === 'armory' || this.tab === 'updates') this.tab = 'play';   // these pages were taken out of the lobby
+    if (this.tab === 'armory' || this.tab === 'updates') this.tab = 'play';
+    if (!COS.outfit.some(c => c.id === Profile.d.eq.outfit)) Profile.d.eq.outfit = COS.outfit[0].id;   // a skin that was taken out: back to the plain look   // these pages were taken out of the lobby
     $('tabAdmin').hidden = !Admin.on;   // admin accounts only (src/89e_admin.js)
     $('tabPlayers').hidden = !Players.available();   // only the owner's account (or a browser with the old Sheet link)
     for (const t of ['play', 'locker', 'pass', 'career', 'armory', 'updates', 'shop', 'players', 'admin']) $('tab-' + t).hidden = t !== this.tab;

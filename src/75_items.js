@@ -501,6 +501,7 @@ const Vehicles = {
 // ---------------------------------------------------------------- the 1 in 1,000 chest skin (Play Carti)
 const ChestSkin = {
   roll(c) {
+    if (!CHEST_SKIN || !COS.outfit.some(o => o.id === CHEST_SKIN)) return;   // no chest skin right now
     if (Match.mode === 'tutorial' || Profile.d.owned['outfit:' + CHEST_SKIN]) return;   // once per player
     if (!(Math.random() < CHEST_SKIN_CHANCE || window.__forceSkin)) return;
     window.__forceSkin = false;
