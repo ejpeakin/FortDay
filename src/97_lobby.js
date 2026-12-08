@@ -46,6 +46,7 @@ const Lobby = {
     Guard.run('xmas lobby', () => XmasLobby.dom());
     // the × on the Nautiq ad hides it until the page is reloaded (and doesn't open the game)
     $('adNautiqX').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('adNautiq').hidden = true; });
+    Guard.run('cash cups', () => CashCupBanner.show());
   },
   // ---- the season's stage: a sunset sky, neon arches, a big screen with the season's name, sweeping spotlights and sparkles
   skyTex() {
@@ -494,4 +495,24 @@ const Lobby = {
       $('rankList').innerHTML = (Profile.hasPass() ? '<div class="hint">Battle Pass: Diamond or higher until ' + esc(Season.name()) + ' ends.</div>' : '') + RANKS.map((r, i) => `<div class="rank ${i === ri ? 'cur' : ''}"><span>${r[0]}${i === ri ? ' · ' + d.rp + ' RP' : ''}</span><i>${r[1]} RP</i></div>`).join('');
     }
   },
+};
+
+// =====================================================================
+//  "Cash Cups coming soon" announcement: pops up every time someone opens FortDay.
+//  Closed with Got it, the ×, Escape or a click outside the card; it comes back the next time the game is opened.
+// =====================================================================
+const CashCupBanner = {
+  bound: false,
+  show() {
+    const w = $('cashCup'); if (!w) return;
+    if (!this.bound) {
+      this.bound = true;
+      const close = () => this.hide();
+      $('cashCupGo').addEventListener('click', close); $('cashCupX').addEventListener('click', close);
+      w.addEventListener('click', e => { if (e.target === w) close(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !w.hidden) { e.stopPropagation(); close(); } }, true);
+    }
+    w.hidden = false; setTimeout(() => { if (!w.hidden) $('cashCupGo').focus({ preventScroll: true }); }, 50);
+  },
+  hide() { const w = $('cashCup'); if (w) w.hidden = true; },
 };

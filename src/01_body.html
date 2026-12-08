@@ -24,6 +24,18 @@
   <div id="stageUI">
     <label class="name-plate" id="namePlate" title="Click to change your name"><input id="nameIn" maxlength="16" placeholder="Type your name" autocomplete="off" spellcheck="false" aria-label="Your player name"></label>
   </div>
+  <!-- the Cash Cups announcement: pops up every time the game is opened (src/97_lobby.js shows it, the button or × closes it) -->
+  <div class="cc-wrap" id="cashCup" hidden>
+    <div class="cc-card" role="dialog" aria-modal="true" aria-labelledby="ccTitle" aria-describedby="ccSub">
+      <button class="cc-x" id="cashCupX" type="button" aria-label="Close" title="Close">&times;</button>
+      <svg class="cc-cup" viewBox="0 0 64 64" aria-hidden="true"><path class="cc-cup-b" d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z"/><path d="M18 13H9c0 9 4 14 10 14M46 13h9c0 9-4 14-10 14M32 38v9M22 56h20l-3-9H25z"/><path class="cc-cup-s" d="M32 15l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z"/></svg>
+      <span class="cc-tag">Coming soon</span>
+      <h2 class="cc-title disp" id="ccTitle">Cash <span>Cups</span></h2>
+      <p class="cc-sub" id="ccSub">Play to earn real money</p>
+      <button class="cc-go" id="cashCupGo" type="button">Got it</button>
+      <i class="cc-coin a" aria-hidden="true">$</i><i class="cc-coin b" aria-hidden="true">$</i><i class="cc-coin c" aria-hidden="true">$</i>
+    </div>
+  </div>
   <!-- an ad for another game, bottom left of the lobby (src/97_lobby.js: the × hides it until the page is reloaded) -->
   <a class="ad-nq" id="adNautiq" href="https://nautiq-2026.netlify.app/" target="_blank" rel="noopener" aria-label="Play Nautiq, another free browser game (opens in a new tab)">
     <span class="ad-nq-tag">AD</span>

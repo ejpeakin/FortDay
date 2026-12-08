@@ -113,6 +113,31 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 #lobby.shop-wide .ad-nq{display:none}
 @media (max-width:760px){.ad-nq{display:none}}
 @media (prefers-reduced-motion:reduce){.ad-nq-waves,.ad-nq-icon{animation:none}}
+/* Cash Cups announcement (shown each time the game opens) */
+.cc-wrap{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,10,28,.62);backdrop-filter:blur(3px);animation:ccFade .3s ease-out}
+.cc-wrap[hidden]{display:none}
+.cc-card{position:relative;overflow:hidden;width:min(440px,100%);padding:30px 24px 24px;border-radius:20px;text-align:center;color:#f4fff6;
+  background:radial-gradient(120% 90% at 50% 0%,#1f8a4c 0%,#0d4a2a 55%,#072818 100%);border:2px solid #f5c84a;box-shadow:0 0 0 4px rgba(245,200,74,.18),0 24px 60px rgba(0,0,0,.55);animation:ccPop .45s cubic-bezier(.2,1.4,.4,1)}
+.cc-x{position:absolute;top:8px;right:10px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:rgba(244,255,246,.75);font:700 22px/1 var(--f-body);cursor:pointer;z-index:2}
+.cc-x:hover,.cc-x:focus-visible{background:rgba(255,255,255,.14);color:#fff;outline:none}
+.cc-cup{width:76px;height:76px;fill:none;stroke:#ffd75a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 12px rgba(255,215,90,.55));animation:ccBob 2.6s ease-in-out infinite}
+.cc-cup .cc-cup-b{fill:rgba(255,215,90,.18)}
+.cc-cup .cc-cup-s{fill:#ffd75a;stroke:none}
+.cc-tag{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:999px;background:#ffd75a;color:#3a2a00;font:800 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase}
+.cc-title{margin:8px 0 2px;font-size:clamp(44px,12vw,64px);line-height:.95;color:#fff;text-shadow:0 4px 0 #063a1f}
+.cc-title span{color:#ffd75a}
+.cc-sub{margin:6px 0 20px;font:700 clamp(17px,4.6vw,21px) var(--f-body);color:#d8ffe6}
+.cc-go{min-width:160px;padding:12px 22px;border:0;border-radius:12px;background:linear-gradient(180deg,#ffe07a,#f2b733);color:#3a2a00;font:800 17px var(--f-body);letter-spacing:.04em;cursor:pointer;box-shadow:0 5px 0 #a77714}
+.cc-go:hover{filter:brightness(1.06)}
+.cc-go:active{transform:translateY(3px);box-shadow:0 2px 0 #a77714}
+.cc-go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cc-coin{position:absolute;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff2b0,#f2b733 60%,#b98516);color:#7a5400;font:900 16px var(--f-body);font-style:normal;box-shadow:0 3px 8px rgba(0,0,0,.35);animation:ccFloat 3.4s ease-in-out infinite;pointer-events:none}
+.cc-coin.a{left:20px;top:44px}.cc-coin.b{right:26px;top:96px;width:24px;height:24px;font-size:13px;animation-delay:-1.2s}.cc-coin.c{left:34px;bottom:30px;width:22px;height:22px;font-size:12px;animation-delay:-2.2s}
+@keyframes ccFade{from{opacity:0}to{opacity:1}}
+@keyframes ccPop{from{opacity:0;transform:scale(.85) translateY(14px)}to{opacity:1;transform:none}}
+@keyframes ccBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes ccFloat{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-10px) rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){.cc-wrap,.cc-card,.cc-cup,.cc-coin{animation:none}}
 #buildTag{position:fixed;left:10px;bottom:6px;font:600 11px var(--f-body);color:rgba(200,215,255,.35);pointer-events:none}
 #readyBtn{flex:1;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:30px;padding:14px 18px;border:0;border-radius:14px;color:#ffffff;
   background:linear-gradient(180deg,var(--sun-2),var(--sun));box-shadow:0 5px 0 #144bb0,0 10px 24px rgba(47,134,255,.35)}
@@ -1055,6 +1080,18 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
   <div id="stageUI">
     <label class="name-plate" id="namePlate" title="Click to change your name"><input id="nameIn" maxlength="16" placeholder="Type your name" autocomplete="off" spellcheck="false" aria-label="Your player name"></label>
   </div>
+  <!-- the Cash Cups announcement: pops up every time the game is opened (src/97_lobby.js shows it, the button or × closes it) -->
+  <div class="cc-wrap" id="cashCup" hidden>
+    <div class="cc-card" role="dialog" aria-modal="true" aria-labelledby="ccTitle" aria-describedby="ccSub">
+      <button class="cc-x" id="cashCupX" type="button" aria-label="Close" title="Close">&times;</button>
+      <svg class="cc-cup" viewBox="0 0 64 64" aria-hidden="true"><path class="cc-cup-b" d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z"/><path d="M18 13H9c0 9 4 14 10 14M46 13h9c0 9-4 14-10 14M32 38v9M22 56h20l-3-9H25z"/><path class="cc-cup-s" d="M32 15l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z"/></svg>
+      <span class="cc-tag">Coming soon</span>
+      <h2 class="cc-title disp" id="ccTitle">Cash <span>Cups</span></h2>
+      <p class="cc-sub" id="ccSub">Play to earn real money</p>
+      <button class="cc-go" id="cashCupGo" type="button">Got it</button>
+      <i class="cc-coin a" aria-hidden="true">$</i><i class="cc-coin b" aria-hidden="true">$</i><i class="cc-coin c" aria-hidden="true">$</i>
+    </div>
+  </div>
   <!-- an ad for another game, bottom left of the lobby (src/97_lobby.js: the × hides it until the page is reloaded) -->
   <a class="ad-nq" id="adNautiq" href="https://nautiq-2026.netlify.app/" target="_blank" rel="noopener" aria-label="Play Nautiq, another free browser game (opens in a new tab)">
     <span class="ad-nq-tag">AD</span>
@@ -1514,7 +1551,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1207-1540';
+const BUILD_ID = '1208-1723';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -13918,6 +13955,7 @@ const Lobby = {
     Guard.run('xmas lobby', () => XmasLobby.dom());
     // the × on the Nautiq ad hides it until the page is reloaded (and doesn't open the game)
     $('adNautiqX').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); $('adNautiq').hidden = true; });
+    Guard.run('cash cups', () => CashCupBanner.show());
   },
   // ---- the season's stage: a sunset sky, neon arches, a big screen with the season's name, sweeping spotlights and sparkles
   skyTex() {
@@ -14366,6 +14404,26 @@ const Lobby = {
       $('rankList').innerHTML = (Profile.hasPass() ? '<div class="hint">Battle Pass: Diamond or higher until ' + esc(Season.name()) + ' ends.</div>' : '') + RANKS.map((r, i) => `<div class="rank ${i === ri ? 'cur' : ''}"><span>${r[0]}${i === ri ? ' · ' + d.rp + ' RP' : ''}</span><i>${r[1]} RP</i></div>`).join('');
     }
   },
+};
+
+// =====================================================================
+//  "Cash Cups coming soon" announcement: pops up every time someone opens FortDay.
+//  Closed with Got it, the ×, Escape or a click outside the card; it comes back the next time the game is opened.
+// =====================================================================
+const CashCupBanner = {
+  bound: false,
+  show() {
+    const w = $('cashCup'); if (!w) return;
+    if (!this.bound) {
+      this.bound = true;
+      const close = () => this.hide();
+      $('cashCupGo').addEventListener('click', close); $('cashCupX').addEventListener('click', close);
+      w.addEventListener('click', e => { if (e.target === w) close(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !w.hidden) { e.stopPropagation(); close(); } }, true);
+    }
+    w.hidden = false; setTimeout(() => { if (!w.hidden) $('cashCupGo').focus({ preventScroll: true }); }, 50);
+  },
+  hide() { const w = $('cashCup'); if (w) w.hidden = true; },
 };
 
 // =====================================================================
