@@ -75,7 +75,8 @@ const P2P = {
   host(me, tries = 0) {
     this.reset(); let code = ''; for (let i = 0; i < 4; i++) code += 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)];
     const peer = new Peer(this.pid(code), this.opts()); this.peer = peer;
-    peer.on('open', () => { if (this.peer !== peer) return; this.hosting = true; this.nextId = 2; this.room = { code, host: 1, members: new Map([[1, { id: 1, conn: null, name: me.name, eq: me.eq }]]) }; this.tell(); });
+    // 'open' fires again after a reconnect to the broker (it drops now and then): the room and its players carry on as they are
+    peer.on('open', () => { if (this.peer !== peer || this.room) return; this.hosting = true; this.nextId = 2; this.room = { code, host: 1, members: new Map([[1, { id: 1, conn: null, name: me.name, eq: me.eq }]]) }; this.tell(); });
     peer.on('connection', conn => this.accept(conn));
     peer.on('disconnected', () => { if (this.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) { /* players already linked stay linked */ } });
     peer.on('error', e => { if (this.peer !== peer) return; if (e.type === 'unavailable-id' && tries < 6) { this.host(me, tries + 1); return; } if (!this.room) { this.reset(); Net.dropRoom(this.why(e)); } });
@@ -116,7 +117,7 @@ const P2P = {
     const giveUp = msg => { if (this.peer !== peer) return; this.reset(); Net.dropRoom(msg); };
     this.joinT = setTimeout(() => { if (Net.state !== 'room') giveUp('Could not connect to that room. The host may have left, or this network blocks online play.'); }, 20000);
     peer.on('open', () => {
-      if (this.peer !== peer) return;
+      if (this.peer !== peer || this.conn) return;   // a reconnect to the broker: the link to the host is still there
       const conn = peer.connect(this.pid(code), { reliable: true, serialization: 'raw' }); this.conn = conn;
       conn.on('open', () => this.put(conn, JSON.stringify({ t: 'join', name: me.name, eq: me.eq })));
       conn.on('data', raw => { const m = this.got(conn, raw); if (!m) return; if (m.t === 'room') clearTimeout(this.joinT); try { Net.onServer(m); } catch (e) { console.error(e); } });

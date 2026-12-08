@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-08T20:30Z', kind: 'fix', title: 'Friends no longer drop out of the host\'s match', notes: [
+    'When the host\'s link to the online meeting service blipped mid-match, the other players could stop getting the host\'s updates: hits on them, bots moving and the storm. The room now carries on through these blips.',
+  ] },
   { date: '2026-12-08T19:20Z', kind: 'small', title: 'Oak trees everywhere', notes: [
     'Every tree on the island is now a leafy oak, with real-looking leaves, a bark trunk and branches, and a light dusting of snow on its leaves.',
     'The trees sway in the wind, and their shadows on the snow are leaf-shaped.',
