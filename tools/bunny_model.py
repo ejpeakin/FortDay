@@ -4,15 +4,19 @@
 usage: python3 tools/bunny_model.py <rabbit.glb> <out.glb>   (the rabbit with all 250 animations: exported-model_20.glb)
 
 The rabbit's skeleton already uses the same bone names as the game's body (pelvis, spine_01, upperarm_l ...), so it is
-posed from the normal body every frame like Juice Earth's (src/79f_bunnymodel.js). The animations in KEEP (his big walk,
-crouch, idles, sitting, sleeping) are kept: they play on the normal body when he wears them, so only their bone turns are needed,
-plus the pelvis's height (the other bones' moves would stretch the normal body to the rabbit's proportions).
+moved by his own animations (src/79f_bunnymodel.js): the clips in KEEP are every clip the game plays plus his own extras (big
+walk, crouch, idles, sitting, sleeping). Only their bone turns and the pelvis's moves are kept (the other bones' moves
+are the same as the rest pose).
 The file is packed again with only what is used.
 """
 import json, struct, sys
 
 src, out = sys.argv[1], sys.argv[2]
-KEEP = {'Walk_Large', 'Crouch_Idle', 'Crouch_Walk', 'Idle_FoldArms', 'Idle_ShakeOff', 'Idle_TalkingPhone', 'Idle_Listening', 'Angry', 'Confused',
+KEEP = {  # every clip the game plays (CharModel.animate) ...
+        'Chop_Tree', 'ClimbUp_1m_RM', 'Consume', 'Crawl', 'Dance_Body_Roll', 'Dance_Charleston', 'Dance_Simple', 'Death_A', 'Flying_Forward', 'Glide',
+        'Greeting', 'Idle_A', 'Jog', 'Jump_air', 'Jumping_Jacks', 'Pistol_Idle', 'Pistol_Reload', 'Pistol_Shoot', 'Sprint', 'Swim_Fwd', 'Swim_Idle', 'Victory', 'Walk',
+        # ... and his own extras
+        'Walk_Large', 'Crouch_Idle', 'Crouch_Walk', 'Idle_FoldArms', 'Idle_ShakeOff', 'Idle_TalkingPhone', 'Idle_Listening', 'Angry', 'Confused',
         'Head_Nod', 'Sit_Ground_Idle', 'Sleeping'}
 b = open(src, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + jl]); BIN = b[20 + jl + 8:]
 j['animations'] = [a for a in j.get('animations', []) if a['name'] in KEEP]

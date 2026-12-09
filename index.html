@@ -1538,7 +1538,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-0356';
+const BUILD_ID = '1209-0419';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -8649,7 +8649,7 @@ const CharModel = {
   },
   // a crawling player glows red so everyone can see they are hurt
   redTint(R, a) {
-    if (R.juice || R.maria || R.wardenBody) return;   // the detailed bodies (Juice Earth, Maria, the Warden) glow on their own
+    if (R.juice || R.maria || R.wardenBody || R.bunny) return;   // the detailed bodies (Juice Earth, Maria, the Warden, BIG CHUNGUS) glow on their own
     const want = !!(a.crawl && a.alive);
     if (want) {
       const base = R._redBase && R.mesh.material === R._redMat ? R._redBase : R.mesh.material;
@@ -9157,7 +9157,7 @@ const JuiceModel = {
     for (const i of this.order) {
       const d = this.D[i], p = this.par[i];
       if (d) { g(d.bone); Q[i].multiplyQuaternions(gq[d.bone], d.q); } else if (p < 0) Q[i].copy(this.Q[i]); else Q[i].multiplyQuaternions(Q[p], this.E[i]);   // (an extra top bone with no match keeps its rest turn)
-      if (p < 0 || i === this.hips) { g('pelvis'); _jzV.subVectors(gp.pelvis, this.gP.pelvis); if (this.dropK && _jzV.y < 0) _jzV.y *= this.dropK; P[i].copy(this.P[i]).add(_jzV); if (J.lift) P[i].y += J.lift; }   // (a body with shorter legs drops its hips less: dropK)
+      if (p < 0 || i === this.hips) { g('pelvis'); P[i].copy(this.P[i]).add(_jzV.subVectors(gp.pelvis, this.gP.pelvis)); }
       else P[i].copy(this.off[i]).applyQuaternion(Q[p]).add(P[p]);
       // arms and legs reach for the normal body's hands and feet
       const Lu = this.byU[i], Ll = this.byL[i];
@@ -9214,45 +9214,96 @@ const WardenModel = Object.assign(Object.create(JuiceModel), {
 });
 
 // =====================================================================
-//  BIG CHUNGUS, a skin with its own detailed body: a big round white rabbit with long ears (assets/big_bun.glb, made by
-//  tools/bunny_model.py from the uploaded rabbit; the character is Big Buck Bunny, (c) Blender Foundation,
-//  peach.blender.org, CC BY 3.0, credited in Settings).
-//  It works exactly like Juice Earth's body (src/79c_juicemodel.js): its bones copy the hidden normal body's every
-//  frame and its hands and feet reach for the normal body's, so it runs, builds and holds guns like everyone else.
-//  Its skeleton already uses the normal body's bone names, so `alias` tells the shared code which is which.
-//  He also brings a few animations of his own (kept in the same file): they are added to the normal body's clips as
-//  'Bun_<name>' and moves() picks them: a big heavy walk, his own crouch, and when he stands still he folds his arms,
-//  shakes off, takes a phone call, stomps, looks confused or nods. Left alone (no moving or looking around) for 20
-//  seconds he sits down on the ground, and after 40 he falls asleep.
+//  BIG CHUNGUS, a skin with its own body and its own animations: a big round white rabbit with long ears
+//  (assets/big_bun.glb, made by tools/bunny_model.py from the uploaded rabbit; the character is Big Buck Bunny,
+//  (c) Blender Foundation, peach.blender.org, CC BY 3.0, credited in Settings).
+//  He moves with the rabbit's own animation clips, played on his own skeleton. The hidden normal body still decides
+//  what to play (idle, run, jump, guns, pickaxe, emotes ...): every frame each clip it is playing is played on him too,
+//  at the same point and with the same blend, so his clips run in step with the game. The small turns the game adds on
+//  top (legs toward the run direction, leaning to aim, the two-hand grip) are added to his bones too, and whatever is
+//  in his hands moves to his own hands.
+//  He also has clips of his own that moves() picks: a big heavy walk, his own crouch, and when he stands still he folds
+//  his arms, shakes off, takes a phone call, stomps, looks confused or nods. Left alone (no moving or looking around)
+//  for 20 seconds he sits down on the ground, and after 40 he falls asleep.
 // =====================================================================
-const BunnyModel = Object.assign(Object.create(JuiceModel), {
-  state: 'idle', geos: [], key: 'bunny', url: 'assets/big_bun.glb', height: 1.78, label: 'BIG CHUNGUS', map: null,
-  alias: {
-    pelvis: 'Hips', spine_01: 'Spine', spine_02: 'Spine1', spine_03: 'Spine2', neck_01: 'Neck', head: 'Head',
-    clavicle_l: 'LeftShoulder', upperarm_l: 'LeftArm', lowerarm_l: 'LeftForeArm', hand_l: 'LeftHand', middle_01_l: 'LeftHandMiddle1',
-    clavicle_r: 'RightShoulder', upperarm_r: 'RightArm', lowerarm_r: 'RightForeArm', hand_r: 'RightHand', middle_01_r: 'RightHandMiddle1',
-    thigh_l: 'LeftUpLeg', calf_l: 'LeftLeg', foot_l: 'LeftFoot', ball_l: 'LeftToeBase',
-    thigh_r: 'RightUpLeg', calf_r: 'RightLeg', foot_r: 'RightFoot', ball_r: 'RightToeBase',
-  },
+const _bnV = new THREE.Vector3(), _bnV2 = new THREE.Vector3(), _bnV3 = new THREE.Vector3(), _bnQ = new THREE.Quaternion();
+const BunnyModel = {
+  state: 'idle', key: 'bunny', url: 'assets/big_bun.glb', height: 1.78, label: 'BIG CHUNGUS', gltf: null, clips: {}, k: 1, map: null,
+  load: JuiceModel.load,
   prepare(g) {
-    JuiceModel.prepare.call(this, g);
-    this.dropK = this.P[this.hips].y / this.gP.pelvis.y;   // his legs are short: sitting or lying down lowers his hips that much less
+    let mesh = null; g.scene.traverse(o => { if (o.isSkinnedMesh && !mesh) mesh = o; });
+    if (!mesh) throw new Error('no skinned mesh');
+    // his size: the top of his skeleton (as made) is made `height` tall
+    let top = 0; for (const m of mesh.skeleton.boneInverses) { _bnV.setFromMatrixPosition(m.clone().invert()); top = Math.max(top, _bnV.y); }
+    this.k = this.height / Math.max(0.5, top);
+    const mp = mesh.material && mesh.material.map; if (mp) { mp.encoding = THREE.LinearEncoding; this.map = mp; }
+    // every clip split into a lower-body and an upper-body half, like the normal body's (src/79_charmodel.js)
     for (const c of g.animations) {
       const L = [], U = [];
       for (const t of c.tracks) (CharModel.UPPER.test(t.name.split('.')[0]) ? U : L).push(t);
-      CharModel.clips['Bun_' + c.name] = { L: new THREE.AnimationClip('Bun_' + c.name + '|L', c.duration, L), U: new THREE.AnimationClip('Bun_' + c.name + '|U', c.duration, U), dur: c.duration };
+      const clip = { L: new THREE.AnimationClip(c.name + '|L', c.duration, L), U: new THREE.AnimationClip(c.name + '|U', c.duration, U), dur: c.duration };
+      this.clips[c.name] = clip;
+      // the clips only he has are also given to the normal body, so the game can pick them for him (moves())
+      if (!CharModel.clips[c.name]) CharModel.clips['Bun_' + c.name] = clip;
     }
+    this.gltf = g;
+  },
+  wanted(R) { return !R.lite && R.outfitId === 'bigbun'; },
+  sync(R, a) {
+    if (!this.wanted(R)) { if (R.bunny) this.detach(R); return; }
+    if (this.state === 'idle') this.load();
+    if (this.state !== 'ready') return;
+    if (!R.bunny) this.attach(R);
+    this.pose(R, a);
+  },
+  attach(R) {
+    const model = THREE.SkeletonUtils.clone(this.gltf.scene); model.scale.setScalar(this.k);
+    const B = {}, mat = new THREE.MeshLambertMaterial({ map: this.map, skinning: true });
+    model.traverse(o => { if (o.isBone) B[o.name] = o; if (o.isSkinnedMesh) { o.material = mat; o.frustumCulled = false; o.castShadow = true; } });
+    R.body.add(model);
+    R.bunny = { model, B, mat, mixer: new THREE.AnimationMixer(model), acts: {} };
+    JuiceModel.hideNormal(R, true);
+    this.mounts = this.mounts || [['mHandR', 'hand_r'], ['mHandL', 'hand_l']];
+    for (const [m] of this.mounts) if (R[m] && !R[m].userData.p0) R[m].userData.p0 = R[m].position.clone();
+  },
+  detach(R) {
+    const J = R.bunny; R.body.remove(J.model); J.mixer.stopAllAction(); J.mat.dispose(); R.bunny = null;
+    JuiceModel.hideNormal(R, false);
+    for (const [m] of this.mounts) if (R[m] && R[m].userData.p0) R[m].position.copy(R[m].userData.p0);
+  },
+  pose(R, a) {
+    const J = R.bunny, B = J.B;
+    // 1. play on him every clip the normal body is playing, at the same point and with the same blend
+    for (const lay of [R.L, R.U]) for (const name in lay.acts) {
+      const src = lay.acts[name], c = this.clips[name.replace(/^Bun_/, '')]; if (!c) continue;
+      const id = lay.set + name, dst = J.acts[id] || (J.acts[id] = J.mixer.clipAction(c[lay.set]));
+      const w = src.enabled && src.isScheduled() ? src.getEffectiveWeight() : 0;
+      if (w > 0.001) {
+        if (!dst.isScheduled()) dst.play();
+        dst.enabled = true; dst.paused = true; dst.setEffectiveWeight(w);
+        const sd = src.getClip().duration; dst.time = sd > 0 ? Math.min(c.dur - 1e-4, (src.time / sd) * c.dur) : 0;   // (a clip held on its last frame, like falling down, stays there)
+      } else if (dst.isScheduled()) dst.stop();
+    }
+    J.mixer.update(0);
+    // 2. the turns the game adds on top of the clips (legs toward the run, leaning to aim, the grip): the same on him
+    if (R.pure) CharModel.TWIST.forEach((n, i) => { const b = B[n]; if (!b) return; _bnQ.copy(R.pure[i]).invert().premultiply(R.B[n].quaternion); b.quaternion.premultiply(_bnQ); });
+    // 3. what is in his hands moves to his own hands
+    R.root.updateMatrixWorld(true);
+    for (const [m, bone] of this.mounts) {
+      const g = R[m]; if (!g || !B[bone] || !g.userData.p0) continue;
+      g.position.copy(g.userData.p0); g.updateMatrixWorld(true);
+      B[bone].getWorldPosition(_bnV); R.B[bone].getWorldPosition(_bnV2);
+      g.getWorldPosition(_bnV3).add(_bnV).sub(_bnV2);
+      g.position.copy(g.parent.worldToLocal(_bnV3));
+    }
+    // the red glow while knocked down
+    const red = !!(a && a.crawl && a.alive);
+    J.mat.emissive.setHex(red ? 0x9a0000 : 0); J.mat.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(performance.now() / 180) : 1;
   },
   // [clip, how many times it plays]
   FIDGETS: [['Idle_FoldArms', 2], ['Idle_ShakeOff', 1], ['Idle_TalkingPhone', 2], ['Idle_Listening', 2], ['Angry', 3], ['Confused', 1], ['Head_Nod', 3]],
   // which clips he plays instead of the normal ones (called from CharModel.animate while he is worn)
   moves(R, a, dt, base, full, ts, sp, gun) {
-    const o = this.choose(R, a, dt, base, full, ts, sp, gun), J = R.bunny;
-    if (J) J.lift = (J.lift || 0) + ((o.base === 'Bun_Sleeping' ? this.SLEEP_LIFT : 0) - (J.lift || 0)) * Math.min(1, dt * 3);   // lying down his big belly would sink into the ground
-    return o;
-  },
-  SLEEP_LIFT: 0.2,
-  choose(R, a, dt, base, full, ts, sp, gun) {
     const st = R.st, C = CharModel.clips; let noTool = false;
     st.bunCrouch = false;
     if (full || !a.onGround || a.state !== 'ground' || !C.Bun_Walk_Large) { st.bunStill = 0; st.bunFid = null; return { base, ts, noTool }; }
@@ -9274,9 +9325,7 @@ const BunnyModel = Object.assign(Object.create(JuiceModel), {
     if (f.name) return { base: 'Bun_' + f.name, ts: 1, noTool: f.name !== 'Head_Nod' && f.name !== 'Angry' };
     return { base, ts, noTool };
   },
-  wanted(R) { return !R.lite && R.outfitId === 'bigbun'; },
-  variant() { return ''; },
-});
+};
 
 // =====================================================================
 //  Bots: drop, loot, rotate with the storm, fight, heal, build cover
@@ -15106,6 +15155,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T05:30Z', kind: 'fix', title: 'BIG CHUNGUS plays his own animations', notes: [
+    'BIG CHUNGUS no longer copies the normal character\'s pose. Every move he makes now comes from his own animations: standing, running, jumping, gliding, swimming, emotes, swinging the pickaxe and holding guns.',
+    'His arms and legs no longer look stretched or stiff, and whatever he holds stays in his own hands.',
+  ] },
   { date: '2026-12-09T04:40Z', kind: 'small', title: 'BIG CHUNGUS moves like himself', notes: [
     'BIG CHUNGUS now has his own animations: a big heavy walk and his own crouch.',
     'When he stands still he folds his arms, shakes it off, takes a phone call, stomps, looks confused or nods along.',

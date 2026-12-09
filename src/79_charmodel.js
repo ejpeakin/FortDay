@@ -847,7 +847,7 @@ const CharModel = {
   },
   // a crawling player glows red so everyone can see they are hurt
   redTint(R, a) {
-    if (R.juice || R.maria || R.wardenBody) return;   // the detailed bodies (Juice Earth, Maria, the Warden) glow on their own
+    if (R.juice || R.maria || R.wardenBody || R.bunny) return;   // the detailed bodies (Juice Earth, Maria, the Warden, BIG CHUNGUS) glow on their own
     const want = !!(a.crawl && a.alive);
     if (want) {
       const base = R._redBase && R.mesh.material === R._redMat ? R._redBase : R.mesh.material;
