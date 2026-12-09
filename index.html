@@ -119,17 +119,6 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 #readyBtn .rb-sub{color:#e6f1ff}
 #readyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #144bb0}
 @keyframes playGlow{0%,100%{box-shadow:0 5px 0 #144bb0,0 10px 24px rgba(47,134,255,.35)}50%{box-shadow:0 5px 0 #144bb0,0 10px 34px rgba(47,134,255,.6)}}
-/* the season card on the Play tab: what's on now, your level, today's bonus and a featured item */
-.season-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;overflow:hidden;
-  background:linear-gradient(135deg,rgba(10,30,70,.92),rgba(26,70,150,.9));border:1px solid rgba(150,195,255,.3);border-left:3px solid #4fb0ff;box-shadow:0 8px 22px rgba(0,0,0,.35)}
-.sc-top{display:flex;justify-content:space-between;align-items:center;font:800 11px var(--f-body);letter-spacing:.12em;text-transform:uppercase}
-.sc-k{color:#7fe8ff}.sc-left{color:#ffd84a}
-.sc-name{font-family:var(--f-display);font-weight:900;font-style:italic;font-size:26px;line-height:1;text-transform:uppercase;letter-spacing:.01em}
-.sc-lvl{display:flex;justify-content:space-between;font:700 12.5px var(--f-body);color:#e8f1ff}.sc-lvl .num{color:var(--mute)}
-.sc-bar{height:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}.sc-bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#4fb0ff,#7fe8ff);transition:width .6s}
-.sc-daily{font:600 12px var(--f-body);color:#cfe9ff}.sc-daily b{color:#7dffb0}
-.sc-feat{display:flex;align-items:center;gap:8px;margin-top:2px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,216,74,.35);background:rgba(10,8,30,.45);color:#fff;font:700 12.5px var(--f-body);text-align:left;cursor:pointer}
-.sc-feat:hover{background:rgba(255,216,74,.14)}.sc-feat em{font-style:normal;color:#ffd84a;margin-left:auto;white-space:nowrap}.sc-feat i{font-style:normal;font:800 10px var(--f-body);letter-spacing:.1em;color:#7fe8ff}
 #readyBtn{position:relative;overflow:hidden;transition:transform .15s,filter .15s}
 #readyBtn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.07)}
 #readyBtn::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:playShine 3.4s ease-in-out infinite;pointer-events:none}
@@ -1149,14 +1138,6 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
         <summary><span class="w-k">Party</span><b id="partySum">Play with friends</b><span class="w-sub" id="partySub">Make a room and share its code</span></summary>
         <div class="mp" id="mpBox"></div>
       </details>
-      <div class="season-card" id="seasonCard">
-        <div class="sc-top"><span class="sc-k" id="scKicker">Season 1</span><span class="sc-left" id="scLeft"></span></div>
-        <b class="sc-name" id="scName">Music Festival 2026</b>
-        <div class="sc-lvl"><span id="scLvl">Level 1</span><span class="num" id="scXp"></span></div>
-        <div class="sc-bar"><i id="scFill"></i></div>
-        <div class="sc-daily" id="scDaily"></div>
-        <button class="sc-feat" id="scFeat" type="button" title="Open the Item Shop"></button>
-      </div>
     </section>
 
     <section class="panel shop" id="tab-locker" hidden>
@@ -1547,7 +1528,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-2032';
+const BUILD_ID = '1209-2057';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -15039,20 +15020,6 @@ const Lobby = {
     this.stage(dt);
     renderer.render(this.scene, this.cam);
   },
-  // the season card: the season's name, days left, your level and XP, today's bonus and a featured shop item
-  seasonCard() {
-    if (!$('seasonCard')) return;
-    const d = Profile.d, sid = Season.id(), dl = Season.daysLeft(), lv = Profile.tier(), xp = d.seasonXp % XP_PER_LEVEL;
-    $('scKicker').textContent = 'Season ' + (sid + 1); $('scName').textContent = Season.name();
-    $('scLeft').textContent = dl <= 1 ? 'Last day' : dl + ' days left';
-    $('scLvl').textContent = 'Level ' + lv; $('scXp').textContent = xp.toLocaleString() + ' / ' + XP_PER_LEVEL.toLocaleString() + ' XP';
-    $('scFill').style.width = (xp / XP_PER_LEVEL * 100).toFixed(1) + '%';
-    $('scDaily').innerHTML = (d.lastDaily || 0) >= Profile.today() ? 'Daily bonus <b>+' + DAILY_XP + ' XP collected</b> · come back tomorrow' : 'Open FortDay each day for <b>+' + DAILY_XP + ' XP</b>';
-    // one shop item in the spotlight each day
-    const pool = COS.outfit.filter(c => shopSells(c) && c.unlock === 'shop' && !c.retired && !Profile.owns(c) && !(c.limitedSeason != null && sid > c.limitedSeason) && !Xmas.gone(c));
-    const f = $('scFeat'); f.hidden = !pool.length;
-    if (pool.length) { const it = (Xmas.live && pool.find(c => c.xmas)) || pool.find(c => c.id === 'nova') || pool[Profile.today() % pool.length]; this.featured = it; f.innerHTML = '<i>FEATURED</i><span></span><em>' + (it.price || 0).toLocaleString() + ' FortBux</em>'; f.querySelector('span').textContent = it.name; }
-  },
   // what PLAY will start, in plain words (shown on the button)
   summary() {
     const d = Profile.d, m = MODE_NAME[d.mode] || 'Solo';
@@ -15072,7 +15039,6 @@ const Lobby = {
     if (guest && !$('modeMenu').hidden) $('modeMenu').hidden = true;
   },
   bindUI() {
-    $('scFeat').addEventListener('click', () => { Sfx.init(); if (!this.featured) return; this.tab = 'shop'; this.shopSel = { cat: 'outfit', id: this.featured.id }; this.refresh(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (this.fest) this.screenTex(); });   // redraw the stage screen once the display font has loaded
     // Enter starts the match from the lobby (not while typing, or while a menu or the opening is up)
     addEventListener('keydown', e => {
@@ -15241,7 +15207,6 @@ const Lobby = {
   refresh() {
     const d = Profile.d;
     Net.render(); $('buildTag').textContent = 'build ' + BUILD_ID;
-    this.seasonCard();
     { const newish = !d.tutDone && (d.matches || 0) < 3;
       $('tutBtn').hidden = !!d.tutDone; $('tutBadge').hidden = !newish; $('tutBtn').classList.toggle('new', newish); $('tutBtn').classList.toggle('small', !newish); }
     { const el = $('coinLbl'), nv = d.coins.toLocaleString(); if (el.textContent !== nv && el.textContent !== '0') { const box = el.parentElement; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); } el.textContent = nv; }   // the FortBux counter bounces when it changes
@@ -15710,6 +15675,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T20:59Z', kind: 'small', title: 'Season card taken out of the lobby', notes: [
+    'The Season card (season name, days left, your level and XP bar, daily bonus and featured item) is no longer on the Play tab. Your level, XP and daily bonus work as before, and the Pass tab still shows your progress.',
+  ] },
   { date: '2026-12-09T20:34Z', kind: 'fix', title: 'Create room and Join room can be clicked again', notes: [
     'Messages in the lobby (the management team\'s note, daily bonuses, friend invites) used to sit on top of the Play With Friends panel, so on many laptops and Chromebooks they covered the Create room button and your name box. They now show at the bottom left, over the stage, and never cover Create room, Join room, the mode or PLAY.',
     'If the online play service doesn\'t answer when you create a room, you now get a message after 15 seconds instead of "Connecting…" forever.',

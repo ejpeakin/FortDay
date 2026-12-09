@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T20:59Z', kind: 'small', title: 'Season card taken out of the lobby', notes: [
+    'The Season card (season name, days left, your level and XP bar, daily bonus and featured item) is no longer on the Play tab. Your level, XP and daily bonus work as before, and the Pass tab still shows your progress.',
+  ] },
   { date: '2026-12-09T20:34Z', kind: 'fix', title: 'Create room and Join room can be clicked again', notes: [
     'Messages in the lobby (the management team\'s note, daily bonuses, friend invites) used to sit on top of the Play With Friends panel, so on many laptops and Chromebooks they covered the Create room button and your name box. They now show at the bottom left, over the stage, and never cover Create room, Join room, the mode or PLAY.',
     'If the online play service doesn\'t answer when you create a room, you now get a message after 15 seconds instead of "Connecting…" forever.',

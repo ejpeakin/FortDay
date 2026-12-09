@@ -233,20 +233,6 @@ const Lobby = {
     this.stage(dt);
     renderer.render(this.scene, this.cam);
   },
-  // the season card: the season's name, days left, your level and XP, today's bonus and a featured shop item
-  seasonCard() {
-    if (!$('seasonCard')) return;
-    const d = Profile.d, sid = Season.id(), dl = Season.daysLeft(), lv = Profile.tier(), xp = d.seasonXp % XP_PER_LEVEL;
-    $('scKicker').textContent = 'Season ' + (sid + 1); $('scName').textContent = Season.name();
-    $('scLeft').textContent = dl <= 1 ? 'Last day' : dl + ' days left';
-    $('scLvl').textContent = 'Level ' + lv; $('scXp').textContent = xp.toLocaleString() + ' / ' + XP_PER_LEVEL.toLocaleString() + ' XP';
-    $('scFill').style.width = (xp / XP_PER_LEVEL * 100).toFixed(1) + '%';
-    $('scDaily').innerHTML = (d.lastDaily || 0) >= Profile.today() ? 'Daily bonus <b>+' + DAILY_XP + ' XP collected</b> · come back tomorrow' : 'Open FortDay each day for <b>+' + DAILY_XP + ' XP</b>';
-    // one shop item in the spotlight each day
-    const pool = COS.outfit.filter(c => shopSells(c) && c.unlock === 'shop' && !c.retired && !Profile.owns(c) && !(c.limitedSeason != null && sid > c.limitedSeason) && !Xmas.gone(c));
-    const f = $('scFeat'); f.hidden = !pool.length;
-    if (pool.length) { const it = (Xmas.live && pool.find(c => c.xmas)) || pool.find(c => c.id === 'nova') || pool[Profile.today() % pool.length]; this.featured = it; f.innerHTML = '<i>FEATURED</i><span></span><em>' + (it.price || 0).toLocaleString() + ' FortBux</em>'; f.querySelector('span').textContent = it.name; }
-  },
   // what PLAY will start, in plain words (shown on the button)
   summary() {
     const d = Profile.d, m = MODE_NAME[d.mode] || 'Solo';
@@ -266,7 +252,6 @@ const Lobby = {
     if (guest && !$('modeMenu').hidden) $('modeMenu').hidden = true;
   },
   bindUI() {
-    $('scFeat').addEventListener('click', () => { Sfx.init(); if (!this.featured) return; this.tab = 'shop'; this.shopSel = { cat: 'outfit', id: this.featured.id }; this.refresh(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (this.fest) this.screenTex(); });   // redraw the stage screen once the display font has loaded
     // Enter starts the match from the lobby (not while typing, or while a menu or the opening is up)
     addEventListener('keydown', e => {
@@ -435,7 +420,6 @@ const Lobby = {
   refresh() {
     const d = Profile.d;
     Net.render(); $('buildTag').textContent = 'build ' + BUILD_ID;
-    this.seasonCard();
     { const newish = !d.tutDone && (d.matches || 0) < 3;
       $('tutBtn').hidden = !!d.tutDone; $('tutBadge').hidden = !newish; $('tutBtn').classList.toggle('new', newish); $('tutBtn').classList.toggle('small', !newish); }
     { const el = $('coinLbl'), nv = d.coins.toLocaleString(); if (el.textContent !== nv && el.textContent !== '0') { const box = el.parentElement; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); } el.textContent = nv; }   // the FortBux counter bounces when it changes
