@@ -80,10 +80,13 @@ const JuiceModel = {
     }
     this.P = P; this.Q = Q;
     // what each bone keeps: mapped bones keep their turn relative to the normal bone, the others keep their place on the parent
+    // (a body that keeps its own straight back measures its back, neck and head from the normal body standing in its idle:
+    //  at rest the normal neck is bent forward and to one side, and straightening that bend would tip their heads over)
+    const ref = this.ownSpine ? this.idleRef(T) : null;
     this.D = []; this.off = []; this.E = [];
     for (let i = 0; i < N; i++) {
-      const gn = JUICE_MAP[this.names[i]], p = this.par[i];
-      this.D[i] = gn && gQ[gn] ? { bone: gn, q: gQ[gn].clone().invert().multiply(Q[i]) } : null;
+      const gn = JUICE_MAP[this.names[i]], p = this.par[i], g0 = ref && ref[gn] || gQ[gn];
+      this.D[i] = gn && gQ[gn] ? { bone: gn, q: g0.clone().invert().multiply(Q[i]) } : null;
       if (p >= 0) { const qi = Q[p].clone().invert(); this.off[i] = P[i].clone().sub(P[p]).applyQuaternion(qi); this.E[i] = qi.multiply(Q[i]); }
     }
     this.hips = idx.Hips; this.footOff = {};
@@ -104,6 +107,27 @@ const JuiceModel = {
       }
     }
     this.byU = {}; this.byL = {}; for (const L of this.limbs) { this.byU[L.u] = L; this.byL[L.l] = L; }
+  },
+  // how the normal body's back, neck and head turn when it stands in its idle (averaged over the clip), measured once
+  idleRef(T) {
+    if (JuiceModel._idle !== undefined) return JuiceModel._idle;
+    const c = CharModel.clips.Idle_A; if (!c || !T.mixer) return (JuiceModel._idle = null);
+    const keep = []; T.root.traverse(o => keep.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]));
+    const mx = new THREE.AnimationMixer(T.mixer.getRoot()), acts = [mx.clipAction(c.L), mx.clipAction(c.U)], names = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'], sum = {};
+    acts.forEach(x => x.play());
+    for (let k = 0; k < 8; k++) {
+      acts.forEach(x => { x.time = k / 8 * c.dur; }); mx.update(0); T.root.updateMatrixWorld(true);
+      for (const n of names) {
+        T.B[n].matrixWorld.decompose(_jzV, _jzQ, _jzS); const s = sum[n] || (sum[n] = new THREE.Vector4());
+        const f = s.x * _jzQ.x + s.y * _jzQ.y + s.z * _jzQ.z + s.w * _jzQ.w < 0 ? -1 : 1;
+        s.x += f * _jzQ.x; s.y += f * _jzQ.y; s.z += f * _jzQ.z; s.w += f * _jzQ.w;
+      }
+    }
+    mx.stopAllAction(); mx.uncacheRoot(mx.getRoot());
+    for (const [o, p, q, s] of keep) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }
+    T.root.updateMatrixWorld(true);
+    const out = {}; for (const n of names) { const s = sum[n].normalize(); out[n] = new THREE.Quaternion(s.x, s.y, s.z, s.w); }
+    return (JuiceModel._idle = out);
   },
   wanted(R) { return !R.lite && (R.outfitId === 'nova' || R.outfitId === 'novax' || R.outfitId === 'moonwalk'); },
   // which colours the body wears: '' as made, 'x' the Holiday Edition (Christmas Takeover)

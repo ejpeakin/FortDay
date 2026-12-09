@@ -1541,7 +1541,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-1711';
+const BUILD_ID = '1209-1801';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -8892,6 +8892,7 @@ const CharModel = {
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
       if (!a.onGround) { if (a.longJ) { base = 'Idle_A'; ts = 0.2; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
+      else if ((st.landT || 0) > 0.14) { base = 'Idle_A'; ts = 0.2; }   // landing it: both feet down for a moment, then run on
       else if (sp > 0.6) {
         // legs lean toward the run direction (at most ~40 degrees); running backwards switches with hysteresis so it never flip-flops
         let ph = Math.atan2(lx, lz);
@@ -8963,43 +8964,59 @@ const CharModel = {
       bend(B.spine_02, mv.spine); bend(B.neck_01, mv.neck); bend(B.upperarm_l, mv.armL); bend(B.upperarm_r, mv.armR); bend(B.lowerarm_l, mv.foreL); bend(B.lowerarm_r, mv.foreR);
       R.root.rotation.y += mv.yaw; oy += mv.lift;
     }
-    // ---- sprint-jump: a leap that moves through the flight instead of one frozen pose.
-    // u runs from take-off (0) through the top of the jump (0.5) to touch-down (1), read from how fast you're rising or falling.
-    // Take-off: knee driven up, push leg straight back, lean in. Top: the legs scissor past each other and the arms swap.
-    // Coming down: both legs reach forward. Landing: a quick knee-bend squash.
+    // ---- sprint-jump: a long-jumper's leap that moves through the whole flight.
+    // u runs from take-off (0) through the top of the jump (0.5) to touch-down (1), read from how fast you're rising or falling,
+    // and the body flows through five poses (LEAP_KEYS): lean in off the take-off with one knee driven up and the push leg
+    // straight back; a wide split stride through the air; the hang at the top (chest open, both arms swept up and out, the
+    // back leg swinging through); arms and legs swinging forward on the way down; legs under the body at touch-down.
+    // The feet are pulled down to meet the ground as you come in, then the knees soak up the landing and you rise again.
     const lt = !full && a.state === 'ground' && a.longJ && !a.onGround ? 1 : 0;
     if (lt && !st.leapOn) { st.leapOn = true; st.leapT = 0; }
-    if (!lt && st.leapOn) { st.leapOn = false; if (a.onGround && a.alive && !full) st.landT = 0.3; }
-    if (lt) st.leapT += dt;
-    st.leap = (st.leap || 0) + (lt - (st.leap || 0)) * Math.min(1, dt * (lt ? 18 : 9));
+    if (!lt && st.leapOn) { st.leapOn = false; if (a.onGround && a.alive && !full) st.landT = LEAP_LAND; }
+    if (lt) { st.leapT += dt; st.leapU = clamp((JUMP * 1.08 - a.vel.y) / (2 * JUMP * 1.08), 0, 1); }
+    st.leap = (st.leap || 0) + (lt - (st.leap || 0)) * Math.min(1, dt * (lt ? 18 : 14));
     st.landT = Math.max(0, (st.landT || 0) - dt);
-    const landK = st.landT > 0 ? Math.sin(st.landT / 0.3 * Math.PI) : 0;
+    const lss = x => x * x * (3 - 2 * x), lk = 1 - st.landT / LEAP_LAND;
+    const landK = st.landT > 0 ? (lk < 0.22 ? lss(lk / 0.22) : 1 - lss((lk - 0.22) / 0.78)) : 0;   // a quick squash, a slower rise
+    let leapPitch = 0;
     if (st.leap > 0.01 || landK > 0.01) {
-      R.root.updateMatrixWorld(true);
-      const right = _cmV2.copy(X_AXIS).applyQuaternion(R.root.getWorldQuaternion(_cmQ3));
-      const bend = (bone, ang) => { if (!bone || Math.abs(ang) < 1e-4) return; bone.parent.getWorldQuaternion(_cmQ3).invert(); _cmV.copy(right).applyQuaternion(_cmQ3); _cmQ2.setFromAxisAngle(_cmV, ang); bone.quaternion.premultiply(_cmQ2); bone.updateMatrixWorld(true); };
+      R.body.position.set(0, oy, 0); R.body.rotation.x = 0; R.root.updateMatrixWorld(true);   // (measure the feet without last frame's tip and drop)
+      const rq = R.root.getWorldQuaternion(_cmQ3), right = _cmV2.copy(X_AXIS).applyQuaternion(rq), fwd = _lpV.set(0, 0, 1).applyQuaternion(rq);
+      const turnW = (bone, axis, ang) => { if (!bone || Math.abs(ang) < 1e-4) return; bone.parent.getWorldQuaternion(_lpQ).invert(); _cmV.copy(axis).applyQuaternion(_lpQ); _cmQ2.setFromAxisAngle(_cmV, ang); bone.quaternion.premultiply(_cmQ2); bone.updateMatrixWorld(true); };
+      const bend = (bone, ang) => turnW(bone, right, ang), out = (bone, sd, ang) => turnW(bone, fwd, sd === '_l' ? ang : -ang);
+      // how far the lower foot is above where it would stand on the ground (the run clip itself has moments with both feet up)
+      const sc = R.root.scale.y, ground = R.root.matrixWorld.elements[13] + LEAP_ANKLE * sc;
+      const footY = () => Math.min(B.foot_l.getWorldPosition(_lpV2).y, B.foot_r.getWorldPosition(_lpV3).y) - ground;
       const [L, T] = a.leapSide ? ['_l', '_r'] : ['_r', '_l'];
+      let plant = 0;
       if (st.leap > 0.01) {
-        const v0 = JUMP * 1.08, u = clamp((v0 - a.vel.y) / (2 * v0), 0, 1), ss = x => x * x * (3 - 2 * x);
-        // poses: [spine, lead thigh, lead calf, trail thigh, trail calf, arm on the trail side, arm on the lead side]
-        const P0 = [0.38, -1.25, 1.35, 0.62, 0.25, -1.15, 0.75], P1 = [0.22, 0.25, 1.25, -0.95, 0.55, 0.65, -0.95], P2 = [0.5, -1.2, 0.85, -1.15, 0.95, -0.9, -0.9];
-        const [A0, A1, w] = u < 0.55 ? [P0, P1, ss(u / 0.55)] : [P1, P2, ss((u - 0.55) / 0.45)], k = st.leap;
-        const p = A0.map((x, i) => (x + (A1[i] - x) * w) * k);
-        bend(B.spine_01, p[0]); bend(B['thigh' + L], p[1]); bend(B['calf' + L], p[2]); bend(B['thigh' + T], p[3]); bend(B['calf' + T], p[4]);
-        bend(B['foot' + L], -0.25 * k); bend(B['foot' + T], 0.35 * k * (1 - w));
-        if (!gun) { bend(B['upperarm' + T], p[5]); bend(B['upperarm' + L], p[6]); bend(B['lowerarm' + T], -0.6 * k); bend(B['lowerarm' + L], -0.6 * k); }
+        // the pose at u: a smooth curve through the five key poses (Catmull-Rom)
+        const u = st.leapU || 0, K = LEAP_KEYS, U = LEAP_U; let j = 0; while (j < U.length - 2 && u > U[j + 1]) j++;
+        const t = clamp((u - U[j]) / (U[j + 1] - U[j]), 0, 1), t2 = t * t, t3 = t2 * t, k = st.leap;
+        const P0 = K[Math.max(0, j - 1)], P1 = K[j], P2 = K[j + 1], P3 = K[Math.min(K.length - 1, j + 2)];
+        const p = P1.map((x, i) => k * 0.5 * (2 * x + (P2[i] - P0[i]) * t + (2 * P0[i] - 5 * x + 4 * P2[i] - P3[i]) * t2 + (3 * x - P0[i] - 3 * P2[i] + P3[i]) * t3));
+        // [spine, chest, neck, lead thigh, lead calf, trail thigh, trail calf, lead foot, trail foot, arm on the trail side, arm on the lead side, their forearms, arms out, whole-body pitch]
+        bend(B.spine_01, p[0]); bend(B.spine_03, p[1]); bend(B.neck_01, p[2]);
+        bend(B['thigh' + L], p[3]); bend(B['calf' + L], p[4]); bend(B['thigh' + T], p[5]); bend(B['calf' + T], p[6]);
+        bend(B['foot' + L], p[7]); bend(B['foot' + T], p[8]);
+        if (!gun) {
+          out(B['upperarm' + T], T, p[13]); out(B['upperarm' + L], L, p[13]);   // (spread first, then swing: the other way round a raised arm would swing inward)
+          bend(B['upperarm' + T], p[9]); bend(B['upperarm' + L], p[10]); bend(B['lowerarm' + T], p[11]); bend(B['lowerarm' + L], p[12]);
+        }
+        leapPitch = p[14];
+        plant = lt ? k * lss(clamp((u - 0.7) / 0.3, 0, 1)) : k;   // coming in to land: bring the feet down to the ground
       }
-      if (landK > 0.01) {   // soak up the landing
-        if (!R.legLen) { const p1 = B.thigh_l.getWorldPosition(new THREE.Vector3()), p2 = B.calf_l.getWorldPosition(new THREE.Vector3()), p3 = B.foot_l.getWorldPosition(new THREE.Vector3()); R.legLen = (p1.distanceTo(p2) + p2.distanceTo(p3)) / R.root.scale.y; }
-        const th = 0.75 * landK;
-        bend(B.spine_01, 0.4 * landK);
+      if (landK > 0.01) {   // soak up the landing: knees bend deep, the body folds forward, arms come forward for balance
+        const th = 0.68 * landK;
+        bend(B.spine_01, 0.42 * landK); bend(B.neck_01, -0.25 * landK);
         for (const sd of ['_l', '_r']) { bend(B['thigh' + sd], -th); bend(B['calf' + sd], 2 * th); bend(B['foot' + sd], -th); }
-        if (!gun) for (const sd of ['_l', '_r']) bend(B['upperarm' + sd], -0.7 * landK);
-        oy -= R.legLen * (1 - Math.cos(th));
+        if (!gun) for (const sd of ['_l', '_r']) { out(B['upperarm' + sd], sd, 0.18 * landK); bend(B['upperarm' + sd], -0.75 * landK); bend(B['lowerarm' + sd], -0.5 * landK); }
+        plant = Math.max(plant, Math.min(1, landK * 3));   // feet stay on the ground until you're nearly back up
       }
+      if (plant > 0.001) oy -= footY() / sc * plant;
     }
     if (a.state === 'sky') { const tilt = 0.08 + (a.dive || 0) * 1.05, h = 1.3; R.body.rotation.x = tilt; R.body.position.set(0, h - h * Math.cos(tilt), -h * Math.sin(tilt)); }
-    else { R.body.rotation.x = 0; R.body.position.set(0, oy, 0); }
+    else { const h = 0.95; R.body.rotation.x = leapPitch; R.body.position.set(0, oy + h - h * Math.cos(leapPitch), -h * Math.sin(leapPitch)); }   // (a leap tips the whole body about the hips)
     R.root.updateMatrixWorld(true);
     // ---- held things
     if (R.lite) {
@@ -9090,6 +9107,17 @@ function armIK(up, lo, hand, target, pole) {
   aimBone(lo, _ikT.copy(H2).sub(E2).normalize(), wrist.sub(E2).normalize());
 }
 const X_AXIS = new THREE.Vector3(1, 0, 0), Y_AXIS = new THREE.Vector3(0, 1, 0);
+// the sprint-jump's key poses, at these points of the flight (radians; see the sprint-jump in CharModel.animate)
+const LEAP_U = [0, 0.28, 0.52, 0.78, 1], LEAP_LAND = 0.38, LEAP_ANKLE = 0.098;   // (the ankle's height when a foot stands flat)
+const LEAP_KEYS = [
+  //  spine  chest  neck   leadThigh leadCalf trailThigh trailCalf leadFoot trailFoot armTrail armLead foreTrail foreLead armsOut pitch
+  [0.32,  0.08, -0.2,  -1.35, 1.5,  0.6,   0.18, -0.15, 0.55, -1.35, 0.9,  -1.1,  -0.25, 0.08, 0.1],     // take-off: lean in, knee up, push leg back
+  [0.16,  0.04, -0.12, -1.1,  0.5,  0.8,   0.95, -0.2,  0.45, -1.75, 1.0,  -0.35, -0.45, 0.22, 0.06],    // a wide split stride through the air
+  [-0.12, -0.1, -0.08, -0.6,  1.2,  -0.25, 1.55, -0.1,  0.3,  -2.0,  -1.9, -0.3,  -0.3,  0.85, 0],       // the hang: chest open, arms spread up and out
+  [0.42,  0.12, 0,     -1.5,  0.65, -1.35, 0.75, -0.25, -0.25, -1.05, -0.95, -0.35, -0.35, 0.2, -0.04],  // arms and legs swing forward
+  [0.45,  0.1,  -0.12, -1.05, 1.35, -0.9,  1.25, -0.3,  -0.3, -0.75, -0.7, -0.6,  -0.6,  0.1, 0],        // touch-down: legs under the body
+];
+const _lpV = new THREE.Vector3(), _lpV2 = new THREE.Vector3(), _lpV3 = new THREE.Vector3(), _lpQ = new THREE.Quaternion();
 
 // One entry point for every rig: the uploaded model when it is ready, the built-in body otherwise.
 function makeRig(eq) { return CharModel.ready ? CharModel.make(eq) : buildCharacter(eq); }
@@ -9215,10 +9243,13 @@ const JuiceModel = {
     }
     this.P = P; this.Q = Q;
     // what each bone keeps: mapped bones keep their turn relative to the normal bone, the others keep their place on the parent
+    // (a body that keeps its own straight back measures its back, neck and head from the normal body standing in its idle:
+    //  at rest the normal neck is bent forward and to one side, and straightening that bend would tip their heads over)
+    const ref = this.ownSpine ? this.idleRef(T) : null;
     this.D = []; this.off = []; this.E = [];
     for (let i = 0; i < N; i++) {
-      const gn = JUICE_MAP[this.names[i]], p = this.par[i];
-      this.D[i] = gn && gQ[gn] ? { bone: gn, q: gQ[gn].clone().invert().multiply(Q[i]) } : null;
+      const gn = JUICE_MAP[this.names[i]], p = this.par[i], g0 = ref && ref[gn] || gQ[gn];
+      this.D[i] = gn && gQ[gn] ? { bone: gn, q: g0.clone().invert().multiply(Q[i]) } : null;
       if (p >= 0) { const qi = Q[p].clone().invert(); this.off[i] = P[i].clone().sub(P[p]).applyQuaternion(qi); this.E[i] = qi.multiply(Q[i]); }
     }
     this.hips = idx.Hips; this.footOff = {};
@@ -9239,6 +9270,27 @@ const JuiceModel = {
       }
     }
     this.byU = {}; this.byL = {}; for (const L of this.limbs) { this.byU[L.u] = L; this.byL[L.l] = L; }
+  },
+  // how the normal body's back, neck and head turn when it stands in its idle (averaged over the clip), measured once
+  idleRef(T) {
+    if (JuiceModel._idle !== undefined) return JuiceModel._idle;
+    const c = CharModel.clips.Idle_A; if (!c || !T.mixer) return (JuiceModel._idle = null);
+    const keep = []; T.root.traverse(o => keep.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]));
+    const mx = new THREE.AnimationMixer(T.mixer.getRoot()), acts = [mx.clipAction(c.L), mx.clipAction(c.U)], names = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'], sum = {};
+    acts.forEach(x => x.play());
+    for (let k = 0; k < 8; k++) {
+      acts.forEach(x => { x.time = k / 8 * c.dur; }); mx.update(0); T.root.updateMatrixWorld(true);
+      for (const n of names) {
+        T.B[n].matrixWorld.decompose(_jzV, _jzQ, _jzS); const s = sum[n] || (sum[n] = new THREE.Vector4());
+        const f = s.x * _jzQ.x + s.y * _jzQ.y + s.z * _jzQ.z + s.w * _jzQ.w < 0 ? -1 : 1;
+        s.x += f * _jzQ.x; s.y += f * _jzQ.y; s.z += f * _jzQ.z; s.w += f * _jzQ.w;
+      }
+    }
+    mx.stopAllAction(); mx.uncacheRoot(mx.getRoot());
+    for (const [o, p, q, s] of keep) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }
+    T.root.updateMatrixWorld(true);
+    const out = {}; for (const n of names) { const s = sum[n].normalize(); out[n] = new THREE.Quaternion(s.x, s.y, s.z, s.w); }
+    return (JuiceModel._idle = out);
   },
   wanted(R) { return !R.lite && (R.outfitId === 'nova' || R.outfitId === 'novax' || R.outfitId === 'moonwalk'); },
   // which colours the body wears: '' as made, 'x' the Holiday Edition (Christmas Takeover)
@@ -15433,6 +15485,14 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T18:10Z', kind: 'small', title: 'A better sprint-jump', notes: [
+    'The sprint-jump is now a real leap: you lean into the take-off with one knee driven up, stretch into a wide stride through the air, spread your arms up and out at the top, then swing your arms and legs forward to land.',
+    'You land on both feet, sink into a quick knee-bend and run on, with your feet staying on the ground the whole time.',
+    'It works on every skin, Santa and Santa\'s Slave included.',
+  ] },
+  { date: '2026-12-09T18:10Z', kind: 'fix', title: 'Santa\'s head no longer tips to one side', notes: [
+    'Santa (and Santa\'s Slave) no longer tilt their heads and lean to one side. Their back, neck and head now stand as straight as their own model and move like everyone else\'s when they run, aim and look around.',
+  ] },
   { date: '2026-12-09T17:21Z', kind: 'fix', title: 'Santa and Santa\'s Slave stand up straight', notes: [
     'Santa and Santa\'s Slave no longer hunch forward with their heads tipped to one side. They stand, run and aim as straight as everyone else.',
     'The backpack now sits on their backs instead of floating behind them, and it is a little smaller on Santa\'s Slave to fit him.',

@@ -19,6 +19,14 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T18:10Z', kind: 'small', title: 'A better sprint-jump', notes: [
+    'The sprint-jump is now a real leap: you lean into the take-off with one knee driven up, stretch into a wide stride through the air, spread your arms up and out at the top, then swing your arms and legs forward to land.',
+    'You land on both feet, sink into a quick knee-bend and run on, with your feet staying on the ground the whole time.',
+    'It works on every skin, Santa and Santa\'s Slave included.',
+  ] },
+  { date: '2026-12-09T18:10Z', kind: 'fix', title: 'Santa\'s head no longer tips to one side', notes: [
+    'Santa (and Santa\'s Slave) no longer tilt their heads and lean to one side. Their back, neck and head now stand as straight as their own model and move like everyone else\'s when they run, aim and look around.',
+  ] },
   { date: '2026-12-09T17:21Z', kind: 'fix', title: 'Santa and Santa\'s Slave stand up straight', notes: [
     'Santa and Santa\'s Slave no longer hunch forward with their heads tipped to one side. They stand, run and aim as straight as everyone else.',
     'The backpack now sits on their backs instead of floating behind them, and it is a little smaller on Santa\'s Slave to fit him.',
