@@ -7,8 +7,6 @@
 const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
-const SKIN_SHOW = { bigbun: 'groove', moonwalk: 'slowmo', rae: 'wave', ranger: 'jacks', moss: 'groove', comet: 'robot', siren: 'robot', toast: 'wave', nightwarden: 'micdrop', tycoon: 'groove',
-  stormborn: 'groove', nova: 'airguitar', tripy: 'spitbars', uzi: 'spitbars', headliner: 'airguitar', week: 'groove', bruno: 'wave' };
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)
 const LOBBY_PAL = { sky: ['#071634', '#0b1f4a', '#0b1f4a', '#0e2656', '#123064'], arcA: 0x4fb0ff, arcB: 0x2f6fd8, beams: [0x4fb0ff, 0xffffff], spark: [0xffffff, 0x8fc4ff, 0x4fb0ff], accent: '#7fe8ff', glow: '#2f7bff', ring: 0x4fb0ff, side: 0x2f6fd8 };
 const Lobby = {
@@ -174,10 +172,10 @@ const Lobby = {
     const eq = this.viewEq(); this.rigKey = JSON.stringify(eq); if (this.rig) this.scene.remove(this.rig.root); this.rig = makeRig(eq); this.scene.add(this.rig.root);
     const prev = this._outfit; this._outfit = eq.outfit; if (prev && prev !== eq.outfit) this.showOff(eq.outfit);
   },
-  // a new skin on: a spin with a hop, a ring and a column of light in its rarity colour, then its signature move
+  // a new skin on: a spin with a hop, a ring and a column of light in its rarity colour (no emote: the skin just stands there after)
   showOff(id) {
-    const it = cosById('outfit', id), col = (RARITY[it.r] || RARITY[0]).hex, em = SKIN_SHOW[id] || 'groove';
-    this.show = { t: 0, emote: COS.emote.some(e => e.id === em) ? em : 'groove', yaw0: this.fake.yaw };
+    const it = cosById('outfit', id), col = (RARITY[it.r] || RARITY[0]).hex;
+    this.show = { t: 0, yaw0: this.fake.yaw };
     if (this.showFx) { this.scene.remove(this.showFx); this.showFx = null; }
     if (!Perf.on) {
       const g = new THREE.Group(), add = m => { g.add(m); return m; };
@@ -193,8 +191,7 @@ const Lobby = {
   showTick(dt, f) {
     const S = this.show; if (!S) return; S.t += dt; const t = S.t;
     if (t < 0.9) { const k = t / 0.9, e = 1 - Math.pow(1 - k, 3); f.yaw = S.yaw0 + e * TAU; f.pos.y += Math.sin(k * Math.PI) * 0.35; }   // spin and hop
-    else if (t < 3.6) { if (f.emote !== S.emote) f.emoteT = 0; f.emote = S.emote; f.emoteT += dt; }   // then the skin's own move
-    else { this.show = null; f.emote = null; }
+    else if (t > 1.7) this.show = null;   // once the light has faded
     const g = this.showFx; if (g) {
       const k = Math.min(1, t / 1.1), ring = g.children[0], beam = g.children[1], pts = g.children[2];
       ring.scale.setScalar(0.6 + k * 1.8); ring.material.opacity = 1 - k; beam.material.opacity = 0.35 * (1 - k); beam.scale.set(1 - k * 0.5, 1, 1 - k * 0.5);

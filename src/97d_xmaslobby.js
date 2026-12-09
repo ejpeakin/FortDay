@@ -4,7 +4,6 @@
 //  presents, a snowman, snow on the stage, falling snow, a warm glow, a little bell when you change tab,
 //  and the limited Christmas Takeover section of the Item Shop. Every button and menu works as before.
 // =====================================================================
-Object.assign(SKIN_SHOW, { novax: 'airguitar', kringle: 'wave', frosty: 'groove', jingle: 'jacks', rudy: 'groove' });
 const XmasLobby = {
   snow: null, bulbs: [],
   pal() {

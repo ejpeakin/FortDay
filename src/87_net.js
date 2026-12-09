@@ -75,8 +75,10 @@ const P2P = {
   host(me, tries = 0) {
     this.reset(); let code = ''; for (let i = 0; i < 4; i++) code += 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)];
     const peer = new Peer(this.pid(code), this.opts()); this.peer = peer;
+    // no answer from the broker (it can be busy, or a network may block it): say so instead of "Connecting…" forever
+    this.joinT = setTimeout(() => { if (this.peer === peer && !this.room) { this.reset(); Net.dropRoom('Could not reach the online play service. Check your connection and try again.'); } }, 15000);
     // 'open' fires again after a reconnect to the broker (it drops now and then): the room and its players carry on as they are
-    peer.on('open', () => { if (this.peer !== peer || this.room) return; this.hosting = true; this.nextId = 2; this.room = { code, host: 1, members: new Map([[1, { id: 1, conn: null, name: me.name, eq: me.eq }]]) }; this.tell(); });
+    peer.on('open', () => { if (this.peer !== peer || this.room) return; clearTimeout(this.joinT); this.hosting = true; this.nextId = 2; this.room = { code, host: 1, members: new Map([[1, { id: 1, conn: null, name: me.name, eq: me.eq }]]) }; this.tell(); });
     peer.on('connection', conn => this.accept(conn));
     peer.on('disconnected', () => { if (this.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) { /* players already linked stay linked */ } });
     peer.on('error', e => { if (this.peer !== peer) return; if (e.type === 'unavailable-id' && tries < 6) { this.host(me, tries + 1); return; } if (!this.room) { this.reset(); Net.dropRoom(this.why(e)); } });

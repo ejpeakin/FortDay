@@ -608,7 +608,7 @@ body.touch #chatHint,body.pad #chatHint{display:none}
 #clickHint{position:fixed;left:50%;top:60%;transform:translateX(-50%);z-index:15;background:rgba(6,18,46,.85);padding:10px 18px;border-radius:12px;font-weight:700;pointer-events:none}
 
 @media (max-width: 760px){
-  #lobby{grid-template-columns:1fr;grid-template-rows:auto 1fr minmax(0,52%) auto}
+  #lobby{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr minmax(0,52%) auto}   /* minmax: the column never grows past the screen */
   .side{grid-column:1;grid-row:3}
   .lb-foot{grid-column:1;grid-row:4}
   .lb-tier{margin-left:0}
@@ -680,7 +680,7 @@ body.touch #chatHint,body.pad #chatHint{display:none}
 #tutEnd{z-index:41;pointer-events:auto}
 .mp{display:flex;flex-direction:column;gap:8px}
 .mp-row{display:flex;gap:8px}
-.mp-row input{flex:1;min-width:0;background:rgba(5,14,36,.6);border:1px solid rgba(150,195,255,.25);border-radius:8px;color:var(--ink);font:600 15px var(--f-body);padding:9px 11px}
+.mp-row input{flex:1;min-width:0;width:0;background:rgba(5,14,36,.6);border:1px solid rgba(150,195,255,.25);border-radius:8px;color:var(--ink);font:600 15px var(--f-body);padding:9px 11px}
 .mp-row input{-webkit-user-select:text;user-select:text}
 .mp-row input:focus{outline:2px solid var(--sun-2);outline-offset:1px}
 #mpCode{text-transform:uppercase;letter-spacing:.25em;max-width:120px;text-align:center}
@@ -898,9 +898,11 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 .soc-msg{font-size:12.5px;color:#9fe0ff;margin-top:6px}
 .soc-msg:empty{display:none}
 .soc-msg.bad{color:#ff9aa4}
-#lobby > #notes{position:fixed;top:calc(70px + var(--st));right:max(16px,var(--sr));z-index:30;display:flex;flex-direction:column;gap:8px;width:min(400px,calc(100vw - 32px));pointer-events:none}
+/* lobby notes sit at the bottom left of the stage, never over the right-hand panels (Create room, Join room, Mode, PLAY) */
+#lobby > #notes{position:fixed;left:max(16px,var(--sl));bottom:calc(14px + var(--sb));z-index:30;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;width:min(400px,calc(100vw - 500px));max-height:calc(100vh - 120px - var(--st) - var(--sb));overflow:hidden;pointer-events:none}
+@media (max-width: 760px){ #lobby > #notes{left:16px;right:16px;bottom:auto;top:calc(64px + var(--st));width:auto;max-height:34vh;justify-content:flex-start} }
 .note{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(108,200,255,.55);background:rgba(8,26,64,.96);box-shadow:0 10px 30px rgba(0,0,0,.45);animation:noteIn .25s ease-out}
-.note.out{opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s}
+.note.out{opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
 .note-t{flex:1;font-weight:700;font-size:14px}
 .note-b{display:flex;gap:6px}
 .note button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;color:var(--ink);font:700 13px var(--f-body);padding:6px 11px;cursor:pointer;white-space:nowrap}
@@ -914,7 +916,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 .mg-mail:hover{color:#c4e8ff}
 .note.mg .mg-x{background:none;border:0;color:var(--ink);opacity:.7;font:400 22px/1 var(--f-body);padding:0 4px;cursor:pointer}
 .note.mg .mg-x:hover{opacity:1}
-@keyframes noteIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes noteIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* ---------------- Armory (src/97b_armory.js) */
 .panel.arm{gap:10px}
 .arm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -1545,7 +1547,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-1922';
+const BUILD_ID = '1209-2032';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -12024,8 +12026,10 @@ const P2P = {
   host(me, tries = 0) {
     this.reset(); let code = ''; for (let i = 0; i < 4; i++) code += 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)];
     const peer = new Peer(this.pid(code), this.opts()); this.peer = peer;
+    // no answer from the broker (it can be busy, or a network may block it): say so instead of "Connecting…" forever
+    this.joinT = setTimeout(() => { if (this.peer === peer && !this.room) { this.reset(); Net.dropRoom('Could not reach the online play service. Check your connection and try again.'); } }, 15000);
     // 'open' fires again after a reconnect to the broker (it drops now and then): the room and its players carry on as they are
-    peer.on('open', () => { if (this.peer !== peer || this.room) return; this.hosting = true; this.nextId = 2; this.room = { code, host: 1, members: new Map([[1, { id: 1, conn: null, name: me.name, eq: me.eq }]]) }; this.tell(); });
+    peer.on('open', () => { if (this.peer !== peer || this.room) return; clearTimeout(this.joinT); this.hosting = true; this.nextId = 2; this.room = { code, host: 1, members: new Map([[1, { id: 1, conn: null, name: me.name, eq: me.eq }]]) }; this.tell(); });
     peer.on('connection', conn => this.accept(conn));
     peer.on('disconnected', () => { if (this.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) { /* players already linked stay linked */ } });
     peer.on('error', e => { if (this.peer !== peer) return; if (e.type === 'unavailable-id' && tries < 6) { this.host(me, tries + 1); return; } if (!this.room) { this.reset(); Net.dropRoom(this.why(e)); } });
@@ -14809,8 +14813,6 @@ const Players = {
 const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
-const SKIN_SHOW = { bigbun: 'groove', moonwalk: 'slowmo', rae: 'wave', ranger: 'jacks', moss: 'groove', comet: 'robot', siren: 'robot', toast: 'wave', nightwarden: 'micdrop', tycoon: 'groove',
-  stormborn: 'groove', nova: 'airguitar', tripy: 'spitbars', uzi: 'spitbars', headliner: 'airguitar', week: 'groove', bruno: 'wave' };
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)
 const LOBBY_PAL = { sky: ['#071634', '#0b1f4a', '#0b1f4a', '#0e2656', '#123064'], arcA: 0x4fb0ff, arcB: 0x2f6fd8, beams: [0x4fb0ff, 0xffffff], spark: [0xffffff, 0x8fc4ff, 0x4fb0ff], accent: '#7fe8ff', glow: '#2f7bff', ring: 0x4fb0ff, side: 0x2f6fd8 };
 const Lobby = {
@@ -14976,10 +14978,10 @@ const Lobby = {
     const eq = this.viewEq(); this.rigKey = JSON.stringify(eq); if (this.rig) this.scene.remove(this.rig.root); this.rig = makeRig(eq); this.scene.add(this.rig.root);
     const prev = this._outfit; this._outfit = eq.outfit; if (prev && prev !== eq.outfit) this.showOff(eq.outfit);
   },
-  // a new skin on: a spin with a hop, a ring and a column of light in its rarity colour, then its signature move
+  // a new skin on: a spin with a hop, a ring and a column of light in its rarity colour (no emote: the skin just stands there after)
   showOff(id) {
-    const it = cosById('outfit', id), col = (RARITY[it.r] || RARITY[0]).hex, em = SKIN_SHOW[id] || 'groove';
-    this.show = { t: 0, emote: COS.emote.some(e => e.id === em) ? em : 'groove', yaw0: this.fake.yaw };
+    const it = cosById('outfit', id), col = (RARITY[it.r] || RARITY[0]).hex;
+    this.show = { t: 0, yaw0: this.fake.yaw };
     if (this.showFx) { this.scene.remove(this.showFx); this.showFx = null; }
     if (!Perf.on) {
       const g = new THREE.Group(), add = m => { g.add(m); return m; };
@@ -14995,8 +14997,7 @@ const Lobby = {
   showTick(dt, f) {
     const S = this.show; if (!S) return; S.t += dt; const t = S.t;
     if (t < 0.9) { const k = t / 0.9, e = 1 - Math.pow(1 - k, 3); f.yaw = S.yaw0 + e * TAU; f.pos.y += Math.sin(k * Math.PI) * 0.35; }   // spin and hop
-    else if (t < 3.6) { if (f.emote !== S.emote) f.emoteT = 0; f.emote = S.emote; f.emoteT += dt; }   // then the skin's own move
-    else { this.show = null; f.emote = null; }
+    else if (t > 1.7) this.show = null;   // once the light has faded
     const g = this.showFx; if (g) {
       const k = Math.min(1, t / 1.1), ring = g.children[0], beam = g.children[1], pts = g.children[2];
       ring.scale.setScalar(0.6 + k * 1.8); ring.material.opacity = 1 - k; beam.material.opacity = 0.35 * (1 - k); beam.scale.set(1 - k * 0.5, 1, 1 - k * 0.5);
@@ -15709,6 +15710,13 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T20:34Z', kind: 'fix', title: 'Create room and Join room can be clicked again', notes: [
+    'Messages in the lobby (the management team\'s note, daily bonuses, friend invites) used to sit on top of the Play With Friends panel, so on many laptops and Chromebooks they covered the Create room button and your name box. They now show at the bottom left, over the stage, and never cover Create room, Join room, the mode or PLAY.',
+    'If the online play service doesn\'t answer when you create a room, you now get a message after 15 seconds instead of "Connecting…" forever.',
+  ] },
+  { date: '2026-12-09T20:34Z', kind: 'small', title: 'No emote when you put on a skin', notes: [
+    'Putting on a skin still spins your character with a hop, a ring and a column of light, but no longer plays an emote after.',
+  ] },
   { date: '2026-12-09T19:22Z', kind: 'small', title: 'El Grinch, his Snowplow, and the Christmas Sleigh', notes: [
     'New skin: El Grinch, green and furry, with yellow eyes, heavy lids and a wide grin, on his own detailed body. 2,000 FortBux in the Item Shop during the Christmas Takeover.',
     'El Grinch comes with his Snowplow: while you wear him, any car you get into turns into a beat-up red pickup with a snowplow blade and a light bar.',
@@ -15938,7 +15946,6 @@ const Updates = {
 //  presents, a snowman, snow on the stage, falling snow, a warm glow, a little bell when you change tab,
 //  and the limited Christmas Takeover section of the Item Shop. Every button and menu works as before.
 // =====================================================================
-Object.assign(SKIN_SHOW, { novax: 'airguitar', kringle: 'wave', frosty: 'groove', jingle: 'jacks', rudy: 'groove' });
 const XmasLobby = {
   snow: null, bulbs: [],
   pal() {

@@ -19,6 +19,13 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T20:34Z', kind: 'fix', title: 'Create room and Join room can be clicked again', notes: [
+    'Messages in the lobby (the management team\'s note, daily bonuses, friend invites) used to sit on top of the Play With Friends panel, so on many laptops and Chromebooks they covered the Create room button and your name box. They now show at the bottom left, over the stage, and never cover Create room, Join room, the mode or PLAY.',
+    'If the online play service doesn\'t answer when you create a room, you now get a message after 15 seconds instead of "Connecting…" forever.',
+  ] },
+  { date: '2026-12-09T20:34Z', kind: 'small', title: 'No emote when you put on a skin', notes: [
+    'Putting on a skin still spins your character with a hop, a ring and a column of light, but no longer plays an emote after.',
+  ] },
   { date: '2026-12-09T19:22Z', kind: 'small', title: 'El Grinch, his Snowplow, and the Christmas Sleigh', notes: [
     'New skin: El Grinch, green and furry, with yellow eyes, heavy lids and a wide grin, on his own detailed body. 2,000 FortBux in the Item Shop during the Christmas Takeover.',
     'El Grinch comes with his Snowplow: while you wear him, any car you get into turns into a beat-up red pickup with a snowplow blade and a light bar.',
