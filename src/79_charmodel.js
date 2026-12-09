@@ -847,7 +847,7 @@ const CharModel = {
   },
   // a crawling player glows red so everyone can see they are hurt
   redTint(R, a) {
-    if (R.juice || R.maria || R.wardenBody || R.bunny) return;   // the detailed bodies (Juice Earth, Maria, the Warden, BIG CHUNGUS) glow on their own
+    if (R.juice || R.maria || R.wardenBody || R.bunny || R.elf || R.santaBody) return;   // the detailed bodies (Juice Earth, Maria, the Warden, BIG CHUNGUS, Santa's Slave, Santa) glow on their own
     const want = !!(a.crawl && a.alive);
     if (want) {
       const base = R._redBase && R.mesh.material === R._redMat ? R._redBase : R.mesh.material;
@@ -1034,6 +1034,8 @@ const CharModel = {
     MariaModel.sync(R, a);
     WardenModel.sync(R, a);
     BunnyModel.sync(R, a);
+    ElfModel.sync(R, a);
+    SantaModel.sync(R, a);
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };

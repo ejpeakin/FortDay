@@ -1462,6 +1462,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <div class="hint credit">Christmas chest model: <a href="https://sketchfab.com/3d-models/gift-box-33bb8031d7ac40758575835cec277761" target="_blank" rel="noopener" style="color:inherit">&ldquo;Gift Box&rdquo;</a> by MaX3Dd, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (lid cut free to open, resized, recoloured for Exotic and supply chests).</div>
     <div class="hint credit">Candy Cane Crusher model: <a href="https://sketchfab.com/3d-models/candy-cane-e6786ca5127f44689b47d65b73a26460" target="_blank" rel="noopener" style="color:inherit">&ldquo;Candy Cane&rdquo;</a> by Juliana Mills, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (resized, a ribbon added at the grip).</div>
     <div class="hint credit">BIG CHUNGUS skin: the Big Buck Bunny character, &copy; Blender Foundation, <a href="https://peach.blender.org" target="_blank" rel="noopener" style="color:inherit">peach.blender.org</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 3.0</a> (rigged to move with FortDay&rsquo;s characters).</div>
+    <div class="hint credit">Santa and Santa's Slave skins: rigged models from grab3d.com, released free for any use (CC0).</div>
     <div class="hint credit">House model: <a href="https://sketchfab.com/3d-models/log-cabin-459f2d5fa81f44d1a006962072e59187" target="_blank" rel="noopener" style="color:inherit">&ldquo;Log Cabin&rdquo;</a> by Ciolan-T. Sebastian, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (squared up, resized to each house, made lighter, snow added on the roof).</div>
   </div>
 </div>
@@ -1538,7 +1539,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-0419';
+const BUILD_ID = '1209-0444';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -2160,6 +2161,10 @@ const XMAS_COS = {
     { id: 'kringle', build: 'heavy', name: 'Kringle Commander', r: 4, shirt: 0xc8102e, pants: 0xc8102e, skin: 0xf1c9a5, sleeve: 0xc8102e, hair: 0xf2f2f2, hat: 'santa', hatC: 0xc8102e, xbeard: true, boots: true, shoes: 0x141416, xmas: true, unlock: 'shop', price: 1500 },
     { id: 'frosty', build: 'heavy', name: 'Frost Buddy', r: 3, shirt: 0xf4f8ff, pants: 0xeef3fb, skin: 0xf8fbff, sleeve: 0xf4f8ff, hair: 0xf4f8ff, hat: 'snowtop', hatC: 0x17171c, scarf: 0xd8202e, carrot: true, shoes: 0x2a2a30, xmas: true, unlock: 'shop', price: 1200 },
     { id: 'jingle', build: 'slim', name: 'Jingle Elf', r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, hair: 0x8a4a1e, hat: 'elf', hatC: 0x1f8a3e, elfEars: true, boots: true, shoes: 0x1f6b32, xmas: true, unlock: 'shop', price: 1200 },
+    // Santa: the big man himself, with his own detailed body (src/79g_elfmodel.js)
+    { id: 'santa', build: 'heavy', name: 'Santa', r: 4, shirt: 0xc8102e, pants: 0xc8102e, skin: 0xf1c9a5, sleeve: 0xc8102e, shoes: 0x141416, hat: 'none', personal: true, xmas: true, unlock: 'shop', price: 2000 },
+    // Santa's Slave: a little Christmas elf with his own detailed body (src/79g_elfmodel.js)
+    { id: 'santaslave', build: 'slim', name: "Santa's Slave", r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, shoes: 0x1f6b32, hat: 'none', personal: true, xmas: true, unlock: 'shop', price: 1200 },
     { id: 'rudy', build: 'average', name: 'Cozy Reindeer', r: 3, shirt: 0xb3161f, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0x1f6b3a, hair: 0x3a2414, hat: 'antlers', hatC: 0x8a5a2b, rednose: true, scarf: 0x1f6b3a, xmas: true, unlock: 'shop', price: 1200 },
   ],
   backpack: [{ id: 'giftsack', name: 'Christmas Stocking', r: 3, c: 0xc8102e, xmas: true, unlock: 'shop', price: 800 }],
@@ -8649,7 +8654,7 @@ const CharModel = {
   },
   // a crawling player glows red so everyone can see they are hurt
   redTint(R, a) {
-    if (R.juice || R.maria || R.wardenBody || R.bunny) return;   // the detailed bodies (Juice Earth, Maria, the Warden, BIG CHUNGUS) glow on their own
+    if (R.juice || R.maria || R.wardenBody || R.bunny || R.elf || R.santaBody) return;   // the detailed bodies (Juice Earth, Maria, the Warden, BIG CHUNGUS, Santa's Slave, Santa) glow on their own
     const want = !!(a.crawl && a.alive);
     if (want) {
       const base = R._redBase && R.mesh.material === R._redMat ? R._redBase : R.mesh.material;
@@ -8836,6 +8841,8 @@ const CharModel = {
     MariaModel.sync(R, a);
     WardenModel.sync(R, a);
     BunnyModel.sync(R, a);
+    ElfModel.sync(R, a);
+    SantaModel.sync(R, a);
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
@@ -9326,6 +9333,25 @@ const BunnyModel = {
     return { base, ts, noTool };
   },
 };
+
+// =====================================================================
+//  Santa's Slave, a Christmas skin with its own detailed body: a little Christmas elf in a green and red outfit
+//  (assets/elf.glb, made by tools/elf_model.py from the uploaded rigged elf, CC0 from grab3d.com).
+//  It works like Juice Earth's body (src/79c_juicemodel.js): its bones copy the hidden normal body's every frame and
+//  its hands and feet reach for the normal body's, so it runs, builds, holds guns and dances like everyone else.
+//  Its skeleton names its spine bones the other way round (Spine02 sits on the hips), so `alias` says which is which.
+//  Santa (SantaModel below) is made the same way, from the uploaded rigged Santa Claus (assets/santa.glb, CC0, grab3d.com).
+// =====================================================================
+const ElfModel = Object.assign(Object.create(JuiceModel), {
+  state: 'idle', geos: [], key: 'elf', url: 'assets/elf.glb', height: 1.62, label: "Santa's Slave", map: null,
+  alias: { Spine02: 'Spine', Spine01: 'Spine1', Spine: 'Spine2', neck: 'Neck' },
+  wanted(R) { return !R.lite && R.outfitId === 'santaslave'; },
+  variant() { return ''; },
+});
+const SantaModel = Object.assign(Object.create(ElfModel), {
+  state: 'idle', geos: [], key: 'santaBody', url: 'assets/santa.glb', height: 1.8, label: 'Santa', map: null,
+  wanted(R) { return !R.lite && R.outfitId === 'santa'; },
+});
 
 // =====================================================================
 //  Bots: drop, loot, rotate with the storm, fight, heal, build cover
@@ -15155,6 +15181,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T06:10Z', kind: 'small', title: 'Two new Christmas skins: Santa and Santa\'s Slave', notes: [
+    'Santa is in the Christmas shop for 2,000 FortBux: the big man in his workshop clothes, with his red plaid shirt, suspenders, boots, hat and big white beard.',
+    'Santa\'s Slave is in the Christmas shop for 1,200 FortBux: a little elf in a green jacket, striped stockings, curly-toed boots and a pointy hat.',
+    'Both have their own detailed bodies and run, build, fight and dance like every other skin. They are only on sale during the Christmas Takeover.',
+  ] },
   { date: '2026-12-09T05:30Z', kind: 'fix', title: 'BIG CHUNGUS plays his own animations', notes: [
     'BIG CHUNGUS no longer copies the normal character\'s pose. Every move he makes now comes from his own animations: standing, running, jumping, gliding, swimming, emotes, swinging the pickaxe and holding guns.',
     'His arms and legs no longer look stretched or stiff, and whatever he holds stays in his own hands.',

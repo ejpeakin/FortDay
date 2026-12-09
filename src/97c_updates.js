@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T06:10Z', kind: 'small', title: 'Two new Christmas skins: Santa and Santa\'s Slave', notes: [
+    'Santa is in the Christmas shop for 2,000 FortBux: the big man in his workshop clothes, with his red plaid shirt, suspenders, boots, hat and big white beard.',
+    'Santa\'s Slave is in the Christmas shop for 1,200 FortBux: a little elf in a green jacket, striped stockings, curly-toed boots and a pointy hat.',
+    'Both have their own detailed bodies and run, build, fight and dance like every other skin. They are only on sale during the Christmas Takeover.',
+  ] },
   { date: '2026-12-09T05:30Z', kind: 'fix', title: 'BIG CHUNGUS plays his own animations', notes: [
     'BIG CHUNGUS no longer copies the normal character\'s pose. Every move he makes now comes from his own animations: standing, running, jumping, gliding, swimming, emotes, swinging the pickaxe and holding guns.',
     'His arms and legs no longer look stretched or stiff, and whatever he holds stays in his own hands.',
