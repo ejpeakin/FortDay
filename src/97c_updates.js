@@ -21,6 +21,7 @@ const UPDATE_KINDS = [
 const UPDATES = [
   { date: '2026-12-09T01:59Z', kind: 'small', title: 'The Gift Sack is now a Christmas Stocking', notes: [
     'The Christmas back bling is now a red plaid stocking with a fluffy white cuff and a candy cane sticking out of the top.',
+    'It now hangs fully out on your back, bigger, instead of half sunk into your character.',
     'If you already bought the Gift Sack, you have the Christmas Stocking: same item, new look. It costs 800 FortBux in the Shop.',
   ] },
   { date: '2026-12-09T02:10Z', kind: 'small', title: 'A message from the management team', notes: [

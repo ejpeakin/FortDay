@@ -1534,7 +1534,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-0159';
+const BUILD_ID = '1209-0247';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -4581,11 +4581,11 @@ const StockingPack = {
     img.onload = () => { tx.needsUpdate = true; }; img.src = 'data:image/jpeg;base64,' + STOCKING_TEX;
     this.mat = new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide });
   },
-  // hung on the back: about 0.62 m tall (in the back bling's own space), opening up, a slight tilt
+  // hung on the back: about 0.9 m tall (in the back bling's own space), opening up, a slight tilt
   mesh() {
     if (!this.geo) this.build();
     const m = new THREE.Mesh(this.geo, this.mat); m.castShadow = true;
-    m.scale.setScalar(0.62); m.position.set(0, 0.36, -0.24); m.rotation.set(0, 0, 0.12);
+    m.scale.setScalar(0.9); m.position.set(0, 0.26, -0.33); m.rotation.set(0, 0, 0.1);
     return m;
   },
 };
@@ -14890,6 +14890,7 @@ const UPDATE_KINDS = [
 const UPDATES = [
   { date: '2026-12-09T01:59Z', kind: 'small', title: 'The Gift Sack is now a Christmas Stocking', notes: [
     'The Christmas back bling is now a red plaid stocking with a fluffy white cuff and a candy cane sticking out of the top.',
+    'It now hangs fully out on your back, bigger, instead of half sunk into your character.',
     'If you already bought the Gift Sack, you have the Christmas Stocking: same item, new look. It costs 800 FortBux in the Shop.',
   ] },
   { date: '2026-12-09T02:10Z', kind: 'small', title: 'A message from the management team', notes: [

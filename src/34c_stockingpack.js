@@ -23,11 +23,11 @@ const StockingPack = {
     img.onload = () => { tx.needsUpdate = true; }; img.src = 'data:image/jpeg;base64,' + STOCKING_TEX;
     this.mat = new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide });
   },
-  // hung on the back: about 0.62 m tall (in the back bling's own space), opening up, a slight tilt
+  // hung on the back: about 0.9 m tall (in the back bling's own space), opening up, a slight tilt
   mesh() {
     if (!this.geo) this.build();
     const m = new THREE.Mesh(this.geo, this.mat); m.castShadow = true;
-    m.scale.setScalar(0.62); m.position.set(0, 0.36, -0.24); m.rotation.set(0, 0, 0.12);
+    m.scale.setScalar(0.9); m.position.set(0, 0.26, -0.33); m.rotation.set(0, 0, 0.1);
     return m;
   },
 };
