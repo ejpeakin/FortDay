@@ -1461,6 +1461,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <div class="hint credit">Christmas Stocking model: <a href="https://sketchfab.com/3d-models/christmas-stocking-b42b0ebf61cc436e88f8cfdebc3b463e" target="_blank" rel="noopener" style="color:inherit">&ldquo;Christmas Stocking&rdquo;</a> by Duznot, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (stood upright, resized).</div>
     <div class="hint credit">Christmas chest model: <a href="https://sketchfab.com/3d-models/gift-box-33bb8031d7ac40758575835cec277761" target="_blank" rel="noopener" style="color:inherit">&ldquo;Gift Box&rdquo;</a> by MaX3Dd, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (lid cut free to open, resized, recoloured for Exotic and supply chests).</div>
     <div class="hint credit">Candy Cane Crusher model: <a href="https://sketchfab.com/3d-models/candy-cane-e6786ca5127f44689b47d65b73a26460" target="_blank" rel="noopener" style="color:inherit">&ldquo;Candy Cane&rdquo;</a> by Juliana Mills, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (resized, a ribbon added at the grip).</div>
+    <div class="hint credit">BIG CHUNGUS skin: the Big Buck Bunny character, &copy; Blender Foundation, <a href="https://peach.blender.org" target="_blank" rel="noopener" style="color:inherit">peach.blender.org</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 3.0</a> (rigged to move with FortDay&rsquo;s characters).</div>
     <div class="hint credit">House model: <a href="https://sketchfab.com/3d-models/log-cabin-459f2d5fa81f44d1a006962072e59187" target="_blank" rel="noopener" style="color:inherit">&ldquo;Log Cabin&rdquo;</a> by Ciolan-T. Sebastian, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (squared up, resized to each house, made lighter, snow added on the roof).</div>
   </div>
 </div>
@@ -1537,7 +1538,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-0320';
+const BUILD_ID = '1209-0341';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1829,6 +1830,8 @@ const COS = {
     // retro showman: black fedora with a gold band, black silk shirt printed with gold moons and stars, gold moon chain
     { id: 'bruno', build: 'slim', name: 'Bruno Moon', r: 4, shirt: 0x16141d, pants: 0xefe6d2, skin: 0xb07a52, sleeve: 0x16141d, hair: 0x15100c, shoes: 0xf4f4f2, sneakers: 0xf6f6f4,
       hat: 'fedora', hatC: 0x17171c, band: 0xd4a72c, print: 0xd8b04a, chain: 'gold', shades: 0x0b0b0e, mustache: true, back: 'MOON', backFill: '#d8b04a', backEdge: '#16141d', personal: true, unlock: 'shop', price: 1500, music: true },
+    // a big round white rabbit with long ears, on a detailed body of its own (src/79f_bunnymodel.js); far away a plain white heavy body
+    { id: 'bigbun', build: 'heavy', name: 'BIG CHUNGUS', r: 4, shirt: 0xf2f1ee, pants: 0xf2f1ee, skin: 0xf2e4e2, sleeve: 0xf2f1ee, shoes: 0xf2f1ee, hat: 'none', personal: true, unlock: 'shop', price: 2000 },
   ],
   backpack: [
     { id: 'none', name: 'No Backpack', r: 0 },
@@ -8831,6 +8834,7 @@ const CharModel = {
     JuiceModel.sync(R, a);
     MariaModel.sync(R, a);
     WardenModel.sync(R, a);
+    BunnyModel.sync(R, a);
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
@@ -8961,7 +8965,7 @@ const JuiceModel = {
     const meshes = []; g.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
     if (!meshes.length) throw new Error('no skinned mesh');
     const sk = meshes[0].skeleton, bones = sk.bones, N = this.N = bones.length;
-    this.names = bones.map(b => b.name.replace(/^mixamorig:?/, ''));
+    const al = this.alias; this.names = bones.map(b => { const n = b.name.replace(/^mixamorig:?/, ''); return (al && al[n]) || n; });   // (a body with other bone names says which is which)
     this.inv = sk.boneInverses.map(m => m.clone());
     this.par = bones.map(b => bones.indexOf(b.parent));
     const idx = {}; this.names.forEach((n, i) => { idx[n] = i; }); this.idx = idx;
@@ -9151,7 +9155,7 @@ const JuiceModel = {
     const g = n => { if (!gp[n]) { _jzM.multiplyMatrices(_jzM2, B[n].matrixWorld).decompose(gp[n] = new THREE.Vector3(), gq[n] = new THREE.Quaternion(), _jzS); } return n; };
     for (const i of this.order) {
       const d = this.D[i], p = this.par[i];
-      if (d) { g(d.bone); Q[i].multiplyQuaternions(gq[d.bone], d.q); } else Q[i].multiplyQuaternions(Q[p], this.E[i]);
+      if (d) { g(d.bone); Q[i].multiplyQuaternions(gq[d.bone], d.q); } else if (p < 0) Q[i].copy(this.Q[i]); else Q[i].multiplyQuaternions(Q[p], this.E[i]);   // (an extra top bone with no match keeps its rest turn)
       if (p < 0 || i === this.hips) { g('pelvis'); P[i].copy(this.P[i]).add(_jzV.subVectors(gp.pelvis, this.gP.pelvis)); }
       else P[i].copy(this.off[i]).applyQuaternion(Q[p]).add(P[p]);
       // arms and legs reach for the normal body's hands and feet
@@ -9206,6 +9210,27 @@ const MariaModel = Object.assign(Object.create(JuiceModel), {
 const WardenModel = Object.assign(Object.create(JuiceModel), {
   state: 'idle', geos: [], key: 'wardenBody', url: 'assets/warden.glb', height: 1.85, label: 'The Warden', map: null,
   wanted(R) { const a = R.actor; return !!(a && a.look && a.look.warden); },
+});
+
+// =====================================================================
+//  BIG CHUNGUS, a skin with its own detailed body: a big round white rabbit with long ears (assets/big_bun.glb, made by
+//  tools/bunny_model.py from the uploaded rabbit; the character is Big Buck Bunny, (c) Blender Foundation,
+//  peach.blender.org, CC BY 3.0, credited in Settings).
+//  It works exactly like Juice Earth's body (src/79c_juicemodel.js): its bones copy the hidden normal body's every
+//  frame and its hands and feet reach for the normal body's, so it runs, builds and holds guns like everyone else.
+//  Its skeleton already uses the normal body's bone names, so `alias` tells the shared code which is which.
+// =====================================================================
+const BunnyModel = Object.assign(Object.create(JuiceModel), {
+  state: 'idle', geos: [], key: 'bunny', url: 'assets/big_bun.glb', height: 1.78, label: 'BIG CHUNGUS', map: null,
+  alias: {
+    pelvis: 'Hips', spine_01: 'Spine', spine_02: 'Spine1', spine_03: 'Spine2', neck_01: 'Neck', head: 'Head',
+    clavicle_l: 'LeftShoulder', upperarm_l: 'LeftArm', lowerarm_l: 'LeftForeArm', hand_l: 'LeftHand', middle_01_l: 'LeftHandMiddle1',
+    clavicle_r: 'RightShoulder', upperarm_r: 'RightArm', lowerarm_r: 'RightForeArm', hand_r: 'RightHand', middle_01_r: 'RightHandMiddle1',
+    thigh_l: 'LeftUpLeg', calf_l: 'LeftLeg', foot_l: 'LeftFoot', ball_l: 'LeftToeBase',
+    thigh_r: 'RightUpLeg', calf_r: 'RightLeg', foot_r: 'RightFoot', ball_r: 'RightToeBase',
+  },
+  wanted(R) { return !R.lite && R.outfitId === 'bigbun'; },
+  variant() { return ''; },
 });
 
 // =====================================================================
@@ -14157,7 +14182,7 @@ const Players = {
 //  Lobby: 3D character stage, play options, locker, pass, career
 // =====================================================================
 // the move each skin shows off with when you equip it (or try it on) in the lobby
-const SKIN_SHOW = { moonwalk: 'slowmo', rae: 'wave', ranger: 'jacks', moss: 'groove', comet: 'robot', siren: 'robot', toast: 'wave', nightwarden: 'micdrop', tycoon: 'groove',
+const SKIN_SHOW = { bigbun: 'groove', moonwalk: 'slowmo', rae: 'wave', ranger: 'jacks', moss: 'groove', comet: 'robot', siren: 'robot', toast: 'wave', nightwarden: 'micdrop', tycoon: 'groove',
   stormborn: 'groove', nova: 'airguitar', tripy: 'spitbars', uzi: 'spitbars', headliner: 'airguitar', week: 'groove', bruno: 'wave' };
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)
 const LOBBY_PAL = { sky: ['#071634', '#0b1f4a', '#0b1f4a', '#0e2656', '#123064'], arcA: 0x4fb0ff, arcB: 0x2f6fd8, beams: [0x4fb0ff, 0xffffff], spark: [0xffffff, 0x8fc4ff, 0x4fb0ff], accent: '#7fe8ff', glow: '#2f7bff', ring: 0x4fb0ff, side: 0x2f6fd8 };
@@ -15036,6 +15061,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T04:00Z', kind: 'small', title: 'New skin: BIG CHUNGUS', notes: [
+    'BIG CHUNGUS is in the Shop for 2,000 FortBux: a big round white rabbit with long ears and his own detailed body.',
+    'He runs, jumps, builds and dances with you like every other skin.',
+  ] },
   { date: '2026-12-09T03:20Z', kind: 'small', title: 'A new look for the Candy Cane Crusher', notes: [
     'The Candy Cane Crusher is now a proper striped candy cane with a twisted, glossy look and a green ribbon and red bow at the grip.',
     'If you already own it, it has the new look. It is still 800 FortBux in the Shop.',

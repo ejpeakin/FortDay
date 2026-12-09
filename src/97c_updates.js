@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T04:00Z', kind: 'small', title: 'New skin: BIG CHUNGUS', notes: [
+    'BIG CHUNGUS is in the Shop for 2,000 FortBux: a big round white rabbit with long ears and his own detailed body.',
+    'He runs, jumps, builds and dances with you like every other skin.',
+  ] },
   { date: '2026-12-09T03:20Z', kind: 'small', title: 'A new look for the Candy Cane Crusher', notes: [
     'The Candy Cane Crusher is now a proper striped candy cane with a twisted, glossy look and a green ribbon and red bow at the grip.',
     'If you already own it, it has the new look. It is still 800 FortBux in the Shop.',

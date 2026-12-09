@@ -2,7 +2,7 @@
 //  Lobby: 3D character stage, play options, locker, pass, career
 // =====================================================================
 // the move each skin shows off with when you equip it (or try it on) in the lobby
-const SKIN_SHOW = { moonwalk: 'slowmo', rae: 'wave', ranger: 'jacks', moss: 'groove', comet: 'robot', siren: 'robot', toast: 'wave', nightwarden: 'micdrop', tycoon: 'groove',
+const SKIN_SHOW = { bigbun: 'groove', moonwalk: 'slowmo', rae: 'wave', ranger: 'jacks', moss: 'groove', comet: 'robot', siren: 'robot', toast: 'wave', nightwarden: 'micdrop', tycoon: 'groove',
   stormborn: 'groove', nova: 'airguitar', tripy: 'spitbars', uzi: 'spitbars', headliner: 'airguitar', week: 'groove', bruno: 'wave' };
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)
 const LOBBY_PAL = { sky: ['#071634', '#0b1f4a', '#0b1f4a', '#0e2656', '#123064'], arcA: 0x4fb0ff, arcB: 0x2f6fd8, beams: [0x4fb0ff, 0xffffff], spark: [0xffffff, 0x8fc4ff, 0x4fb0ff], accent: '#7fe8ff', glow: '#2f7bff', ring: 0x4fb0ff, side: 0x2f6fd8 };

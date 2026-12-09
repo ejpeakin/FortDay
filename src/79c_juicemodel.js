@@ -49,7 +49,7 @@ const JuiceModel = {
     const meshes = []; g.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
     if (!meshes.length) throw new Error('no skinned mesh');
     const sk = meshes[0].skeleton, bones = sk.bones, N = this.N = bones.length;
-    this.names = bones.map(b => b.name.replace(/^mixamorig:?/, ''));
+    const al = this.alias; this.names = bones.map(b => { const n = b.name.replace(/^mixamorig:?/, ''); return (al && al[n]) || n; });   // (a body with other bone names says which is which)
     this.inv = sk.boneInverses.map(m => m.clone());
     this.par = bones.map(b => bones.indexOf(b.parent));
     const idx = {}; this.names.forEach((n, i) => { idx[n] = i; }); this.idx = idx;
@@ -239,7 +239,7 @@ const JuiceModel = {
     const g = n => { if (!gp[n]) { _jzM.multiplyMatrices(_jzM2, B[n].matrixWorld).decompose(gp[n] = new THREE.Vector3(), gq[n] = new THREE.Quaternion(), _jzS); } return n; };
     for (const i of this.order) {
       const d = this.D[i], p = this.par[i];
-      if (d) { g(d.bone); Q[i].multiplyQuaternions(gq[d.bone], d.q); } else Q[i].multiplyQuaternions(Q[p], this.E[i]);
+      if (d) { g(d.bone); Q[i].multiplyQuaternions(gq[d.bone], d.q); } else if (p < 0) Q[i].copy(this.Q[i]); else Q[i].multiplyQuaternions(Q[p], this.E[i]);   // (an extra top bone with no match keeps its rest turn)
       if (p < 0 || i === this.hips) { g('pelvis'); P[i].copy(this.P[i]).add(_jzV.subVectors(gp.pelvis, this.gP.pelvis)); }
       else P[i].copy(this.off[i]).applyQuaternion(Q[p]).add(P[p]);
       // arms and legs reach for the normal body's hands and feet

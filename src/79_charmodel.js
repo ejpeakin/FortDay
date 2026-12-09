@@ -1032,6 +1032,7 @@ const CharModel = {
     JuiceModel.sync(R, a);
     MariaModel.sync(R, a);
     WardenModel.sync(R, a);
+    BunnyModel.sync(R, a);
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
