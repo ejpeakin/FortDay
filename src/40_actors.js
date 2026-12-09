@@ -499,6 +499,7 @@ function kitModel(key, build) {
 const sh = (hex, k) => { _c2.setHex(hex); _c2.setRGB(Math.min(1, _c2.r * k), Math.min(1, _c2.g * k), Math.min(1, _c2.b * k)); return _c2.getHex(); };
 function packModel(id, torso) {
   const b = cosById('backpack', id); if (id === 'none') return;
+  if (id === 'giftsack') { torso.add(StockingPack.mesh()); return; }   // the Christmas Stocking (src/34c_stockingpack.js)
   const c = b.c, metal = 0x9aa0a8, strap = 0x26241f, Z = -0.34;
   const m = kitModel('pack:' + id, K => {
     if (id === 'ruck') {

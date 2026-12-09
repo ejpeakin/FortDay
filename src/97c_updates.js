@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T01:59Z', kind: 'small', title: 'The Gift Sack is now a Christmas Stocking', notes: [
+    'The Christmas back bling is now a red plaid stocking with a fluffy white cuff and a candy cane sticking out of the top.',
+    'If you already bought the Gift Sack, you have the Christmas Stocking: same item, new look. It costs 800 FortBux in the Shop.',
+  ] },
   { date: '2026-12-09T02:10Z', kind: 'small', title: 'A message from the management team', notes: [
     'FortDay is going through a massive update, so a few things may act up for a while. Sorry for any trouble!',
     'Got an idea for the game? The message in the lobby has the email to send it to.',

@@ -64,7 +64,7 @@ const XMAS_COS = {
     { id: 'jingle', build: 'slim', name: 'Jingle Elf', r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, hair: 0x8a4a1e, hat: 'elf', hatC: 0x1f8a3e, elfEars: true, boots: true, shoes: 0x1f6b32, xmas: true, unlock: 'shop', price: 1200 },
     { id: 'rudy', build: 'average', name: 'Cozy Reindeer', r: 3, shirt: 0xb3161f, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0x1f6b3a, hair: 0x3a2414, hat: 'antlers', hatC: 0x8a5a2b, rednose: true, scarf: 0x1f6b3a, xmas: true, unlock: 'shop', price: 1200 },
   ],
-  backpack: [{ id: 'giftsack', name: 'Gift Sack', r: 3, c: 0xc8102e, xmas: true, unlock: 'shop', price: 800 }],
+  backpack: [{ id: 'giftsack', name: 'Christmas Stocking', r: 3, c: 0xc8102e, xmas: true, unlock: 'shop', price: 800 }],
   pickaxe: [{ id: 'candycane', name: 'Candy Cane Crusher', r: 3, c: 0xd8202e, xmas: true, unlock: 'shop', price: 800 }],
   glider: [{ id: 'candywing', name: 'Candy Wing', r: 2, c: 0xd8202e, xmas: true, unlock: 'shop', price: 700 }],
   wrap: [

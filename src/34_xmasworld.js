@@ -280,13 +280,7 @@ const XmasGuns = {
 // ---- the Christmas Takeover back bling and harvest tool
 const XmasCos = {
   pack(id, K, c, Z) {
-    if (id === 'giftsack') {   // a full sack tied with gold cord, presents poking out of the top
-      K.sph(0.3, 0, -0.02, Z - 0.02, c, 0.95, 1.05, 0.7); K.sph(0.17, 0, 0.27, Z - 0.02, c, 0.8, 0.6, 0.65);
-      K.tor(0.1, 0.022, 0, 0.32, Z - 0.02, 0xe0b443, Math.PI / 2, 0, 0);
-      K.box(0.14, 0.14, 0.14, -0.06, 0.42, Z, 0x1f8a4a, 0, 0.4, 0); K.box(0.15, 0.03, 0.03, -0.06, 0.42, Z, 0xffd24a, 0, 0.4, 0);
-      K.box(0.11, 0.12, 0.11, 0.08, 0.44, Z - 0.04, 0x3a6fd8, 0, -0.3, 0); K.box(0.03, 0.125, 0.115, 0.08, 0.44, Z - 0.04, 0xffffff, 0, -0.3, 0);
-      for (const [x, y] of [[-0.15, 0.05], [0.12, -0.1], [-0.05, -0.2], [0.16, 0.12]]) K.oct(0.03, 0.03, 0.01, x, y, Z - 0.23, 0xffffff);
-    }
+    // (the Gift Sack became the Christmas Stocking, a model of its own: src/34c_stockingpack.js)
   },
   pick(id, K, pc) {
     if (id === 'candycane') {   // a giant candy cane, the hook is the striking end
