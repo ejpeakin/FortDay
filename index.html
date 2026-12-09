@@ -1240,7 +1240,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
           <button id="buyBtn" class="buy">Buy</button>
         </div>
         <div class="sd-code" id="codeBox">
-          <button class="sd-code-link" id="codeLink" type="button">Have a code for this skin?</button>
+          <button class="sd-code-link" id="codeLink" type="button">Have a code? Redeem it</button>
           <div class="sd-code-row" id="codeRow" hidden><input id="codeIn" maxlength="16" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="codeBtn" type="button">Redeem</button></div>
         </div>
         <p class="sd-msg" id="shopMsg" role="status"></p>
@@ -1539,7 +1539,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-0455';
+const BUILD_ID = '1209-1511';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -14680,7 +14680,7 @@ const Lobby = {
     const btn = $('buyBtn'); btn.textContent = own ? (eq ? 'Equipped' : 'Equip') : 'Buy for ' + price.toLocaleString();
     btn.className = 'buy' + (own && eq ? ' owned' : own ? ' equip' : ''); btn.disabled = own && eq;
     if (Profile.canClaim(it)) { pr.classList.remove('owned'); pr.innerHTML = '<b id="shopPrice">FREE</b>'; btn.textContent = 'Claim free · Battle Pass'; btn.className = 'buy equip'; btn.disabled = false; }
-    const coded = !own && Object.values(SKIN_CODES).includes(sel.cat + ':' + sel.id); $('codeBox').hidden = !coded; if (!coded) $('codeRow').hidden = true;
+    const coded = !own && Object.values(SKIN_CODES).includes(sel.cat + ':' + sel.id); $('codeBox').hidden = false; $('codeLink').textContent = coded ? 'Have a code for this skin?' : 'Have a code? Redeem it';   // (always there: codes also give FortBux)
   },
   lockerView() {
     const d = Profile.d, cat = this.cat, catName = COS_CATS.find(c => c[0] === cat)[1];
