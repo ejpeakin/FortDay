@@ -886,6 +886,7 @@ const CharModel = {
       showGun = !!gun; showPick = !it || it.kind === 'pick'; showHeld = !gun && !showPick && !!held;
       aim = gun;
     }
+    if (R.bunny) { const o = BunnyModel.moves(R, a, dt, base, full, ts, sp, gun); base = o.base; ts = o.ts; if (o.noTool) showPick = showHeld = false; }   // BIG CHUNGUS's own walk, crouch and idles
     this.redTint(R, a);
     // ---- lower body
     const once = full === 'ClimbUp_1m_RM' || full === 'Death_A'; if (full === 'Death_A') ts = 1.5;
@@ -925,7 +926,7 @@ const CharModel = {
     if (!full) turn(B.neck_01, X_AXIS, -pitch * 0.45 * (1 - st.aim));
     // skydiving: lie flat, or tip nose-down into a dive (turning about the chest, not the feet)
     // ---- crouch: bend at the hips and knees (feet stay under the hips and flat), lean forward a little, and drop the body
-    const ck = !full && a.state === 'ground' ? a.crouchK || 0 : 0;
+    const ck = !full && a.state === 'ground' && !st.bunCrouch ? a.crouchK || 0 : 0;   // (BIG CHUNGUS crouches with his own clips)
     if (ck > 0.01) {
       R.root.updateMatrixWorld(true);
       if (!R.legLen) { const p1 = B.thigh_l.getWorldPosition(new THREE.Vector3()), p2 = B.calf_l.getWorldPosition(new THREE.Vector3()), p3 = B.foot_l.getWorldPosition(new THREE.Vector3()); R.legLen = (p1.distanceTo(p2) + p2.distanceTo(p3)) / R.root.scale.y; }

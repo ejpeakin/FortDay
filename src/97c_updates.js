@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T04:40Z', kind: 'small', title: 'BIG CHUNGUS moves like himself', notes: [
+    'BIG CHUNGUS now has his own animations: a big heavy walk and his own crouch.',
+    'When he stands still he folds his arms, shakes it off, takes a phone call, stomps, looks confused or nods along.',
+    'Leave him alone for 20 seconds and he sits down on the ground. After 40 seconds he falls asleep. Move or look around to wake him up.',
+  ] },
   { date: '2026-12-09T04:00Z', kind: 'small', title: 'New skin: BIG CHUNGUS', notes: [
     'BIG CHUNGUS is in the Shop for 2,000 FortBux: a big round white rabbit with long ears and his own detailed body.',
     'He runs, jumps, builds and dances with you like every other skin.',

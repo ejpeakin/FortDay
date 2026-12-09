@@ -1538,7 +1538,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-0341';
+const BUILD_ID = '1209-0356';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -8688,6 +8688,7 @@ const CharModel = {
       showGun = !!gun; showPick = !it || it.kind === 'pick'; showHeld = !gun && !showPick && !!held;
       aim = gun;
     }
+    if (R.bunny) { const o = BunnyModel.moves(R, a, dt, base, full, ts, sp, gun); base = o.base; ts = o.ts; if (o.noTool) showPick = showHeld = false; }   // BIG CHUNGUS's own walk, crouch and idles
     this.redTint(R, a);
     // ---- lower body
     const once = full === 'ClimbUp_1m_RM' || full === 'Death_A'; if (full === 'Death_A') ts = 1.5;
@@ -8727,7 +8728,7 @@ const CharModel = {
     if (!full) turn(B.neck_01, X_AXIS, -pitch * 0.45 * (1 - st.aim));
     // skydiving: lie flat, or tip nose-down into a dive (turning about the chest, not the feet)
     // ---- crouch: bend at the hips and knees (feet stay under the hips and flat), lean forward a little, and drop the body
-    const ck = !full && a.state === 'ground' ? a.crouchK || 0 : 0;
+    const ck = !full && a.state === 'ground' && !st.bunCrouch ? a.crouchK || 0 : 0;   // (BIG CHUNGUS crouches with his own clips)
     if (ck > 0.01) {
       R.root.updateMatrixWorld(true);
       if (!R.legLen) { const p1 = B.thigh_l.getWorldPosition(new THREE.Vector3()), p2 = B.calf_l.getWorldPosition(new THREE.Vector3()), p3 = B.foot_l.getWorldPosition(new THREE.Vector3()); R.legLen = (p1.distanceTo(p2) + p2.distanceTo(p3)) / R.root.scale.y; }
@@ -9156,7 +9157,7 @@ const JuiceModel = {
     for (const i of this.order) {
       const d = this.D[i], p = this.par[i];
       if (d) { g(d.bone); Q[i].multiplyQuaternions(gq[d.bone], d.q); } else if (p < 0) Q[i].copy(this.Q[i]); else Q[i].multiplyQuaternions(Q[p], this.E[i]);   // (an extra top bone with no match keeps its rest turn)
-      if (p < 0 || i === this.hips) { g('pelvis'); P[i].copy(this.P[i]).add(_jzV.subVectors(gp.pelvis, this.gP.pelvis)); }
+      if (p < 0 || i === this.hips) { g('pelvis'); _jzV.subVectors(gp.pelvis, this.gP.pelvis); if (this.dropK && _jzV.y < 0) _jzV.y *= this.dropK; P[i].copy(this.P[i]).add(_jzV); if (J.lift) P[i].y += J.lift; }   // (a body with shorter legs drops its hips less: dropK)
       else P[i].copy(this.off[i]).applyQuaternion(Q[p]).add(P[p]);
       // arms and legs reach for the normal body's hands and feet
       const Lu = this.byU[i], Ll = this.byL[i];
@@ -9219,6 +9220,10 @@ const WardenModel = Object.assign(Object.create(JuiceModel), {
 //  It works exactly like Juice Earth's body (src/79c_juicemodel.js): its bones copy the hidden normal body's every
 //  frame and its hands and feet reach for the normal body's, so it runs, builds and holds guns like everyone else.
 //  Its skeleton already uses the normal body's bone names, so `alias` tells the shared code which is which.
+//  He also brings a few animations of his own (kept in the same file): they are added to the normal body's clips as
+//  'Bun_<name>' and moves() picks them: a big heavy walk, his own crouch, and when he stands still he folds his arms,
+//  shakes off, takes a phone call, stomps, looks confused or nods. Left alone (no moving or looking around) for 20
+//  seconds he sits down on the ground, and after 40 he falls asleep.
 // =====================================================================
 const BunnyModel = Object.assign(Object.create(JuiceModel), {
   state: 'idle', geos: [], key: 'bunny', url: 'assets/big_bun.glb', height: 1.78, label: 'BIG CHUNGUS', map: null,
@@ -9228,6 +9233,46 @@ const BunnyModel = Object.assign(Object.create(JuiceModel), {
     clavicle_r: 'RightShoulder', upperarm_r: 'RightArm', lowerarm_r: 'RightForeArm', hand_r: 'RightHand', middle_01_r: 'RightHandMiddle1',
     thigh_l: 'LeftUpLeg', calf_l: 'LeftLeg', foot_l: 'LeftFoot', ball_l: 'LeftToeBase',
     thigh_r: 'RightUpLeg', calf_r: 'RightLeg', foot_r: 'RightFoot', ball_r: 'RightToeBase',
+  },
+  prepare(g) {
+    JuiceModel.prepare.call(this, g);
+    this.dropK = this.P[this.hips].y / this.gP.pelvis.y;   // his legs are short: sitting or lying down lowers his hips that much less
+    for (const c of g.animations) {
+      const L = [], U = [];
+      for (const t of c.tracks) (CharModel.UPPER.test(t.name.split('.')[0]) ? U : L).push(t);
+      CharModel.clips['Bun_' + c.name] = { L: new THREE.AnimationClip('Bun_' + c.name + '|L', c.duration, L), U: new THREE.AnimationClip('Bun_' + c.name + '|U', c.duration, U), dur: c.duration };
+    }
+  },
+  // [clip, how many times it plays]
+  FIDGETS: [['Idle_FoldArms', 2], ['Idle_ShakeOff', 1], ['Idle_TalkingPhone', 2], ['Idle_Listening', 2], ['Angry', 3], ['Confused', 1], ['Head_Nod', 3]],
+  // which clips he plays instead of the normal ones (called from CharModel.animate while he is worn)
+  moves(R, a, dt, base, full, ts, sp, gun) {
+    const o = this.choose(R, a, dt, base, full, ts, sp, gun), J = R.bunny;
+    if (J) J.lift = (J.lift || 0) + ((o.base === 'Bun_Sleeping' ? this.SLEEP_LIFT : 0) - (J.lift || 0)) * Math.min(1, dt * 3);   // lying down his big belly would sink into the ground
+    return o;
+  },
+  SLEEP_LIFT: 0.2,
+  choose(R, a, dt, base, full, ts, sp, gun) {
+    const st = R.st, C = CharModel.clips; let noTool = false;
+    st.bunCrouch = false;
+    if (full || !a.onGround || a.state !== 'ground' || !C.Bun_Walk_Large) { st.bunStill = 0; st.bunFid = null; return { base, ts, noTool }; }
+    if ((a.crouchK || 0) > 0.5) {
+      st.bunCrouch = true; st.bunStill = 0; st.bunFid = null;
+      return sp > 0.6 ? { base: 'Bun_Crouch_Walk', ts: clamp(sp / 1.6, 0.6, 1.6) * (st.rev ? -1 : 1), noTool } : { base: 'Bun_Crouch_Idle', ts: 1, noTool };
+    }
+    if (base === 'Walk') return { base: 'Bun_Walk_Large', ts: ts * 0.85, noTool };
+    // standing still: anything he does (looking around, swinging, shooting, using an item) wakes him up
+    const busy = base !== 'Idle_A' || gun || st.pickT > 0 || a.useT > 0 || a.input && a.input.fire || Match.state !== 'lobby' && (Math.abs((st.bunYaw ?? a.yaw) - a.yaw) > 0.002 || Math.abs((st.bunPitch ?? a.pitch) - (a.pitch || 0)) > 0.002);   // (in the lobby he is turned gently on his own, so only a match counts looking around)
+    st.bunYaw = a.yaw; st.bunPitch = a.pitch || 0;
+    if (busy) { st.bunStill = 0; st.bunFid = null; return { base, ts, noTool }; }
+    const t = st.bunStill = (st.bunStill || 0) + dt;
+    if (t > 40) return { base: 'Bun_Sleeping', ts: 1, noTool: true };
+    if (t > 20) return { base: 'Bun_Sit_Ground_Idle', ts: 1, noTool: true };
+    const f = st.bunFid || (st.bunFid = { name: null, end: 0, next: 3 + Math.random() * 3 });
+    if (f.name && t > f.end) { f.name = null; f.next = t + 4 + Math.random() * 4; }
+    if (!f.name && t > f.next && t < 17) { const [n, k] = pick(this.FIDGETS); if (C['Bun_' + n]) { f.name = n; f.end = t + C['Bun_' + n].dur * k; } }
+    if (f.name) return { base: 'Bun_' + f.name, ts: 1, noTool: f.name !== 'Head_Nod' && f.name !== 'Angry' };
+    return { base, ts, noTool };
   },
   wanted(R) { return !R.lite && R.outfitId === 'bigbun'; },
   variant() { return ''; },
@@ -15061,6 +15106,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T04:40Z', kind: 'small', title: 'BIG CHUNGUS moves like himself', notes: [
+    'BIG CHUNGUS now has his own animations: a big heavy walk and his own crouch.',
+    'When he stands still he folds his arms, shakes it off, takes a phone call, stomps, looks confused or nods along.',
+    'Leave him alone for 20 seconds and he sits down on the ground. After 40 seconds he falls asleep. Move or look around to wake him up.',
+  ] },
   { date: '2026-12-09T04:00Z', kind: 'small', title: 'New skin: BIG CHUNGUS', notes: [
     'BIG CHUNGUS is in the Shop for 2,000 FortBux: a big round white rabbit with long ears and his own detailed body.',
     'He runs, jumps, builds and dances with you like every other skin.',

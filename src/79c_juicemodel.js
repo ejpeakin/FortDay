@@ -240,7 +240,7 @@ const JuiceModel = {
     for (const i of this.order) {
       const d = this.D[i], p = this.par[i];
       if (d) { g(d.bone); Q[i].multiplyQuaternions(gq[d.bone], d.q); } else if (p < 0) Q[i].copy(this.Q[i]); else Q[i].multiplyQuaternions(Q[p], this.E[i]);   // (an extra top bone with no match keeps its rest turn)
-      if (p < 0 || i === this.hips) { g('pelvis'); P[i].copy(this.P[i]).add(_jzV.subVectors(gp.pelvis, this.gP.pelvis)); }
+      if (p < 0 || i === this.hips) { g('pelvis'); _jzV.subVectors(gp.pelvis, this.gP.pelvis); if (this.dropK && _jzV.y < 0) _jzV.y *= this.dropK; P[i].copy(this.P[i]).add(_jzV); if (J.lift) P[i].y += J.lift; }   // (a body with shorter legs drops its hips less: dropK)
       else P[i].copy(this.off[i]).applyQuaternion(Q[p]).add(P[p]);
       // arms and legs reach for the normal body's hands and feet
       const Lu = this.byU[i], Ll = this.byL[i];
