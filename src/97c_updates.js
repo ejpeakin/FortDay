@@ -19,6 +19,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T03:14Z', kind: 'large', title: 'Every house is now a snowy log cabin', notes: [
+    'All the houses on the island are now proper log cabins: round log walls, a plank roof with a stovepipe chimney, lanterns by the door, glass windows and a wooden floor inside.',
+    'Each cabin has a little snow along the top of its roof.',
+    'Cabins are all one storey. Walk in through the door, loot the chest inside, or climb up and fight from the roof.',
+    'You can still shoot, blow up and pickaxe them for wood. The log walls don\'t break off one at a time any more: a cabin stands until its health runs out, then the whole thing comes down.',
+  ] },
   { date: '2026-12-09T02:52Z', kind: 'small', title: 'Chests are real gift boxes for Christmas', notes: [
     'Every chest on the island is now a proper wrapped gift box: snowflake paper, a ribbon all the way round and a big bow on top. The lid pops open when you loot it.',
     'Normal chests are red and gold, Exotic chests are teal and supply drops are blue, so you can still tell them apart at a glance. They glow and sparkle just like before.',

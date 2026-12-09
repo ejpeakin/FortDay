@@ -472,7 +472,7 @@ function zeroRange(bb, s, e) {
 }
 // a house wall breaks off as one panel with everything on it (siding, trim, window, paint): no floating slats left behind
 function breakWall(w, c) {
-  if (w.broken) return; w.broken = true;
+  if (w.broken || w.keep) return; w.broken = true;   // (a log cabin's walls only come down with the whole cabin)
   zeroRange(w.b, w.v0, w.v1); zeroRange(w.eb, w.e0, w.e1);
   for (const s of w.segs) if (!s.dead) { Grid.remove(s); s.dead = true; }
   const mat = MATS[w.mat] ? w.mat : 'brick', ym = (w.y0 + w.y1) / 2, len = w.a1 - w.a0;
@@ -538,6 +538,7 @@ const Houses = {
       const d = _dirtyAttrs.get(pos); if (d) { d[0] = Math.min(d[0], s * 3); d[1] = Math.max(d[1], e * 3); } else _dirtyAttrs.set(pos, [s * 3, e * 3]);
     }
     for (const c of h.cols) if (!c.dead) { Grid.remove(c); c.dead = true; }
+    if (h.cabin != null) Cabins.hide(h.cabin);   // the log cabin goes too
     repaintMap(h.x0 - 0.5, h.z0 - 0.5, h.x1 + 0.5, h.z1 + 0.5);   // gone from the minimap too
     // anything that was upstairs drops to the floor
     const inside = (x, z) => x > h.x0 - 0.3 && x < h.x1 + 0.3 && z > h.z0 - 0.3 && z < h.z1 + 0.3;

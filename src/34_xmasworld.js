@@ -59,7 +59,7 @@ const XmasWorld = {
     }
     // houses: lights under the eaves, wreaths and candy canes by the front door, a little tree inside the big ones
     for (const h of W.houses) {
-      const tower = h.y1 - h.y0 > 12, y = tower ? h.y1 - 5.6 : h.y1 - 3.25, gap = fast ? 3 : 2, o = 0.14;
+      const tower = h.y1 - h.y0 > 12, y = tower ? h.y1 - 5.6 : h.y1 - 3.25, gap = fast ? 3 : 2, o = h.cabin != null ? 0.42 : 0.14;   // (clear of a cabin's round logs)
       const sides = [[h.x0 - o, h.z0 - o, h.x1 + o, h.z0 - o], [h.x1 + o, h.z0 - o, h.x1 + o, h.z1 + o], [h.x1 + o, h.z1 + o, h.x0 - o, h.z1 + o], [h.x0 - o, h.z1 + o, h.x0 - o, h.z0 - o]];
       let n = 0;
       for (const [ax, az, bx, bz] of sides) {
@@ -68,6 +68,12 @@ const XmasWorld = {
         for (let i = 0; i < cnt; i++) { const t = (i + 0.5) / cnt, sag = Math.sin(t * Math.PI * cnt) * 0.0; eb.geo(new THREE.OctahedronGeometry(0.12, 0).scale(1, 1.3, 1).translate(lerp(ax, bx, t), y - sag, lerp(az, bz, t)), LIGHTS[n++ % LIGHTS.length]); }
       }
       if (tower || !h.doorOut) continue;
+      if (h.cabin != null) {   // a log cabin: candy canes either side of its door (it has its own lanterns), no wreaths
+        const dx = h.doorOut.x - h.x, dz = h.doorOut.z - h.z, alongX = Math.abs(dz) >= Math.abs(dx), nx = alongX ? 0 : Math.sign(dx), nz = alongX ? Math.sign(dz) : 0;
+        const ccx = h.doorOut.x - nx * 2.6, ccz = h.doorOut.z - nz * 2.6, dw = h.doorW || 2.4, rx = nz, rz = -nx;   // (rx, rz): to the right, seen from outside, where the door swings open
+        for (const s of [-1, 1]) { const k = s < 0 ? -(dw / 2 + 0.55) : dw * 1.4 + 0.5; this.candyCane(b, ccx + rx * k + nx * 0.8, h.y0, ccz + rz * k + nz * 0.8, Math.atan2(nx, nz) + (s > 0 ? Math.PI : 0)); }
+        continue;
+      }
       const dx = h.doorOut.x - h.x, dz = h.doorOut.z - h.z, alongX = Math.abs(dz) >= Math.abs(dx);
       const fx = alongX ? h.x : (dx > 0 ? h.x1 + 0.06 : h.x0 - 0.06), fz = alongX ? (dz > 0 ? h.z1 + 0.06 : h.z0 - 0.06) : h.z, nx = alongX ? 0 : Math.sign(dx), nz = alongX ? Math.sign(dz) : 0;
       for (const s of [-1, 1]) {

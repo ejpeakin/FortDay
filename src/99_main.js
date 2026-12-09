@@ -161,6 +161,7 @@ function step(now) {
   Guard.run('eliminations', () => ElimFX.update(dt));
   Guard.run('trails', () => { Trails.update(); SprintWind.update(dt); });
   Guard.run('nature', () => Nature.update(dt));
+  Guard.run('cabins', () => Cabins.update(dt));
   sky.position.copy(camera.position); stars.position.copy(camera.position);
   if (v) {
     const f = v.state === 'bus' ? Bus.pos : v.pos;

@@ -186,6 +186,8 @@ class Batch {
     const m = new THREE.Mesh(g, mat); m.castShadow = shadows; m.receiveShadow = shadows; this._mesh = m; return m;
   }
 }
+// collision without a look (the log cabins draw themselves: src/34e_cabins.js)
+const NO_LOOK = { p: [], tough: false, box() {}, geo() {}, face() {} };
 // houses and towers can be shot down: everything built between beginBld and endBld belongs to that building
 let CUR_BLD = null;
 function ownCol(c) { if (CUR_BLD && c) { c.bld = CUR_BLD; CUR_BLD.cols.push(c); } return c; }
@@ -351,46 +353,38 @@ function furniture(b, kind, x0, z0, x1, z1, y, D, along) {
 function buildHouse(b, eb, p, cx, cz, R) {
   const st = STYLES[W.theme.style], style = W.theme.style, D = decoRand(cx, cz);
   const w = R() < 0.5 ? 8 : 12, d = R() < 0.5 ? 8 : 12;
-  const two = w >= 12 && d >= 12 && R() < 0.55;
-  const fy = p.h + 0.3, H = 4, th = 0.4;
+  const two = false;   // every house is a one-storey log cabin now (src/34e_cabins.js)
+  const fy = p.h + 0.3, H = Cabins.KY * CABIN_MODEL.eaves, th = 0.4;
   const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
   const wc = pickR(R, st.walls), rc = pickR(R, st.roofs), mat = st.mat, trim = TRIM[style] ?? 0xf4f1ea, paint = pickR(D, INNER[style] || INNER.town);
   const ddx = p.x - cx, ddz = p.z - cz;
   const door = (two || Math.abs(ddz) >= Math.abs(ddx)) ? (ddz > 0 ? '+z' : '-z') : (ddx > 0 ? '+x' : '-x');
   const DN = DOORN[door];
+  // the cabin's door is a little off centre: where it is along the front wall, in metres from the middle
+  const CD = Cabins.door(), along = door[1] === 'z' ? w : d, across = door[1] === 'z' ? d : w;
+  const doorOff = CD.c * along * (door === '+z' || door === '-x' ? 1 : -1), doorW = CD.w * along, doorT = CD.top * Cabins.KY - 0.15;
+  const nb = NO_LOOK;   // collision only: the cabin model is what you see
   beginBld(b, eb, mat, Math.round((two ? 1900 : 1200) * (mat === 'metal' ? 1.6 : mat === 'brick' ? 1.3 : 1) * (w * d > 100 ? 1.2 : 1)));
-  solid(b, x0 - 0.25, fy - 3.2, z0 - 0.25, x1 + 0.25, fy, z1 + 0.25, st.found, 'brick');
+  solid(nb, x0 - 0.25, fy - 3.2, z0 - 0.25, x1 + 0.25, fy, z1 + 0.25, st.found, 'brick');
   const floors = two ? 2 : 1;
   for (let f = 0; f < floors; f++) {
     const y0 = fy + f * H, y1 = y0 + H;
     const sides = [['-z', 'x', x0, x1, z0 + th / 2, -1], ['+z', 'x', x0, x1, z1 - th / 2, 1], ['-x', 'z', z0 + th, z1 - th, x0 + th / 2, -1], ['+x', 'z', z0 + th, z1 - th, x1 - th / 2, 1]];
     for (const [side, axis, a0, a1, fixed, n] of sides) {
       const mid = (a0 + a1) / 2, len = a1 - a0; let open = null;
-      if (f === 0 && side === door) open = { c: mid, w: 2.2, b: 0, t: 3.0 };
-      else if (len >= 7 && R() < 0.8) open = { c: mid + (R() - 0.5) * (len - 5) * 0.6, w: 2.2, b: 1.25, t: 2.8 };
-      // a wall panel and everything on it (siding, trim, window frame, paint) break off together, like a rock
-      const wv0 = b.p.length / 3, we0 = eb.p.length / 3;
-      const segs = wallSeg(b, axis, a0, a1, fixed, y0, y1, th, open, wc, mat);
-      dressWall(b, eb, { axis, a0, a1, fixed, th, y0, y1, open, n, style, wc, trim, inner: paint, D, ground: f === 0, door: f === 0 && side === door, roof: rc });
-      const wall = { b, eb, v0: wv0, v1: b.p.length / 3, e0: we0, e1: eb.p.length / 3, segs, mat, axis, a0, a1, fixed, y0, y1 };
+      if (f === 0 && side === door) open = { c: mid + doorOff, w: doorW, b: 0, t: doorT };   // the cabin's windows are glazed: no gaps
+      const segs = wallSeg(nb, axis, a0, a1, fixed, y0, y1, th, open, wc, mat);
+      const wall = { b: nb, eb: nb, v0: 0, v1: 0, e0: 0, e1: 0, segs, mat, axis, a0, a1, fixed, y0, y1, keep: true };   // log walls don't break off one by one
       for (const c of segs) c.wall = wall;
     }
-    // floor finish with plank lines and a rug
-    const fl = FLOOR[style] ?? 0xa8794a, fz0 = f === 0 ? z0 + th : (door === '-z' ? cz : z0 + th), fz1 = f === 0 ? z1 - th : (door === '-z' ? z1 - th : cz);
-    b.box(x0 + th, y0, fz0, x1 - th, y0 + 0.025, fz1, fl);
-    if (style === 'town' || style === 'flood') for (let x = x0 + th + 0.45; x < x1 - th; x += 0.45) b.box(x, y0 + 0.025, fz0, x + 0.02, y0 + 0.03, fz1, shade(fl, 0.8));
+    // a rug on the cabin's plank floor
     if (f === 0 && style !== 'city' && D() < 0.75) { const rcol = pickR(D, [0x8a2f3a, 0x2f4f7a, 0xc8a050, 0x5a7a4a]); b.box(cx - 1.6, y0 + 0.03, cz - 1.1, cx + 1.6, y0 + 0.045, cz + 1.1, rcol); b.box(cx - 1.35, y0 + 0.045, cz - 0.85, cx + 1.35, y0 + 0.05, cz + 0.85, shade(rcol, 1.25)); }
   }
-  // corner boards and the band between storeys
-  if (style !== 'city') {
-    for (const [qx, qz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) b.box(qx - 0.07, fy, qz - 0.07, qx + 0.07, fy + floors * H, qz + 0.07, trim);
-    if (two) { const y = fy + H; b.box(x0 - 0.06, y - 0.1, z0 - 0.06, x1 + 0.06, y + 0.1, z0 + 0.1, trim); b.box(x0 - 0.06, y - 0.1, z1 - 0.1, x1 + 0.06, y + 0.1, z1 + 0.06, trim); b.box(x0 - 0.06, y - 0.1, z0, x0 + 0.1, y + 0.1, z1, trim); b.box(x1 - 0.1, y - 0.1, z0, x1 + 0.06, y + 0.1, z1, trim); }
-  }
-  const dcx = door[1] === 'z' ? cx : (door[0] === '-' ? x0 : x1), dcz = door[1] === 'z' ? (door[0] === '-' ? z0 : z1) : cz;
+  const dcx = door[1] === 'z' ? cx + doorOff : (door[0] === '-' ? x0 : x1), dcz = door[1] === 'z' ? (door[0] === '-' ? z0 : z1) : cz + doorOff;
   const doorOut = { x: dcx + DN[0] * 2.6, y: fy, z: dcz + DN[1] * 2.6 }, doorIn = { x: dcx - DN[0] * 2.2, y: fy, z: dcz - DN[1] * 2.2 };
   // porch step in front of the door
-  if (door[1] === 'z') solid(b, dcx - 1.7, fy - 0.32, door[0] === '-' ? z0 - 1.3 : z1, dcx + 1.7, fy - 0.02, door[0] === '-' ? z0 : z1 + 1.3, shade(st.found, 1.12), 'brick');
-  else solid(b, door[0] === '-' ? x0 - 1.3 : x1, fy - 0.32, dcz - 1.7, door[0] === '-' ? x0 : x1 + 1.3, fy - 0.02, dcz + 1.7, shade(st.found, 1.12), 'brick');
+  if (door[1] === 'z') solid(nb, dcx - 1.7, fy - 0.32, door[0] === '-' ? z0 - 1.3 : z1, dcx + 1.7, fy - 0.02, door[0] === '-' ? z0 : z1 + 1.3, shade(st.found, 1.12), 'brick');
+  else solid(nb, door[0] === '-' ? x0 - 1.3 : x1, fy - 0.32, dcz - 1.7, door[0] === '-' ? x0 : x1 + 1.3, fy - 0.02, dcz + 1.7, shade(st.found, 1.12), 'brick');
   let rampBox = null, up = null, rampB = null, rampT = null;
   if (two) {
     const front = door === '-z';
@@ -404,47 +398,13 @@ function buildHouse(b, eb, p, cx, cz, R) {
     up = { x0: x0 + th + 3.2, x1: x1 - th - 1.2, z0: Math.min(sz0, sz1) + 1.2, z1: Math.max(sz0, sz1) - 1.2, y: fy + H };
     CUR_BLD.rampB = rampB; CUR_BLD.rampT = rampT; CUR_BLD.upY = fy + H;
   }
-  const ry = fy + floors * H;
-  let rx0 = x0 - 0.4, rx1 = x1 + 0.4, rz0 = z0 - 0.4, rz1 = z1 + 0.4;
-  if (st.columns) {
-    if (door === '-z') rz0 -= 2.4; else if (door === '+z') rz1 += 2.4; else if (door === '-x') rx0 -= 2.4; else rx1 += 2.4;
-    const cols = door[1] === 'z' ? [[x0 + 0.2, dcz + DN[1] * 2.2], [x1 - 0.2, dcz + DN[1] * 2.2]] : [[dcx + DN[0] * 2.2, z0 + 0.2], [dcx + DN[0] * 2.2, z1 - 0.2]];
-    for (const [qx, qz] of cols) for (let f = 0; f < floors; f++) { solid(b, qx - 0.35, fy + f * H, qz - 0.35, qx + 0.35, fy + f * H + H, qz + 0.35, 0xf6f1e8, 'brick'); b.box(qx - 0.45, fy + f * H, qz - 0.45, qx + 0.45, fy + f * H + 0.3, qz + 0.45, 0xe8e2d4); b.box(qx - 0.45, fy + f * H + H - 0.3, qz - 0.45, qx + 0.45, fy + f * H + H, qz + 0.45, 0xe8e2d4); }
-  }
-  const gable = style === 'town' || style === 'flood';
-  const chimney = R() < 0.45;
-  if (gable) {
-    // ceiling, then a pitched roof you can walk on (two ramps) with fascia, gutters, shingle rows, ridge cap and gable ends
-    solid(b, x0, ry, z0, x1, ry + 0.25, z1, paint, mat);
-    const oh = 0.6, k = 0.55, ridgeZ = w <= d, half = (ridgeZ ? w : d) / 2, ye = ry + 0.3 - oh * k, rise = (half + oh) * k, yr = ye + rise;
-    const shingle = shade(rc, 0.78);
-    if (ridgeZ) {
-      addRamp(b, x0 - oh, z0 - oh, cx, z1 + oh, ye, rise, 0, rc, mat); addRamp(b, cx, z0 - oh, x1 + oh, z1 + oh, ye, rise, 1, rc, mat);
-      for (let t = 0.12; t < 0.95; t += 0.14) { const L = half + oh, sx = x0 - oh + t * L; rampGeo(b, sx, z0 - oh, sx + 0.04 * L, z1 + oh, ye + t * rise, 0.04 * rise, 0, shingle, 0.05, 0.13); const sx2 = x1 + oh - (t + 0.04) * L; rampGeo(b, sx2, z0 - oh, sx2 + 0.04 * L, z1 + oh, ye + t * rise, 0.04 * rise, 1, shingle, 0.05, 0.13); }
-      b.box(cx - 0.18, yr + 0.02, z0 - oh - 0.02, cx + 0.18, yr + 0.2, z1 + oh + 0.02, shade(rc, 0.6));
-      for (const zz of [z0, z1]) triPrism(b, [[x0, ry + 0.3], [x1, ry + 0.3], [cx, yr - 0.05]], true, zz - (zz === z0 ? 0.0 : th), zz + (zz === z0 ? th : 0.0), wc);
-      for (const zz of [z0 - 0.02, z1 - 0.06]) b.box(cx - 0.35, ry + 0.9, zz, cx + 0.35, ry + 1.4, zz + 0.08, shade(wc, 0.7));
-      for (const xx of [x0 - oh, x1 + oh - 0.12]) { b.box(xx, ye - 0.25, z0 - oh, xx + 0.12, ye + 0.05, z1 + oh, trim); b.box(xx + (xx < cx ? -0.14 : 0.12), ye - 0.3, z0 - oh, xx + (xx < cx ? 0 : 0.26), ye - 0.12, z1 + oh, 0x8a8f96); }
-    } else {
-      addRamp(b, x0 - oh, z0 - oh, x1 + oh, cz, ye, rise, 2, rc, mat); addRamp(b, x0 - oh, cz, x1 + oh, z1 + oh, ye, rise, 3, rc, mat);
-      for (let t = 0.12; t < 0.95; t += 0.14) { const L = half + oh, sz = z0 - oh + t * L; rampGeo(b, x0 - oh, sz, x1 + oh, sz + 0.04 * L, ye + t * rise, 0.04 * rise, 2, shingle, 0.05, 0.13); const sz2 = z1 + oh - (t + 0.04) * L; rampGeo(b, x0 - oh, sz2, x1 + oh, sz2 + 0.04 * L, ye + t * rise, 0.04 * rise, 3, shingle, 0.05, 0.13); }
-      b.box(x0 - oh - 0.02, yr + 0.02, cz - 0.18, x1 + oh + 0.02, yr + 0.2, cz + 0.18, shade(rc, 0.6));
-      for (const xx of [x0, x1]) triPrism(b, [[z0, ry + 0.3], [z1, ry + 0.3], [cz, yr - 0.05]], false, xx - (xx === x0 ? 0 : th), xx + (xx === x0 ? th : 0), wc);
-      for (const zz of [z0 - oh, z1 + oh - 0.12]) { b.box(x0 - oh, ye - 0.25, zz, x1 + oh, ye + 0.05, zz + 0.12, trim); b.box(x0 - oh, ye - 0.3, zz + (zz < cz ? -0.14 : 0.12), x1 + oh, ye - 0.12, zz + (zz < cz ? 0 : 0.26), 0x8a8f96); }
-    }
-    if (chimney) { const qx = ridgeZ ? cx + half * 0.45 : x1 - 2.2, qz = ridgeZ ? z1 - 2.2 : cz + half * 0.45; solid(b, qx - 0.5, ry, qz - 0.5, qx + 0.5, yr + 1.0, qz + 0.5, 0x8a5a44, 'brick'); b.box(qx - 0.62, yr + 1.0, qz - 0.62, qx + 0.62, yr + 1.15, qz + 0.62, 0x6a4434); for (let y = ry + 0.4; y < yr + 0.9; y += 0.3) b.box(qx - 0.51, y, qz - 0.51, qx + 0.51, y + 0.03, qz + 0.51, 0xb8a090); }
-  } else {
-    solid(b, rx0, ry, rz0, rx1, ry + 0.4, rz1, rc, mat);
-    if (st.columns) { solid(b, rx0 + 0.6, ry + 0.4, rz0 + 0.6, rx1 - 0.6, ry + 0.9, rz1 - 0.6, rc, mat); b.box(rx0 - 0.05, ry - 0.35, rz0 - 0.05, rx1 + 0.05, ry, rz1 + 0.05, 0xd8a82a); }
-    else {
-      // parapet around the flat roof; desert houses also get wooden beam ends poking out under it
-      for (const [a, c, e, g] of [[rx0, rz0, rx1, rz0 + 0.25], [rx0, rz1 - 0.25, rx1, rz1], [rx0, rz0, rx0 + 0.25, rz1], [rx1 - 0.25, rz0, rx1, rz1]]) solid(b, a, ry + 0.4, c, e, ry + 1.0, g, shade(wc, 0.92), mat);
-      if (style === 'desert') { for (let x = x0 + 0.8; x < x1 - 0.4; x += 1.2) for (const zz of [z0 - 0.5, z1]) b.box(x, ry - 0.45, zz, x + 0.22, ry - 0.23, zz + 0.5, 0x5a3a22); for (let z = z0 + 0.8; z < z1 - 0.4; z += 1.2) for (const xx of [x0 - 0.5, x1]) b.box(xx, ry - 0.45, z, xx + 0.5, ry - 0.23, z + 0.22, 0x5a3a22); }
-      if (style === 'city') { b.box(cx - 0.9, ry + 0.4, cz - 0.6, cx + 0.5, ry + 1.3, cz + 0.6, 0x8a8f9a); b.box(cx - 0.8, ry + 1.3, cz - 0.5, cx + 0.4, ry + 1.34, cz + 0.5, 0x2a2c34); }
-    }
-    if (chimney && !st.columns) solid(b, x1 - 2.6, ry + 0.4, z1 - 2.6, x1 - 1.4, ry + 1.9, z1 - 1.4, 0x8a5a44, 'brick');
-  }
-  if (W.theme.style === 'city') eb.box(dcx - 1.6 + (door[1] === 'x' ? DN[0] * 0.3 : 0), fy + 3.25, dcz - (door[1] === 'z' ? -DN[1] * 0.3 : 1.6), dcx + 1.6 + (door[1] === 'x' ? DN[0] * 0.3 : 0), fy + 3.6, dcz + (door[1] === 'z' ? DN[1] * 0.3 : 1.6), pickR(R, STYLES.city.neon));
+  // the ceiling and the cabin's roof, which you can walk on: one ramp each side of the ridge, which runs out from the door
+  const ry = fy + H, RS = CABIN_MODEL.roofSide, KY = Cabins.KY;
+  solid(nb, x0, ry, z0, x1, ry + 0.25, z1, paint, mat);
+  { const ex = RS.x, ye = fy + (RS.y0 + RS.slope * ex) * KY, rise = -RS.slope * ex * KY, ov = 0.56;
+    if (door[1] === 'z') { const hx = ex * w, zz0 = cz - ov * d, zz1 = cz + ov * d; addRamp(nb, cx - hx, zz0, cx, zz1, ye, rise, 0, rc, mat); addRamp(nb, cx, zz0, cx + hx, zz1, ye, rise, 1, rc, mat); }
+    else { const hz = ex * d, xx0 = cx - ov * w, xx1 = cx + ov * w; addRamp(nb, xx0, cz - hz, xx1, cz, ye, rise, 2, rc, mat); addRamp(nb, xx0, cz, xx1, cz + hz, ye, rise, 3, rc, mat); } }
+  CUR_BLD.cabin = Cabins.add(cx, fy, cz, door, along, across); CUR_BLD.doorW = doorW;
   // furniture: along the back and side walls, never in front of the door or on the stairs
   const blocked = [];
   const clear = (q) => {
@@ -750,7 +710,7 @@ function clearWorld() {
   if (W.group) scene.remove(W.group);
   for (const g of W.disp) g.dispose(); W.disp = [];
   if (waterMesh) { waterMesh.material.dispose(); waterMesh = null; }
-  W.pg = null; Grid.clear(); W.harv = []; W.houses = []; Houses.reset(); W.chests = []; W.footprints = []; W.carList = []; W.paths = []; W.pathGrid = null; W.spots = []; W.cls = null; Nature.clear();
+  W.pg = null; Grid.clear(); W.harv = []; W.houses = []; Houses.reset(); W.chests = []; W.footprints = []; W.carList = []; W.paths = []; W.pathGrid = null; W.spots = []; W.cls = null; Nature.clear(); Cabins.reset();
   Pickups.clear(); Build.clear(); FX.clear(); Rockets.clear(); Guard.run('void gauntlets', () => VoidG.clear()); Vehicles.clear();
 }
 
@@ -773,6 +733,7 @@ function genWorld(key) {
     if (eb.count) W.group.add(eb.mesh(MAT.glow, false));
   }
   { const b = new Batch(), eb = new Batch(); buildPathMesh(eb); buildLandmarks(RN, b, eb); Guard.run('xmas roofs', () => XmasWorld.frostBatch(b)); if (b.count) W.group.add(b.mesh(MAT.batch, true)); if (eb.count) W.group.add(eb.mesh(MAT.glow, false)); }
+  Guard.run('cabins', () => Cabins.build(W.group));
   scatterChests(RN); scatterForest(RN); scatterBoulders(RN); if (!Net.inMatch) placeCars();   // cars are not shared between players yet
   GroundCover.build(); Nature.buildSky(RN);
   // exotic crates near three plazas
