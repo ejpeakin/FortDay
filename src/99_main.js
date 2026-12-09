@@ -137,6 +137,7 @@ function step(now) {
     for (let i = 0; i < actors.length; i++) { const a = actors[i]; if (a.ai && a.alive && !a.remote) { try { updateBot(a, dt); } catch (e) { Guard.report('bots', e); } } }
     for (let i = 0; i < actors.length; i++) { const a = actors[i]; try { if (a.remote) Net.tickRemote(a, dt); else { actorTick(a, dt); physicsActor(a, dt); } } catch (e) { Guard.report('movement', e); } }
     Guard.run('cars', () => Vehicles.update(dt));
+    Guard.run('magic dust', () => XmasCars.update(dt));   // the Christmas Sleigh's trail (src/75b_xmascars.js)
     Guard.run('creatures', () => Creatures.update(dt));
     Guard.run('rockets', () => Rockets.update(dt));
     Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('playground', () => Playground.update(dt)); Guard.run('reboot', () => Reboot.update(dt));

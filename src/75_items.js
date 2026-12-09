@@ -390,8 +390,12 @@ function buildLimo() {
   return g;
 }
 // which special car the player has equipped (and owns), if any
-function equippedCar() { const id = Profile.d.eq.car; return id !== 'street' && Profile.unlocked(cosById('car', id)) ? id : null; }
-function buildCarModel(id) { return id === 'limo' ? buildLimo() : buildPremiumCar(); }
+// (El Grinch brings his Snowplow: wearing him, any car becomes it unless you picked another special car)
+function equippedCar() {
+  const id = Profile.d.eq.car; if (id !== 'street' && Profile.unlocked(cosById('car', id))) return id;
+  const o = cosById('outfit', Profile.d.eq.outfit), c = o && o.car && cosById('car', o.car); return c && Profile.unlocked(c) ? c.id : null;
+}
+function buildCarModel(id) { return id === 'limo' ? buildLimo() : XMAS_CARS[id] ? buildXmasCar(id) : buildPremiumCar(); }   // (the Christmas cars: src/75b_xmascars.js)
 function playerHasPremiumCar() { return !!equippedCar(); }
 const Vehicles = {
   list: [],
@@ -412,7 +416,7 @@ const Vehicles = {
   wreck(v) {
     v.wrecked = true; v.speed = 0;
     FX.flash(v.x, v.y + 1, v.z, 5, 0xff8a3d, 0.6); FX.burst(v.x, v.y + 1, v.z, 0x333333, 24, 6, 1.2, 0.3, -1); Sfx.boom(v.mesh.position.x, v.y, v.z);
-    const u = v.mesh.userData; if (u.kind === 'limo') u.paintMeshes.forEach(m => { m.material = lam(0x2a2624); }); else if (u.premium) u.bodyMesh.geometry = CarModel.body(0x2a2624); else u.paintMeshes.forEach(m => { m.material = lam(0x2a2624); });
+    const u = v.mesh.userData; u.wrecked = true; if (u.kind === 'limo' || u.xmas) u.paintMeshes.forEach(m => { m.material = lam(0x2a2624); }); else if (u.premium) u.bodyMesh.geometry = CarModel.body(0x2a2624); else u.paintMeshes.forEach(m => { m.material = lam(0x2a2624); });
     if (v.driver) { const d = v.driver; this.exit(d, false); damageActor(d, 30, null, { raw: true }); }
   },
   blast(x, y, z, r, dmg) { for (const v of this.list) { const d = Math.hypot(v.x - x, v.y - y, v.z - z); if (d < r) this.damage(v, dmg * (1 - d / r * 0.5)); } },
@@ -422,7 +426,7 @@ const Vehicles = {
     const want = a === player ? equippedCar() : null;
     if (want && (v.mesh.userData.kind || (v.mesh.userData.premium ? 'midnight' : 'street')) !== want) {
       const parent = v.mesh.parent; if (parent) parent.remove(v.mesh); v.mesh = buildCarModel(want); W.group.add(v.mesh); this.sync(v); this.makeCol(v);
-      FX.burst(v.x, v.y + 1.2, v.z, want === 'limo' ? 0xb35cff : 0x3a7bff, 26, 5, 0.8, 0.16, -1); Sfx.chest();
+      FX.burst(v.x, v.y + 1.2, v.z, { limo: 0xb35cff, sleigh: 0xffd86b, plow: 0x7ccf3a }[want] || 0x3a7bff, 26, 5, 0.8, 0.16, -1); Sfx.chest();
     }
     if (a === player) { Build.active = false; HUD.dirty = true; HUD.toast('W/S drive · A/D steer · Space brake · E leave'); Sfx.tone(120, 0.4, 'sawtooth', 0.12, 60); }
   },

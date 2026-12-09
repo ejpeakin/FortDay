@@ -4,7 +4,7 @@
 // the move each skin shows off with when you equip it (or try it on) in the lobby
 // The Item Shop only sells these (while they're on sale: the Christmas ones leave after the Christmas Takeover).
 // Everything else stays with the players who own it. Battle Pass holders pick their free skin from these too.
-const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread'];
+const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
 const SKIN_SHOW = { bigbun: 'groove', moonwalk: 'slowmo', rae: 'wave', ranger: 'jacks', moss: 'groove', comet: 'robot', siren: 'robot', toast: 'wave', nightwarden: 'micdrop', tycoon: 'groove',
@@ -215,8 +215,14 @@ const Lobby = {
     animateRig(this.rig, f, dt, this.t);
     const showCar = cat === 'car';
     const which = this.tab === 'shop' ? sel.id : this.tab === 'locker' && this.lockSel && this.lockSel.cat === 'car' ? this.lockSel.id : Profile.d.eq.car;
-    this.car.visible = showCar && which === 'midnight'; this.limo.visible = showCar && which === 'limo'; this.street.visible = showCar && which !== 'midnight' && which !== 'limo'; this.rig.root.visible = !showCar;
-    if (showCar) { const m = which === 'midnight' ? this.car : which === 'limo' ? this.limo : this.street; m.rotation.y += dt * 0.45; for (const w of m.userData.wheels) w.rotation.set(0, w.userData.front ? Math.sin(this.t * 0.8) * 0.3 : 0, 0, 'YXZ'); }
+    const xc = showCar && XMAS_CARS[which] ? this.xcar(which) : null;   // the Christmas cars load the first time they are shown
+    if (this.xcars) for (const id in this.xcars) this.xcars[id].visible = this.xcars[id] === xc;
+    this.car.visible = showCar && which === 'midnight'; this.limo.visible = showCar && which === 'limo'; this.street.visible = showCar && !xc && which !== 'midnight' && which !== 'limo'; this.rig.root.visible = !showCar;
+    if (showCar) {
+      const m = which === 'midnight' ? this.car : which === 'limo' ? this.limo : xc || this.street; m.rotation.y += dt * 0.45; for (const w of m.userData.wheels) w.rotation.set(0, w.userData.front ? Math.sin(this.t * 0.8) * 0.3 : 0, 0, 'YXZ');
+      if (which === 'sleigh' && XMAS_CARS.sleigh.state === 'ready') sleighDust(this.dust || (this.dust = makeMagicDust(this.scene, 320)), m, 45, dt, 3);   // its magic dust, as it turns
+    }
+    if (this.dust) this.dust.update(dt, this.cam, renderer.domElement.height);
     this.rig.glider.position.y = 3.2;
     const lt = cat === 'glider' ? 1.9 : 0; if (Math.abs(this.lift - lt) > 0.01) { this.lift = lerp(this.lift, lt, Math.min(1, dt * 5)); this.place(); }
     this.bus.visible = !Perf.on;   // Performance Mode: a still background (no flying bus or turning island)
@@ -353,6 +359,11 @@ const Lobby = {
     msg.textContent = 'Purchased and equipped. It is in your locker under ' + COS_CATS.find(c => c[0] === cat)[1] + '.'; this.refresh();
   },
   shopFilter: 'all',
+  xcar(id) {
+    const x = this.xcars || (this.xcars = {});
+    if (!x[id]) { x[id] = buildXmasCar(id); x[id].scale.setScalar(id === 'sleigh' ? 0.46 : 0.5); x[id].position.copy(this.car.position); this.scene.add(x[id]); }
+    return x[id];
+  },
   shopHero() {
     const d = Profile.d, sel = this.shopSel, it = cosById(sel.cat, sel.id), catName = COS_CATS.find(c => c[0] === sel.cat)[1];
     const own = Profile.unlocked(it), eq = d.eq[sel.cat] === it.id, price = itemPrice(it), rc = it.premium ? '#ffd23a' : RARITY[it.r].css;
@@ -363,9 +374,14 @@ const Lobby = {
     $('shopSub').textContent = catName + ' · ' + (it.premium ? 'Premium' : RARITY[it.r].name);
     const feats = [];
     if (sel.cat === 'car') {
-      $('shopDesc').textContent = it.id === 'limo' ? 'An 8.6 m black stretch limousine: chrome grille and trim, tinted windows, cream leather lounge seats with a bar and purple mood lighting, and a sunroof.' : it.premium ? 'A blue tuner coupe with a carbon hood, yellow light covers and a tall rear wing.' : 'The standard coupe parked around the island.';
-      if (it.premium) feats.push('Any car you get into becomes your ' + it.name, it.id === 'limo' ? 'Rams through anyone in its way: it is twice as long' : 'Spinning wheels with working front steering');
+      $('shopDesc').textContent = it.id === 'limo' ? 'An 8.6 m black stretch limousine: chrome grille and trim, tinted windows, cream leather lounge seats with a bar and purple mood lighting, and a sunroof.'
+        : it.id === 'sleigh' ? 'An old-fashioned Christmas sleigh: white marble sides, curling copper runners, wooden trim and red tufted velvet seats.'
+        : it.id === 'plow' ? 'A beat-up red 1992 pickup with a light bar on the roof and a big snowplow blade on the front.'
+        : it.premium ? 'A blue tuner coupe with a carbon hood, yellow light covers and a tall rear wing.' : 'The standard coupe parked around the island.';
+      if (it.premium) feats.push('Any car you get into becomes your ' + it.name, it.id === 'limo' ? 'Rams through anyone in its way: it is twice as long' : it.id === 'sleigh' ? 'Leaves a glittering trail of magic dust behind it' : 'Spinning wheels with working front steering');
+      if (it.id === 'plow') feats.unshift('Comes with the El Grinch skin');
     } else $('shopDesc').textContent = DESC[sel.cat] || '';
+    if (it.car) feats.push('Comes with ' + cosById('car', it.car).name + ': while you wear ' + it.name + ', any car you get into becomes it');
     if (it.music) feats.unshift('Music Festival 2026 collection');
     if (it.limitedSeason != null) feats.unshift('Limited: only available in ' + Season.name(it.limitedSeason) + '. Once the season ends it leaves the Item Shop and will never return.');
     if (it.xmas) feats.unshift('Christmas Takeover: limited. In the Item Shop until January 6, then it leaves for good. Once you have it, it stays yours.');

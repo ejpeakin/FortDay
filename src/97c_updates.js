@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T19:22Z', kind: 'small', title: 'El Grinch, his Snowplow, and the Christmas Sleigh', notes: [
+    'New skin: El Grinch, green and furry, with yellow eyes, heavy lids and a wide grin, on his own detailed body. 2,000 FortBux in the Item Shop during the Christmas Takeover.',
+    'El Grinch comes with his Snowplow: while you wear him, any car you get into turns into a beat-up red pickup with a snowplow blade and a light bar.',
+    'New car: the Christmas Sleigh, with white marble sides, copper runners and red velvet seats. It leaves a glittering trail of magic dust as it goes. 2,500 FortBux in the Item Shop during the Christmas Takeover.',
+  ] },
   { date: '2026-12-09T18:50Z', kind: 'small', title: 'Bots hit 10% softer', notes: [
     'Bots now do 10% less damage to players. Bosses are unchanged.',
   ] },

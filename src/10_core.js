@@ -471,6 +471,7 @@ const Profile = {
     if (u === 'win') return !!this.d.umbrella;
     if (u === 'shop') return !!this.d.owned[item.id];
     if (u.startsWith('tier:')) return this.tier() >= +u.slice(5);
+    if (u.startsWith('with:')) { const [c, i] = u.slice(5).split(':'), w = cosById(c, i); return !!w && this.unlocked(w); }   // comes with another item (El Grinch's Snowplow with El Grinch)
     return true;
   },
   rankIdx() { let i = 0; for (let k = 0; k < RANKS.length; k++) if (this.d.rp >= RANKS[k][1]) i = k; return this.hasPass() ? Math.max(i, PASS_RANK) : i; },

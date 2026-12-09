@@ -1467,6 +1467,9 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <div class="hint credit">House model: <a href="https://sketchfab.com/3d-models/log-cabin-459f2d5fa81f44d1a006962072e59187" target="_blank" rel="noopener" style="color:inherit">&ldquo;Log Cabin&rdquo;</a> by Ciolan-T. Sebastian, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (squared up, resized to each house, made lighter, snow added on the roof).</div>
     <div class="hint credit">Pine tree model: <a href="https://sketchfab.com/3d-models/pine-tree-fbd656918d5e4126b82c7b41432aff5f" target="_blank" rel="noopener" style="color:inherit">&ldquo;Pine_Tree&rdquo;</a> by JAdams, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (thinned, needles brightened, light snow added).</div>
     <div class="hint credit">Gingerbread Man model: <a href="https://sketchfab.com/3d-models/gingerbread-man-ed99ac48fbb5465bb78e18a9a7b15e0e" target="_blank" rel="noopener" style="color:inherit">&ldquo;Gingerbread Man&rdquo;</a> by minervinoart, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (stood upright, resized, shading baked into a smaller texture).</div>
+    <div class="hint credit">El Grinch model: <a href="https://sketchfab.com/3d-models/the-grinch-3564c593f46f4e73914d3f8fa4dcccb1" target="_blank" rel="noopener" style="color:inherit">&ldquo;The Grinch&rdquo;</a> by shizuniik, Sketchfab Standard license (given a skeleton, painted green and given a face).</div>
+    <div class="hint credit">El Grinch's Snowplow: <a href="https://sketchfab.com/3d-models/1992-kumatsu-pickup-with-snowplow-cbc0270ba3454167aeb8f9d460942f5e" target="_blank" rel="noopener" style="color:inherit">&ldquo;1992 Kumatsu Pickup with snowplow&rdquo;</a> by Andrew Duong, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (turned, resized, wheels split off to spin, smaller texture).</div>
+    <div class="hint credit">Christmas Sleigh: <a href="https://sketchfab.com/3d-models/christmas-sleigh-c1588321f9f047868b51d8f1a36df29e" target="_blank" rel="noopener" style="color:inherit">&ldquo;Christmas Sleigh&rdquo;</a> by local.yany, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (resized, fewer triangles, smaller textures).</div>
   </div>
 </div>
 
@@ -1542,7 +1545,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-1844';
+const BUILD_ID = '1209-1922';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -2016,6 +2019,7 @@ const Profile = {
     if (u === 'win') return !!this.d.umbrella;
     if (u === 'shop') return !!this.d.owned[item.id];
     if (u.startsWith('tier:')) return this.tier() >= +u.slice(5);
+    if (u.startsWith('with:')) { const [c, i] = u.slice(5).split(':'), w = cosById(c, i); return !!w && this.unlocked(w); }   // comes with another item (El Grinch's Snowplow with El Grinch)
     return true;
   },
   rankIdx() { let i = 0; for (let k = 0; k < RANKS.length; k++) if (this.d.rp >= RANKS[k][1]) i = k; return this.hasPass() ? Math.max(i, PASS_RANK) : i; },
@@ -2173,6 +2177,8 @@ const XMAS_COS = {
     { id: 'santa', build: 'heavy', name: 'Santa', r: 4, shirt: 0xc8102e, pants: 0xc8102e, skin: 0xf1c9a5, sleeve: 0xc8102e, shoes: 0x141416, hat: 'none', personal: true, xmas: true, unlock: 'shop', price: 2000 },
     // Santa's Slave: a little Christmas elf with his own detailed body (src/79g_elfmodel.js)
     { id: 'santaslave', build: 'slim', name: "Santa's Slave", r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, shoes: 0x1f6b32, hat: 'none', personal: true, xmas: true, unlock: 'shop', price: 1200 },
+    // El Grinch: green, furry, grinning, with his own detailed body (src/79g_elfmodel.js); any car he gets into becomes his Snowplow Pickup
+    { id: 'grinch', build: 'slim', name: 'El Grinch', r: 4, shirt: 0x5f9a26, pants: 0x5f9a26, skin: 0x5f9a26, sleeve: 0x5f9a26, shoes: 0x3f6e18, hat: 'none', personal: true, xmas: true, unlock: 'shop', price: 2000, car: 'plow' },
     { id: 'rudy', build: 'average', name: 'Cozy Reindeer', r: 3, shirt: 0xb3161f, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0x1f6b3a, hair: 0x3a2414, hat: 'antlers', hatC: 0x8a5a2b, rednose: true, scarf: 0x1f6b3a, xmas: true, unlock: 'shop', price: 1200 },
   ],
   backpack: [
@@ -2180,6 +2186,10 @@ const XMAS_COS = {
     { id: 'gingerbread', name: 'Gingerbread Man', r: 3, c: 0xa8632c, xmas: true, unlock: 'shop', price: 800 },   // a big iced cookie (src/34h_gingerpack.js)
   ],
   pickaxe: [{ id: 'candycane', name: 'Candy Cane Crusher', r: 3, c: 0xd8202e, xmas: true, unlock: 'shop', price: 800 }],
+  car: [
+    { id: 'sleigh', name: 'Christmas Sleigh', r: 5, xmas: true, unlock: 'shop', price: 2500, premium: true },   // leaves magic dust (src/75b_xmascars.js)
+    { id: 'plow', name: "El Grinch's Snowplow", r: 4, xmas: true, unlock: 'with:outfit:grinch', premium: true },   // comes with El Grinch
+  ],
   glider: [{ id: 'candywing', name: 'Candy Wing', r: 2, c: 0xd8202e, xmas: true, unlock: 'shop', price: 700 }],
   wrap: [
     { id: 'candy', name: 'Candy Cane', r: 3, c: XMAS_CANDY_WRAP, xmas: true, unlock: 'shop', price: 600 },
@@ -7680,8 +7690,12 @@ function buildLimo() {
   return g;
 }
 // which special car the player has equipped (and owns), if any
-function equippedCar() { const id = Profile.d.eq.car; return id !== 'street' && Profile.unlocked(cosById('car', id)) ? id : null; }
-function buildCarModel(id) { return id === 'limo' ? buildLimo() : buildPremiumCar(); }
+// (El Grinch brings his Snowplow: wearing him, any car becomes it unless you picked another special car)
+function equippedCar() {
+  const id = Profile.d.eq.car; if (id !== 'street' && Profile.unlocked(cosById('car', id))) return id;
+  const o = cosById('outfit', Profile.d.eq.outfit), c = o && o.car && cosById('car', o.car); return c && Profile.unlocked(c) ? c.id : null;
+}
+function buildCarModel(id) { return id === 'limo' ? buildLimo() : XMAS_CARS[id] ? buildXmasCar(id) : buildPremiumCar(); }   // (the Christmas cars: src/75b_xmascars.js)
 function playerHasPremiumCar() { return !!equippedCar(); }
 const Vehicles = {
   list: [],
@@ -7702,7 +7716,7 @@ const Vehicles = {
   wreck(v) {
     v.wrecked = true; v.speed = 0;
     FX.flash(v.x, v.y + 1, v.z, 5, 0xff8a3d, 0.6); FX.burst(v.x, v.y + 1, v.z, 0x333333, 24, 6, 1.2, 0.3, -1); Sfx.boom(v.mesh.position.x, v.y, v.z);
-    const u = v.mesh.userData; if (u.kind === 'limo') u.paintMeshes.forEach(m => { m.material = lam(0x2a2624); }); else if (u.premium) u.bodyMesh.geometry = CarModel.body(0x2a2624); else u.paintMeshes.forEach(m => { m.material = lam(0x2a2624); });
+    const u = v.mesh.userData; u.wrecked = true; if (u.kind === 'limo' || u.xmas) u.paintMeshes.forEach(m => { m.material = lam(0x2a2624); }); else if (u.premium) u.bodyMesh.geometry = CarModel.body(0x2a2624); else u.paintMeshes.forEach(m => { m.material = lam(0x2a2624); });
     if (v.driver) { const d = v.driver; this.exit(d, false); damageActor(d, 30, null, { raw: true }); }
   },
   blast(x, y, z, r, dmg) { for (const v of this.list) { const d = Math.hypot(v.x - x, v.y - y, v.z - z); if (d < r) this.damage(v, dmg * (1 - d / r * 0.5)); } },
@@ -7712,7 +7726,7 @@ const Vehicles = {
     const want = a === player ? equippedCar() : null;
     if (want && (v.mesh.userData.kind || (v.mesh.userData.premium ? 'midnight' : 'street')) !== want) {
       const parent = v.mesh.parent; if (parent) parent.remove(v.mesh); v.mesh = buildCarModel(want); W.group.add(v.mesh); this.sync(v); this.makeCol(v);
-      FX.burst(v.x, v.y + 1.2, v.z, want === 'limo' ? 0xb35cff : 0x3a7bff, 26, 5, 0.8, 0.16, -1); Sfx.chest();
+      FX.burst(v.x, v.y + 1.2, v.z, { limo: 0xb35cff, sleigh: 0xffd86b, plow: 0x7ccf3a }[want] || 0x3a7bff, 26, 5, 0.8, 0.16, -1); Sfx.chest();
     }
     if (a === player) { Build.active = false; HUD.dirty = true; HUD.toast('W/S drive · A/D steer · Space brake · E leave'); Sfx.tone(120, 0.4, 'sawtooth', 0.12, 60); }
   },
@@ -7837,6 +7851,144 @@ const Ticket = {
     [262, 330, 392].forEach(f => Sfx.tone(f, 1.2, 'sine', 0.08, 0, 1.1));
   },
   close() { $('ticket').hidden = true; if (Match.state === 'play') Match.paused = false; HUD.dirty = true; },
+};
+
+// =====================================================================
+//  The Christmas cars, made by tools/vehicle_models.py from uploaded models (both CC BY 4.0, credited in Settings):
+//   - El Grinch's Snowplow (assets/plow.glb): "1992 Kumatsu Pickup with snowplow" by Andrew Duong. It comes with the
+//     El Grinch skin: while you wear him, any car you get into becomes it (unless you picked another special car).
+//   - the Christmas Sleigh (assets/sleigh.glb): "Christmas Sleigh" by local.yany. Sold in the Christmas Shop; it leaves
+//     a trail of glittering magic dust behind its runners while it moves.
+//  Each loads the first time something needs it (a car turns into one, or the Shop or Locker shows it), so the page
+//  doesn't carry them. Until it has loaded the car is drawn as nothing for a moment; it collides as a car all along.
+// =====================================================================
+const XMAS_CARS = {
+  plow: { url: 'assets/plow.glb', state: 'idle', parts: null, wait: [], halfLen: 2.26 },
+  sleigh: { url: 'assets/sleigh.glb', state: 'idle', parts: null, wait: [], halfLen: 2.3,
+    dust: [[0.72, 0.22, -2.0], [-0.72, 0.22, -2.0]] },   // where the magic dust comes off (the backs of the runners, car units)
+};
+function loadXmasCar(id) {
+  const C = XMAS_CARS[id]; if (C.state !== 'idle' || !THREE.GLTFLoader) return;
+  C.state = 'loading';
+  const done = g => {
+    try {
+      const mats = new Map(), parts = [];
+      const mat = m => {   // the game draws in plain (linear) colour: a Lambert material, its texture and colour as made
+        if (!mats.has(m)) {
+          const o = new THREE.MeshLambertMaterial({ side: m.side });
+          if (m.map) { o.map = m.map; o.map.encoding = THREE.LinearEncoding; } else o.color.copy(m.color).convertLinearToSRGB();
+          mats.set(m, o);
+        }
+        return mats.get(m);
+      };
+      g.scene.updateMatrixWorld(true);
+      g.scene.traverse(o => { if (o.isMesh) parts.push({ name: o.name || (o.parent && o.parent.name) || '', geo: o.geometry, mat: mat(o.material), at: o.getWorldPosition(new THREE.Vector3()) }); });
+      C.parts = parts; C.state = 'ready';
+      for (const f of C.wait) f(); C.wait = [];
+    } catch (e) { C.state = 'failed'; console.warn(id + ' car unavailable', e); }
+  };
+  const fail = e => { C.state = 'failed'; console.warn(id + ' car failed to load', e); };
+  // hosts that won't serve .glb files get the same model as base64 text (url + '.txt')
+  const asText = () => fetch(C.url + '.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+    const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    new THREE.GLTFLoader().parse(u8.buffer, '', done, fail);
+  }).catch(fail);
+  new THREE.GLTFLoader().load(C.url, done, undefined, asText);
+}
+function buildXmasCar(id) {
+  const C = XMAS_CARS[id], g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.rotation.order = 'YXZ'; body.scale.setScalar(CAR_K);
+  const wheels = [], paintMeshes = [];
+  g.userData = { wheels, body, paintMeshes, premium: true, xmas: true, kind: id, halfLen: C.halfLen };
+  const fill = () => {
+    for (const p of C.parts) {
+      const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; paintMeshes.push(m);
+      if (/^wheel_/.test(p.name)) {   // the pickup's wheels spin, and the front ones steer
+        const w = new THREE.Group(); w.position.copy(p.at); w.rotation.order = 'YXZ'; w.userData.front = /^wheel_f/.test(p.name); w.add(m); body.add(w); wheels.push(w);
+      } else { m.receiveShadow = true; body.add(m); }
+    }
+    if (g.userData.wrecked) for (const m of paintMeshes) m.material = lam(0x2a2624);
+  };
+  if (C.state === 'ready') fill(); else { C.wait.push(fill); loadXmasCar(id); }
+  return g;
+}
+
+// ---- magic dust: glittering specks (gold, pink, ice blue, violet and a little white) that drift up and twinkle out over
+// two seconds. They are drawn as coloured sparkles rather than added light, so they still show over snow.
+const DUST_COLORS = [0xffc21a, 0xffd84a, 0xff4fc0, 0x38c8ff, 0xa66bff, 0xffffff];
+function makeMagicDust(parent, max) {
+  const pos = new Float32Array(max * 3), col = new Float32Array(max * 3), al = new Float32Array(max), sz = new Float32Array(max), P = [];
+  for (let i = 0; i < max; i++) { pos[i * 3 + 1] = -9999; P.push({ life: 0 }); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('dcol', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('alpha', new THREE.BufferAttribute(al, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('size', new THREE.BufferAttribute(sz, 1).setUsage(THREE.DynamicDrawUsage));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { scale: { value: 400 } }, transparent: true, depthWrite: false,
+    vertexShader: 'attribute float alpha; attribute float size; attribute vec3 dcol; uniform float scale; varying vec3 vC; varying float vA;' +
+      'void main() { vC = dcol; vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * scale / max(0.5, -mv.z); gl_Position = projectionMatrix * mv; }',
+    // a soft round glow with a four-pointed sparkle through it
+    fragmentShader: 'varying vec3 vC; varying float vA; void main() { vec2 p = gl_PointCoord - 0.5; float d = length(p);' +
+      'float glow = smoothstep(0.5, 0.0, d); float star = max(0.0, 1.0 - abs(p.x) * 14.0) * smoothstep(0.5, 0.0, abs(p.y)) + max(0.0, 1.0 - abs(p.y) * 14.0) * smoothstep(0.5, 0.0, abs(p.x));' +
+      'float a = min(1.0, vA * (glow * 1.3 + star * 0.9)); if (a < 0.02) discard; gl_FragColor = vec4(mix(vC, vec3(1.0), glow * glow * 0.45), a); }',
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; parent.add(pts);
+  let n = 0, live = 0;
+  return {
+    pts,
+    emit(x, y, z, vx, vy, vz) {
+      const i = n * 3, p = P[n]; n = (n + 1) % max;
+      p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.life = p.max = 1.3 + Math.random() * 0.9; p.s = 0.13 + Math.random() * 0.2; p.ph = Math.random() * TAU;
+      _c1.setHex(DUST_COLORS[(Math.random() * DUST_COLORS.length) | 0]); col[i] = _c1.r; col[i + 1] = _c1.g; col[i + 2] = _c1.b;
+      geo.attributes.dcol.needsUpdate = true; live = 2.3;
+    },
+    update(dt, cam, h) {
+      if (live <= 0) { pts.visible = false; return; }
+      live -= dt; pts.visible = true;
+      mat.uniforms.scale.value = h / (2 * Math.tan(cam.fov * Math.PI / 360));
+      const t = performance.now() / 1000;
+      for (let k = 0; k < max; k++) {
+        const p = P[k], i = k * 3;
+        if (p.life <= 0) { if (al[k] !== 0) { al[k] = 0; pos[i + 1] = -9999; } continue; }
+        p.life -= dt; const d = 1 - 1.6 * dt; p.vx *= d; p.vz *= d; p.vy = p.vy * d + 0.5 * dt;   // slows, then floats up
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        pos[i] = p.x; pos[i + 1] = p.y; pos[i + 2] = p.z;
+        const k1 = Math.max(0, p.life / p.max), tw = 0.55 + 0.45 * Math.sin(t * 13 + p.ph);
+        al[k] = Math.min(1, k1 * 1.6) * tw; sz[k] = p.s * (0.6 + 0.6 * tw) * (0.5 + 0.5 * k1);
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.alpha.needsUpdate = true; geo.attributes.size.needsUpdate = true;
+    },
+  };
+}
+// throws dust off a sleigh's runners: amount per second, at the sleigh group g, drifting back and out
+const _dsV = new THREE.Vector3(), _dsV2 = new THREE.Vector3();
+function sleighDust(D, g, rate, dt, speed) {
+  const spots = XMAS_CARS.sleigh.dust; g.updateMatrixWorld(true);
+  g.userData._dust = (g.userData._dust || 0) + rate * dt;
+  while (g.userData._dust >= 1) {
+    g.userData._dust -= 1;
+    const s = spots[(Math.random() * spots.length) | 0];
+    _dsV.set(s[0] + (Math.random() - 0.5) * 0.5, s[1] + Math.random() * 0.5, s[2] + (Math.random() - 0.5) * 0.6).multiplyScalar(CAR_K);
+    g.userData.body.localToWorld(_dsV);
+    _dsV2.set((Math.random() - 0.5) * 1.1, 0.2 + Math.random() * 0.9, -speed * 0.2 - Math.random() * 0.8).transformDirection(g.matrixWorld).multiplyScalar(1 + speed * 0.04);
+    D.emit(_dsV.x, _dsV.y, _dsV.z, _dsV2.x * 1.2, 0.2 + Math.random() * 0.8, _dsV2.z * 1.2);
+  }
+}
+const XmasCars = {
+  dust: null,
+  // every frame in a match (inside Guard, src/99_main.js): sleighs on the move leave magic dust
+  update(dt) {
+    let any = false;
+    for (const v of Vehicles.list) {
+      const g = v.mesh; if (g.userData.kind !== 'sleigh' || v.wrecked || !g.visible) continue;
+      const sp = Math.abs(v.speed); if (sp < 0.6) continue;
+      if (!this.dust) this.dust = makeMagicDust(scene, 800);
+      if (camera.position.distanceToSquared(g.position) > (Perf.on ? 70 * 70 : 130 * 130)) continue;
+      any = true; sleighDust(this.dust, g, (Perf.on ? 0.4 : 1) * (50 + sp * 7), dt, sp);
+    }
+    if (this.dust) this.dust.update(dt, camera, renderer.domElement.height);
+    return any;
+  },
 };
 
 // Baked from assets/car.glb by tools/convert_car.py (badges removed).
@@ -9118,6 +9270,7 @@ const CharModel = {
     BunnyModel.sync(R, a);
     ElfModel.sync(R, a);
     SantaModel.sync(R, a);
+    GrinchModel.sync(R, a);
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
@@ -9676,20 +9829,27 @@ const ElfModel = Object.assign(Object.create(JuiceModel), {
   variant() { return ''; },
   // the backpack hangs on the hidden normal body's back, which is taller than the elf (his head sits 20 cm lower): move it
   // by how far their own neck sits from the normal one, and make it smaller on the elf, so it rests on their back
-  packScale: 0.8, packBack: 0,
+  packScale: 0.8, packBack: 0, packDown: 0,
   pose(R, a) {
     JuiceModel.pose.call(this, R, a);
     const pk = R.torsoKit && R.torsoKit.userData.pack, J = R[this.key], ci = this.idx.Neck; if (!pk || ci == null || !pk.parent) return;
     const u = pk.userData; if (!u.p0) { u.p0 = pk.position.clone(); u.s0 = pk.scale.clone(); }
     pk.position.copy(u.p0); pk.scale.copy(u.s0).multiplyScalar(this.packScale); J.root.updateMatrixWorld(true); pk.parent.updateMatrixWorld(true);
     J.bones[ci].getWorldPosition(_elV); R.B.neck_01.getWorldPosition(_elV2);
-    pk.getWorldPosition(_elV3).add(_elV).sub(_elV2); pk.position.copy(pk.parent.worldToLocal(_elV3)); pk.position.z -= this.packBack;   // (a thicker back pushes it out)
+    pk.getWorldPosition(_elV3).add(_elV).sub(_elV2); pk.position.copy(pk.parent.worldToLocal(_elV3)); pk.position.z -= this.packBack; pk.position.y -= this.packDown;   // (a thicker back pushes it out)
   },
   detach(R) { const pk = R.torsoKit && R.torsoKit.userData.pack; if (pk && pk.userData.p0) { pk.position.copy(pk.userData.p0); pk.scale.copy(pk.userData.s0); } JuiceModel.detach.call(this, R); },
 });
 const SantaModel = Object.assign(Object.create(ElfModel), {
   state: 'idle', geos: [], key: 'santaBody', url: 'assets/santa.glb', height: 1.8, label: 'Santa', map: null, packScale: 1, packBack: 0.1,
   wanted(R) { return !R.lite && R.outfitId === 'santa'; },
+});
+// El Grinch: the uploaded Grinch figure (shizuniik, Sketchfab). It came grey and with no skeleton: tools/grinch_model.py
+// gives it one with the same bone names (left is +x), paints his green fur and gives him a face (assets/grinch.glb).
+// He is narrow at the shoulders and round below, so the backpack sits lower and closer in.
+const GrinchModel = Object.assign(Object.create(ElfModel), {
+  state: 'idle', geos: [], key: 'grinchBody', url: 'assets/grinch.glb', height: 1.92, label: 'El Grinch', map: null, alias: null, packScale: 0.85, packBack: -0.05, packDown: 0.1,
+  wanted(R) { return !R.lite && R.outfitId === 'grinch'; },
 });
 
 // =====================================================================
@@ -14646,7 +14806,7 @@ const Players = {
 // the move each skin shows off with when you equip it (or try it on) in the lobby
 // The Item Shop only sells these (while they're on sale: the Christmas ones leave after the Christmas Takeover).
 // Everything else stays with the players who own it. Battle Pass holders pick their free skin from these too.
-const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread'];
+const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
 const SKIN_SHOW = { bigbun: 'groove', moonwalk: 'slowmo', rae: 'wave', ranger: 'jacks', moss: 'groove', comet: 'robot', siren: 'robot', toast: 'wave', nightwarden: 'micdrop', tycoon: 'groove',
@@ -14857,8 +15017,14 @@ const Lobby = {
     animateRig(this.rig, f, dt, this.t);
     const showCar = cat === 'car';
     const which = this.tab === 'shop' ? sel.id : this.tab === 'locker' && this.lockSel && this.lockSel.cat === 'car' ? this.lockSel.id : Profile.d.eq.car;
-    this.car.visible = showCar && which === 'midnight'; this.limo.visible = showCar && which === 'limo'; this.street.visible = showCar && which !== 'midnight' && which !== 'limo'; this.rig.root.visible = !showCar;
-    if (showCar) { const m = which === 'midnight' ? this.car : which === 'limo' ? this.limo : this.street; m.rotation.y += dt * 0.45; for (const w of m.userData.wheels) w.rotation.set(0, w.userData.front ? Math.sin(this.t * 0.8) * 0.3 : 0, 0, 'YXZ'); }
+    const xc = showCar && XMAS_CARS[which] ? this.xcar(which) : null;   // the Christmas cars load the first time they are shown
+    if (this.xcars) for (const id in this.xcars) this.xcars[id].visible = this.xcars[id] === xc;
+    this.car.visible = showCar && which === 'midnight'; this.limo.visible = showCar && which === 'limo'; this.street.visible = showCar && !xc && which !== 'midnight' && which !== 'limo'; this.rig.root.visible = !showCar;
+    if (showCar) {
+      const m = which === 'midnight' ? this.car : which === 'limo' ? this.limo : xc || this.street; m.rotation.y += dt * 0.45; for (const w of m.userData.wheels) w.rotation.set(0, w.userData.front ? Math.sin(this.t * 0.8) * 0.3 : 0, 0, 'YXZ');
+      if (which === 'sleigh' && XMAS_CARS.sleigh.state === 'ready') sleighDust(this.dust || (this.dust = makeMagicDust(this.scene, 320)), m, 45, dt, 3);   // its magic dust, as it turns
+    }
+    if (this.dust) this.dust.update(dt, this.cam, renderer.domElement.height);
     this.rig.glider.position.y = 3.2;
     const lt = cat === 'glider' ? 1.9 : 0; if (Math.abs(this.lift - lt) > 0.01) { this.lift = lerp(this.lift, lt, Math.min(1, dt * 5)); this.place(); }
     this.bus.visible = !Perf.on;   // Performance Mode: a still background (no flying bus or turning island)
@@ -14995,6 +15161,11 @@ const Lobby = {
     msg.textContent = 'Purchased and equipped. It is in your locker under ' + COS_CATS.find(c => c[0] === cat)[1] + '.'; this.refresh();
   },
   shopFilter: 'all',
+  xcar(id) {
+    const x = this.xcars || (this.xcars = {});
+    if (!x[id]) { x[id] = buildXmasCar(id); x[id].scale.setScalar(id === 'sleigh' ? 0.46 : 0.5); x[id].position.copy(this.car.position); this.scene.add(x[id]); }
+    return x[id];
+  },
   shopHero() {
     const d = Profile.d, sel = this.shopSel, it = cosById(sel.cat, sel.id), catName = COS_CATS.find(c => c[0] === sel.cat)[1];
     const own = Profile.unlocked(it), eq = d.eq[sel.cat] === it.id, price = itemPrice(it), rc = it.premium ? '#ffd23a' : RARITY[it.r].css;
@@ -15005,9 +15176,14 @@ const Lobby = {
     $('shopSub').textContent = catName + ' · ' + (it.premium ? 'Premium' : RARITY[it.r].name);
     const feats = [];
     if (sel.cat === 'car') {
-      $('shopDesc').textContent = it.id === 'limo' ? 'An 8.6 m black stretch limousine: chrome grille and trim, tinted windows, cream leather lounge seats with a bar and purple mood lighting, and a sunroof.' : it.premium ? 'A blue tuner coupe with a carbon hood, yellow light covers and a tall rear wing.' : 'The standard coupe parked around the island.';
-      if (it.premium) feats.push('Any car you get into becomes your ' + it.name, it.id === 'limo' ? 'Rams through anyone in its way: it is twice as long' : 'Spinning wheels with working front steering');
+      $('shopDesc').textContent = it.id === 'limo' ? 'An 8.6 m black stretch limousine: chrome grille and trim, tinted windows, cream leather lounge seats with a bar and purple mood lighting, and a sunroof.'
+        : it.id === 'sleigh' ? 'An old-fashioned Christmas sleigh: white marble sides, curling copper runners, wooden trim and red tufted velvet seats.'
+        : it.id === 'plow' ? 'A beat-up red 1992 pickup with a light bar on the roof and a big snowplow blade on the front.'
+        : it.premium ? 'A blue tuner coupe with a carbon hood, yellow light covers and a tall rear wing.' : 'The standard coupe parked around the island.';
+      if (it.premium) feats.push('Any car you get into becomes your ' + it.name, it.id === 'limo' ? 'Rams through anyone in its way: it is twice as long' : it.id === 'sleigh' ? 'Leaves a glittering trail of magic dust behind it' : 'Spinning wheels with working front steering');
+      if (it.id === 'plow') feats.unshift('Comes with the El Grinch skin');
     } else $('shopDesc').textContent = DESC[sel.cat] || '';
+    if (it.car) feats.push('Comes with ' + cosById('car', it.car).name + ': while you wear ' + it.name + ', any car you get into becomes it');
     if (it.music) feats.unshift('Music Festival 2026 collection');
     if (it.limitedSeason != null) feats.unshift('Limited: only available in ' + Season.name(it.limitedSeason) + '. Once the season ends it leaves the Item Shop and will never return.');
     if (it.xmas) feats.unshift('Christmas Takeover: limited. In the Item Shop until January 6, then it leaves for good. Once you have it, it stays yours.');
@@ -15533,6 +15709,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T19:22Z', kind: 'small', title: 'El Grinch, his Snowplow, and the Christmas Sleigh', notes: [
+    'New skin: El Grinch, green and furry, with yellow eyes, heavy lids and a wide grin, on his own detailed body. 2,000 FortBux in the Item Shop during the Christmas Takeover.',
+    'El Grinch comes with his Snowplow: while you wear him, any car you get into turns into a beat-up red pickup with a snowplow blade and a light bar.',
+    'New car: the Christmas Sleigh, with white marble sides, copper runners and red velvet seats. It leaves a glittering trail of magic dust as it goes. 2,500 FortBux in the Item Shop during the Christmas Takeover.',
+  ] },
   { date: '2026-12-09T18:50Z', kind: 'small', title: 'Bots hit 10% softer', notes: [
     'Bots now do 10% less damage to players. Bosses are unchanged.',
   ] },
@@ -16045,6 +16226,7 @@ function step(now) {
     for (let i = 0; i < actors.length; i++) { const a = actors[i]; if (a.ai && a.alive && !a.remote) { try { updateBot(a, dt); } catch (e) { Guard.report('bots', e); } } }
     for (let i = 0; i < actors.length; i++) { const a = actors[i]; try { if (a.remote) Net.tickRemote(a, dt); else { actorTick(a, dt); physicsActor(a, dt); } } catch (e) { Guard.report('movement', e); } }
     Guard.run('cars', () => Vehicles.update(dt));
+    Guard.run('magic dust', () => XmasCars.update(dt));   // the Christmas Sleigh's trail (src/75b_xmascars.js)
     Guard.run('creatures', () => Creatures.update(dt));
     Guard.run('rockets', () => Rockets.update(dt));
     Guard.run('match', () => Match.update(dt)); Guard.run('online', () => Net.update(dt)); Guard.run('tutorial', () => Tutorial.update(dt)); Guard.run('playground', () => Playground.update(dt)); Guard.run('reboot', () => Reboot.update(dt));

@@ -1053,6 +1053,7 @@ const CharModel = {
     BunnyModel.sync(R, a);
     ElfModel.sync(R, a);
     SantaModel.sync(R, a);
+    GrinchModel.sync(R, a);
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };

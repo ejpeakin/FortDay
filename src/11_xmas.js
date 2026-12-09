@@ -66,6 +66,8 @@ const XMAS_COS = {
     { id: 'santa', build: 'heavy', name: 'Santa', r: 4, shirt: 0xc8102e, pants: 0xc8102e, skin: 0xf1c9a5, sleeve: 0xc8102e, shoes: 0x141416, hat: 'none', personal: true, xmas: true, unlock: 'shop', price: 2000 },
     // Santa's Slave: a little Christmas elf with his own detailed body (src/79g_elfmodel.js)
     { id: 'santaslave', build: 'slim', name: "Santa's Slave", r: 3, shirt: 0x1f8a3e, pants: 0xc8102e, skin: 0xf2cfa8, sleeve: 0x1f8a3e, shoes: 0x1f6b32, hat: 'none', personal: true, xmas: true, unlock: 'shop', price: 1200 },
+    // El Grinch: green, furry, grinning, with his own detailed body (src/79g_elfmodel.js); any car he gets into becomes his Snowplow Pickup
+    { id: 'grinch', build: 'slim', name: 'El Grinch', r: 4, shirt: 0x5f9a26, pants: 0x5f9a26, skin: 0x5f9a26, sleeve: 0x5f9a26, shoes: 0x3f6e18, hat: 'none', personal: true, xmas: true, unlock: 'shop', price: 2000, car: 'plow' },
     { id: 'rudy', build: 'average', name: 'Cozy Reindeer', r: 3, shirt: 0xb3161f, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0x1f6b3a, hair: 0x3a2414, hat: 'antlers', hatC: 0x8a5a2b, rednose: true, scarf: 0x1f6b3a, xmas: true, unlock: 'shop', price: 1200 },
   ],
   backpack: [
@@ -73,6 +75,10 @@ const XMAS_COS = {
     { id: 'gingerbread', name: 'Gingerbread Man', r: 3, c: 0xa8632c, xmas: true, unlock: 'shop', price: 800 },   // a big iced cookie (src/34h_gingerpack.js)
   ],
   pickaxe: [{ id: 'candycane', name: 'Candy Cane Crusher', r: 3, c: 0xd8202e, xmas: true, unlock: 'shop', price: 800 }],
+  car: [
+    { id: 'sleigh', name: 'Christmas Sleigh', r: 5, xmas: true, unlock: 'shop', price: 2500, premium: true },   // leaves magic dust (src/75b_xmascars.js)
+    { id: 'plow', name: "El Grinch's Snowplow", r: 4, xmas: true, unlock: 'with:outfit:grinch', premium: true },   // comes with El Grinch
+  ],
   glider: [{ id: 'candywing', name: 'Candy Wing', r: 2, c: 0xd8202e, xmas: true, unlock: 'shop', price: 700 }],
   wrap: [
     { id: 'candy', name: 'Candy Cane', r: 3, c: XMAS_CANDY_WRAP, xmas: true, unlock: 'shop', price: 600 },
