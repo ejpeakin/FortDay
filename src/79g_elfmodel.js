@@ -6,13 +6,29 @@
 //  Its skeleton names its spine bones the other way round (Spine02 sits on the hips), so `alias` says which is which.
 //  Santa (SantaModel below) is made the same way, from the uploaded rigged Santa Claus (assets/santa.glb, CC0, grab3d.com).
 // =====================================================================
+const _elV = new THREE.Vector3(), _elV2 = new THREE.Vector3(), _elV3 = new THREE.Vector3();
 const ElfModel = Object.assign(Object.create(JuiceModel), {
   state: 'idle', geos: [], key: 'elf', url: 'assets/elf.glb', height: 1.62, label: "Santa's Slave", map: null,
   alias: { Spine02: 'Spine', Spine01: 'Spine1', Spine: 'Spine2', neck: 'Neck' },
+  // their spine bones run dead straight up the middle of the body, so bending them to the normal body's curved spine at
+  // rest hunched them forward and tipped the head: the back and neck keep their own shape, only the arms and legs are lined up
+  ownSpine: ['Spine', 'Spine1', 'Spine2', 'Neck'],
   wanted(R) { return !R.lite && R.outfitId === 'santaslave'; },
   variant() { return ''; },
+  // the backpack hangs on the hidden normal body's back, which is taller than the elf (his head sits 20 cm lower): move it
+  // by how far their own neck sits from the normal one, and make it smaller on the elf, so it rests on their back
+  packScale: 0.8,
+  pose(R, a) {
+    JuiceModel.pose.call(this, R, a);
+    const pk = R.torsoKit && R.torsoKit.userData.pack, J = R[this.key], ci = this.idx.Neck; if (!pk || ci == null || !pk.parent) return;
+    const u = pk.userData; if (!u.p0) { u.p0 = pk.position.clone(); u.s0 = pk.scale.clone(); }
+    pk.position.copy(u.p0); pk.scale.copy(u.s0).multiplyScalar(this.packScale); J.root.updateMatrixWorld(true); pk.parent.updateMatrixWorld(true);
+    J.bones[ci].getWorldPosition(_elV); R.B.neck_01.getWorldPosition(_elV2);
+    pk.getWorldPosition(_elV3).add(_elV).sub(_elV2); pk.position.copy(pk.parent.worldToLocal(_elV3));
+  },
+  detach(R) { const pk = R.torsoKit && R.torsoKit.userData.pack; if (pk && pk.userData.p0) { pk.position.copy(pk.userData.p0); pk.scale.copy(pk.userData.s0); } JuiceModel.detach.call(this, R); },
 });
 const SantaModel = Object.assign(Object.create(ElfModel), {
-  state: 'idle', geos: [], key: 'santaBody', url: 'assets/santa.glb', height: 1.8, label: 'Santa', map: null,
+  state: 'idle', geos: [], key: 'santaBody', url: 'assets/santa.glb', height: 1.8, label: 'Santa', map: null, packScale: 1,
   wanted(R) { return !R.lite && R.outfitId === 'santa'; },
 });

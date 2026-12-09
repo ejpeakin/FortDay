@@ -73,7 +73,7 @@ const JuiceModel = {
     const kids = Array.from({ length: N }, () => []); for (let i = 0; i < N; i++) if (this.par[i] >= 0) kids[this.par[i]].push(i);
     const below = i => { const out = [i]; for (let s = 0; s < out.length; s++) out.push(...kids[out[s]]); return out; };
     for (const i of order) {
-      const al = JUICE_ALIGN[this.names[i]], gn = JUICE_MAP[this.names[i]]; if (!al || !gP[gn] || !gP[al[1]] || idx[al[0]] == null) continue;
+      const al = JUICE_ALIGN[this.names[i]], gn = JUICE_MAP[this.names[i]]; if (!al || !gP[gn] || !gP[al[1]] || idx[al[0]] == null || (this.ownSpine && this.ownSpine.includes(this.names[i]))) continue;
       const a = _jzV.subVectors(P[idx[al[0]]], P[i]).normalize(), b = _jzV2.subVectors(gP[al[1]], gP[gn]).normalize();
       const s = _jzQ.setFromUnitVectors(a, b);
       for (const d of below(i)) { if (d !== i) P[d].sub(P[i]).applyQuaternion(s).add(P[i]); Q[d].premultiply(s); }

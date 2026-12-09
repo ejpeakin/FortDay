@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T17:21Z', kind: 'fix', title: 'Santa and Santa\'s Slave stand up straight', notes: [
+    'Santa and Santa\'s Slave no longer hunch forward with their heads tipped to one side. They stand, run and aim as straight as everyone else.',
+    'The backpack now sits on their backs instead of floating behind them, and it is a little smaller on Santa\'s Slave to fit him.',
+  ] },
   { date: '2026-12-09T16:45Z', kind: 'small', title: 'A lighter forest with tall pines', notes: [
     'The island has half as many oak trees as before, so there is more open ground and you can see further.',
     'Tall snowy pines now stand among the oaks here and there. Harvest them for wood like any other tree.',
