@@ -258,7 +258,7 @@ function switchSlot(a, s) {
 }
 
 // ---------------------------------------------------------------- damage + eliminations
-const BOT_DMG_TO_PLAYERS = 0.55;
+const BOT_DMG_TO_PLAYERS = 0.495;   // (0.55 until 9 December 2026, then 10% less)
 function damageActor(t, dmg, src, o = {}) {
   if (!t.alive || t.invuln > 0 || Match.state !== 'play') return 0;
   if (src && src !== t && src.team === t.team) return 0;

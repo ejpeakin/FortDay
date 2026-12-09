@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T18:50Z', kind: 'small', title: 'Bots hit 10% softer', notes: [
+    'Bots now do 10% less damage to players. Bosses are unchanged.',
+  ] },
   { date: '2026-12-09T18:25Z', kind: 'small', title: 'Gingerbread Man back bling, and a Christmas-only Shop', notes: [
     'New back bling: the Gingerbread Man, a big iced gingerbread cookie with a bow tie, buttons and his name on his belt, riding on your back. 800 FortBux in the Item Shop during the Christmas Takeover.',
     'The Item Shop now sells only Santa, Santa\'s Slave, BIG CHUNGUS, the Candy Cane Crusher, the Christmas Stocking and the Gingerbread Man. Everything you already own stays yours.',
