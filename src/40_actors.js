@@ -613,6 +613,7 @@ function pickModel(id, parent) {
     } else if (pc.xmas) XmasCos.pick(id, K, pc);   // Christmas Takeover harvest tool (src/34_xmasworld.js)
   });
   parent.add(m);
+  if (id === 'candycane') parent.add(CandyCane.mesh());   // the candy cane itself (src/34f_candycane.js)
 }
 // Tube between two points (for glider frames)
 function tubeGeo(a, b, r) {

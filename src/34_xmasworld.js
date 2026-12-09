@@ -269,11 +269,8 @@ const XmasCos = {
     // (the Gift Sack became the Christmas Stocking, a model of its own: src/34c_stockingpack.js)
   },
   pick(id, K, pc) {
-    if (id === 'candycane') {   // a giant candy cane, the hook is the striking end
-      const R = Math.PI / 2;
-      for (let i = 0; i < 10; i++) K.cyl(0.04, 0.04, 0.09, 0, 0, -0.05 + i * 0.09, i % 2 ? 0xf6f6f2 : pc.c, R, 0, 0, 12);
-      for (let i = 0; i < 9; i++) K.tor(0.16, 0.04, 0, 0.16, 0.85, i % 2 ? 0xf6f6f2 : pc.c, 0, R, i * Math.PI / 6, Math.PI / 6 + 0.01);   // the hook, in stripes
-      K.tor(0.12, 0.012, 0, 0, 0.0, 0x1f8a4a); K.sph(0.035, 0.04, 0.03, 0.0, 0xd8202e);   // a ribbon and a bow at the grip
+    if (id === 'candycane') {   // the Candy Cane Crusher: a model of its own (src/34f_candycane.js), with a ribbon and a bow at the grip
+      K.tor(0.045, 0.012, 0, 0, 0.0, 0x1f8a4a); K.sph(0.03, 0.04, 0.03, 0.0, 0xd8202e);
     }
   },
 };

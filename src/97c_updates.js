@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T03:20Z', kind: 'small', title: 'A new look for the Candy Cane Crusher', notes: [
+    'The Candy Cane Crusher is now a proper striped candy cane with a twisted, glossy look and a green ribbon and red bow at the grip.',
+    'If you already own it, it has the new look. It is still 800 FortBux in the Shop.',
+  ] },
   { date: '2026-12-09T03:14Z', kind: 'large', title: 'Every house is now a snowy log cabin', notes: [
     'All the houses on the island are now proper log cabins: round log walls, a plank roof with a stovepipe chimney, lanterns by the door, glass windows and a wooden floor inside.',
     'Each cabin has a little snow along the top of its roof.',
