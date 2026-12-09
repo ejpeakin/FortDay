@@ -266,7 +266,7 @@ const Social = {
     el.innerHTML = '<span class="note-t"></span><span class="note-b"></span>'; el.firstChild.textContent = text;
     for (const [label, fn, pri] of acts || []) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (pri) b.className = 'pri'; b.addEventListener('click', () => { close(); fn(); }); el.lastChild.append(b); }
     if (!acts || !acts.length) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'OK'; b.addEventListener('click', close); el.lastChild.append(b); }
-    box.append(el); while (box.children.length > 3) box.firstChild.remove();
+    box.append(el); { const ns = box.querySelectorAll('.note:not(.mg)'); for (let i = 0; i < ns.length - 3; i++) ns[i].remove(); }   // keep the last 3 (the management message stays)
     setTimeout(close, 20000);
     try { Sfx.init(); Sfx.blip && Sfx.blip(); } catch (e) { /* sound is optional */ }
   },

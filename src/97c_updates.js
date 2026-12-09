@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T02:10Z', kind: 'small', title: 'A message from the management team', notes: [
+    'FortDay is going through a massive update, so a few things may act up for a while. Sorry for any trouble!',
+    'Got an idea for the game? The message in the lobby has the email to send it to.',
+  ] },
   { date: '2026-12-08T20:30Z', kind: 'fix', title: 'Friends no longer drop out of the host\'s match', notes: [
     'When the host\'s link to the online meeting service blipped mid-match, the other players could stop getting the host\'s updates: hits on them, bots moving and the storm. The room now carries on through these blips.',
   ] },

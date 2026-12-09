@@ -905,6 +905,15 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 .note-b{display:flex;gap:6px}
 .note button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;color:var(--ink);font:700 13px var(--f-body);padding:6px 11px;cursor:pointer;white-space:nowrap}
 .note button.pri{background:linear-gradient(180deg,var(--sun-2),var(--sun));border-color:transparent;color:#fff}
+/* message from the management team (first in the stack of lobby notes) */
+.note.mg{align-items:flex-start;border-color:rgba(255,205,90,.75);background:linear-gradient(180deg,rgba(40,30,8,.96),rgba(10,24,58,.96));padding:12px 10px 12px 14px}
+.note.mg[hidden]{display:none}
+.mg-txt{flex:1;display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.4;color:var(--ink)}
+.mg-h{font:800 14px var(--f-body);color:#ffd76a;letter-spacing:.01em}
+.mg-mail{display:inline-block;max-width:100%;color:#8fd3ff;font-weight:700;text-decoration:underline;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.mg-mail:hover{color:#c4e8ff}
+.note.mg .mg-x{background:none;border:0;color:var(--ink);opacity:.7;font:400 22px/1 var(--f-body);padding:0 4px;cursor:pointer}
+.note.mg .mg-x:hover{opacity:1}
 @keyframes noteIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 /* ---------------- Armory (src/97b_armory.js) */
 .panel.arm{gap:10px}
@@ -1051,7 +1060,16 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <!-- ================= LOBBY ================= -->
 <div id="lobby">
   <!-- name over your character and the party spots beside you; Lobby.render moves these to follow the 3D stage -->
-  <div id="notes" aria-live="polite"></div>
+  <div id="notes" aria-live="polite">
+    <!-- message from the management team to every player (src/97_lobby.js MgmtNote): shown each time the lobby opens, closed with the x -->
+    <div class="note mg" id="mgmtNote" role="status">
+      <div class="mg-txt">
+        <b class="mg-h">A message from the FortDay management team</b>
+        <span>We&rsquo;re sorry if you&rsquo;re having any trouble right now. FortDay is going through a massive update, so a few things may act up while we work on it. Got an idea for the game? We&rsquo;d love to hear it: email <a class="mg-mail" href="mailto:egarcia29@setoncatholic.org?subject=FortDay%20idea">egarcia29@setoncatholic.org</a></span>
+      </div>
+      <button class="mg-x" id="mgmtNoteX" type="button" aria-label="Close" title="Close">&times;</button>
+    </div>
+  </div>
   <div id="stageUI">
     <label class="name-plate" id="namePlate" title="Click to change your name"><input id="nameIn" maxlength="16" placeholder="Type your name" autocomplete="off" spellcheck="false" aria-label="Your player name"></label>
   </div>
@@ -1515,7 +1533,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1208-2110';
+const BUILD_ID = '1209-0149';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -12245,7 +12263,7 @@ const Social = {
     el.innerHTML = '<span class="note-t"></span><span class="note-b"></span>'; el.firstChild.textContent = text;
     for (const [label, fn, pri] of acts || []) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (pri) b.className = 'pri'; b.addEventListener('click', () => { close(); fn(); }); el.lastChild.append(b); }
     if (!acts || !acts.length) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'OK'; b.addEventListener('click', close); el.lastChild.append(b); }
-    box.append(el); while (box.children.length > 3) box.firstChild.remove();
+    box.append(el); { const ns = box.querySelectorAll('.note:not(.mg)'); for (let i = 0; i < ns.length - 3; i++) ns[i].remove(); }   // keep the last 3 (the management message stays)
     setTimeout(close, 20000);
     try { Sfx.init(); Sfx.blip && Sfx.blip(); } catch (e) { /* sound is optional */ }
   },
@@ -13996,7 +14014,7 @@ const Lobby = {
     this.rebuild();
     this.bindUI(); this.refresh();
     Guard.run('xmas lobby', () => XmasLobby.dom());
-    Guard.run('cash cups', () => CashCupBanner.show());
+    Guard.run('cash cups', () => CashCupBanner.show()); Guard.run('management note', () => MgmtNote.init());
   },
   // ---- the season's stage: a sunset sky, neon arches, a big screen with the season's name, sweeping spotlights and sparkles
   skyTex() {
@@ -14470,6 +14488,12 @@ const CashCupBanner = {
   hide() { const w = $('cashCup'); if (w) w.hidden = true; },
 };
 
+// The management team's message to every player (markup in src/01_body.html, #mgmtNote): on screen whenever the lobby is
+// open, until the player closes it with the x. It comes back the next time FortDay is opened.
+const MgmtNote = {
+  init() { const x = $('mgmtNoteX'); if (x) x.addEventListener('click', () => { const n = $('mgmtNote'); if (n) n.hidden = true; }); },
+};
+
 // =====================================================================
 //  Armory: a collection book in the lobby. Every weapon you pick up in a match (not the Tutorial) is
 //  recorded: when you first found it, how many times you picked it up, which rarities you have and
@@ -14827,6 +14851,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T02:10Z', kind: 'small', title: 'A message from the management team', notes: [
+    'FortDay is going through a massive update, so a few things may act up for a while. Sorry for any trouble!',
+    'Got an idea for the game? The message in the lobby has the email to send it to.',
+  ] },
   { date: '2026-12-08T20:30Z', kind: 'fix', title: 'Friends no longer drop out of the host\'s match', notes: [
     'When the host\'s link to the online meeting service blipped mid-match, the other players could stop getting the host\'s updates: hits on them, bots moving and the storm. The room now carries on through these blips.',
   ] },

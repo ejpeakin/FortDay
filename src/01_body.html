@@ -20,7 +20,16 @@
 <!-- ================= LOBBY ================= -->
 <div id="lobby">
   <!-- name over your character and the party spots beside you; Lobby.render moves these to follow the 3D stage -->
-  <div id="notes" aria-live="polite"></div>
+  <div id="notes" aria-live="polite">
+    <!-- message from the management team to every player (src/97_lobby.js MgmtNote): shown each time the lobby opens, closed with the x -->
+    <div class="note mg" id="mgmtNote" role="status">
+      <div class="mg-txt">
+        <b class="mg-h">A message from the FortDay management team</b>
+        <span>We&rsquo;re sorry if you&rsquo;re having any trouble right now. FortDay is going through a massive update, so a few things may act up while we work on it. Got an idea for the game? We&rsquo;d love to hear it: email <a class="mg-mail" href="mailto:egarcia29@setoncatholic.org?subject=FortDay%20idea">egarcia29@setoncatholic.org</a></span>
+      </div>
+      <button class="mg-x" id="mgmtNoteX" type="button" aria-label="Close" title="Close">&times;</button>
+    </div>
+  </div>
   <div id="stageUI">
     <label class="name-plate" id="namePlate" title="Click to change your name"><input id="nameIn" maxlength="16" placeholder="Type your name" autocomplete="off" spellcheck="false" aria-label="Your player name"></label>
   </div>

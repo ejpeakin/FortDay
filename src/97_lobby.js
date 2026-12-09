@@ -44,7 +44,7 @@ const Lobby = {
     this.rebuild();
     this.bindUI(); this.refresh();
     Guard.run('xmas lobby', () => XmasLobby.dom());
-    Guard.run('cash cups', () => CashCupBanner.show());
+    Guard.run('cash cups', () => CashCupBanner.show()); Guard.run('management note', () => MgmtNote.init());
   },
   // ---- the season's stage: a sunset sky, neon arches, a big screen with the season's name, sweeping spotlights and sparkles
   skyTex() {
@@ -516,4 +516,10 @@ const CashCupBanner = {
     w.hidden = false; setTimeout(() => { if (!w.hidden) $('cashCupGo').focus({ preventScroll: true }); }, 50);
   },
   hide() { const w = $('cashCup'); if (w) w.hidden = true; },
+};
+
+// The management team's message to every player (markup in src/01_body.html, #mgmtNote): on screen whenever the lobby is
+// open, until the player closes it with the x. It comes back the next time FortDay is opened.
+const MgmtNote = {
+  init() { const x = $('mgmtNoteX'); if (x) x.addEventListener('click', () => { const n = $('mgmtNote'); if (n) n.hidden = true; }); },
 };
