@@ -161,27 +161,7 @@ const XmasWorld = {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 6, 0, TAU, 0, Math.PI / 2), lam(0xf8fbff));
     cap.scale.set(short * 0.34 * k, 0.12 * k, long * 0.22 * k); cap.position.set(top.x, top.y - 0.05 * k, top.z); mesh.add(cap);
   },
-  // ---- chests are presents (same size, same lid and glow, so they read as loot exactly as before)
-  _pg: {},
-  presentGeo(kind) {
-    if (this._pg[kind]) return this._pg[kind];
-    const S = { chest: [0xc8202e, 0xa81822, 0xffd24a, 0xffef9a], exotic: [0x1fb0a4, 0x168a80, 0xf6f0ff, 0xff5fd0], supply: [0x2f6fd0, 0x2559b0, 0xf4f8ff, 0xffffff] }[kind];
-    const [w1, w2, rib, dec] = S, W2 = 1.1, H = 0.55, D = 0.72, R = D / 2, L = [], LL = [];
-    const box = (list, sx, sy, sz, x, y, z, hex, rx = 0, ry = 0, rz = 0) => { const g = new THREE.BoxGeometry(sx, sy, sz); if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); list.push([g.translate(x, y, z), hex]); };
-    box(L, W2, H, D, 0, H / 2, 0, w1);
-    // the wrapping paper's pattern: stripes on the Exotic present, snowflake dots on the others
-    if (kind === 'exotic') for (let i = -3; i <= 3; i++) { box(L, 0.07, H * 1.3, 0.012, i * 0.16, H / 2, R + 0.003, dec, 0, 0, 0.6); box(L, 0.07, H * 1.3, 0.012, i * 0.16, H / 2, -R - 0.003, dec, 0, 0, -0.6); }
-    else for (const [x, y] of [[-0.38, 0.14], [-0.26, 0.4], [0.27, 0.15], [0.4, 0.38], [-0.42, 0.42], [0.36, 0.08]]) for (const zz of [R + 0.004, -R - 0.004]) L.push([new THREE.OctahedronGeometry(0.035, 0).scale(1, 1, 0.3).translate(x, y, zz), dec]);
-    box(L, W2 + 0.02, H + 0.01, 0.14, 0, H / 2, 0, rib); box(L, 0.14, H + 0.01, D + 0.02, 0, H / 2, 0, rib);   // ribbon round the box
-    box(L, W2 + 0.04, 0.03, D + 0.04, 0, 0.015, 0, w2);
-    // lid, in pivot space (pivot = back top edge of the base)
-    box(LL, W2 + 0.06, 0.16, D + 0.06, 0, 0.06, R, w2);
-    box(LL, W2 + 0.08, 0.165, 0.15, 0, 0.06, R, rib); box(LL, 0.15, 0.165, D + 0.08, 0, 0.06, R, rib);
-    for (const s of [-1, 1]) { LL.push([new THREE.TorusGeometry(0.13, 0.04, 6, 14).rotateY(s * 0.9).scale(1, 0.8, 1).translate(s * 0.12, 0.25, R), rib]); LL.push([new THREE.BoxGeometry(0.06, 0.2, 0.03).rotateZ(s * 0.5).translate(s * 0.1, 0.04, R + D / 2 + 0.04), rib]); }
-    LL.push([new THREE.SphereGeometry(0.07, 10, 8).translate(0, 0.17, R), rib]);
-    if (kind === 'exotic') for (const [x, z] of [[-0.4, 0.15], [0.4, 0.15], [-0.4, 0.6], [0.4, 0.6]]) LL.push([new THREE.OctahedronGeometry(0.05, 0).translate(x, 0.15, z), dec]);
-    return (this._pg[kind] = { base: colorGeo(L), lid: colorGeo(LL) });
-  },
+  // ---- chests are real gift boxes during the Takeover: src/34d_giftchest.js
   // the ammo box is a small green present (same lid and lock as before)
   ammoPresent(g) {
     const s = 0.75, put = (sx, sy, sz, x, y, z, hex, parent = g) => { const m = new THREE.Mesh(GEO.unit, lam(hex)); m.scale.set(sx * s, sy * s, sz * s); m.position.set(x * s, y * s, z * s); parent.add(m); return m; };

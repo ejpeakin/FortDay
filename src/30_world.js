@@ -621,7 +621,7 @@ function colorGeo(list) {
 }
 const _chestGeo = {}; let CHEST_MAT = null;
 function chestGeo(kind) {
-  if (Xmas.live) return XmasWorld.presentGeo(kind);   // Christmas Takeover: every chest is a wrapped present
+  if (Xmas.live) return GiftChest.parts(kind);   // Christmas Takeover: every chest is a wrapped gift box (src/34d_giftchest.js)
   if (_chestGeo[kind]) return _chestGeo[kind];
   const [w1, w2, metal, dark, rivet] = { chest: [0xd9912a, 0xb9741f, 0xffc93a, 0x4a2a12, 0xfff3b0], exotic: [0x22a89c, 0x1a8a80, 0xd6eef0, 0x0e3d3a, 0xffffff], supply: [0x2f6fd0, 0x285fb4, 0xe6ebf2, 0x163a7a, 0xffffff] }[kind];
   const W = 1.1, H = 0.55, D = 0.72, R = D / 2, L = [];
@@ -666,16 +666,16 @@ function chestMesh(kind) {
     return g;
   }
   if (!CHEST_MAT) CHEST_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const G = chestGeo(kind);
-  const base = new THREE.Mesh(G.base, CHEST_MAT); base.castShadow = true; g.add(base);
-  const lid = new THREE.Group(); lid.position.set(0, 0.55, -0.36); g.add(lid);
-  const lm = new THREE.Mesh(G.lid, CHEST_MAT); lm.castShadow = true; lid.add(lm);
+  const G = chestGeo(kind), mat = G.mat || CHEST_MAT, H = G.h || 0.55, D = G.d || 0.72, Wd = G.w || 1.1;   // a gift box brings its own material and size
+  const base = new THREE.Mesh(G.base, mat); base.castShadow = true; g.add(base);
+  const lid = new THREE.Group(); lid.position.set(0, H, -D / 2); g.add(lid);
+  const lm = new THREE.Mesh(G.lid, mat); lm.castShadow = true; lid.add(lm);
   // glowing parts: a gem lock, a line of light under the lid, treasure inside, a light beam and a spinning star while it is unopened
   if (!GEO.chestGem) { GEO.chestGem = new THREE.OctahedronGeometry(0.085, 0).scale(1, 1.25, 0.55); GEO.chestStar = (() => { const b = new GB(); for (let k = 0; k < 3; k++) { const o = new THREE.OctahedronGeometry(0.2, 0); o.scale(k === 0 ? 0.32 : 1.25, k === 1 ? 0.32 : 1.25, k === 2 ? 0.32 : 0.32); if (k === 2) o.scale(0.26, 0.26, 1.5); b.add(o, 0xffffff); } return b.build(); })(); }
   const glowC = kind === 'exotic' ? 0x9ffff5 : kind === 'supply' ? 0xbfe2ff : 0xfff0a0, rar = kind === 'exotic' ? 6 : kind === 'supply' ? 2 : 4;
-  const lock = new THREE.Mesh(GEO.chestGem, basic(kind === 'exotic' ? 0xff5fd0 : 0x58f0ff)); lock.position.set(0, 0.45, 0.42); g.add(lock);
-  const seam = new THREE.Mesh(GEO.unit, basic(glowC)); seam.scale.set(1.12, 0.022, 0.74); seam.position.set(0, 0.552, 0); g.add(seam);
-  const gold = new THREE.Mesh(GEO.unit, basic(kind === 'exotic' ? 0x6ffff0 : 0xffd84a)); gold.scale.set(1.0, 0.06, 0.62); gold.position.set(0, 0.5, 0); g.add(gold);
+  const lock = new THREE.Mesh(GEO.chestGem, basic(kind === 'exotic' ? 0xff5fd0 : 0x58f0ff)); lock.position.set(0, H - 0.1, D / 2 + 0.06); g.add(lock);
+  const seam = new THREE.Mesh(GEO.unit, basic(glowC)); seam.scale.set(Wd + 0.02, 0.022, D + 0.02); seam.position.set(0, H + 0.002, 0); g.add(seam);
+  const gold = new THREE.Mesh(GEO.unit, basic(kind === 'exotic' ? 0x6ffff0 : 0xffd84a)); gold.scale.set(Wd - 0.1, 0.06, D - 0.1); gold.position.set(0, H - 0.05, 0); g.add(gold);
   const beam = new THREE.Mesh(GEO.beam, MAT.beam[rar]); beam.scale.set(2.2, 1.5, 2.2); beam.position.y = 0.3; g.add(beam);
   const star = new THREE.Mesh(GEO.chestStar, basic(glowC)); star.position.y = 1.3; g.add(star);
   g.userData.lid = lid; g.userData.lock = lock; g.userData.star = star; g.userData.beam = beam; g.userData.s0 = kind === 'supply' ? 1.55 : 1.3;

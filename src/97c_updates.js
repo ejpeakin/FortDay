@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T02:52Z', kind: 'small', title: 'Chests are real gift boxes for Christmas', notes: [
+    'Every chest on the island is now a proper wrapped gift box: snowflake paper, a ribbon all the way round and a big bow on top. The lid pops open when you loot it.',
+    'Normal chests are red and gold, Exotic chests are teal and supply drops are blue, so you can still tell them apart at a glance. They glow and sparkle just like before.',
+  ] },
   { date: '2026-12-09T01:59Z', kind: 'small', title: 'The Gift Sack is now a Christmas Stocking', notes: [
     'The Christmas back bling is now a red plaid stocking with a fluffy white cuff and a candy cane sticking out of the top.',
     'It now hangs fully out on your back, bigger, instead of half sunk into your character.',
