@@ -19,6 +19,20 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T16:30Z', kind: 'large', title: 'Gift Hour: Santa drops FortBux from the sky', notes: [
+    'For the first 5 minutes of every hour it is Gift Hour. Santa flies over the island in his sleigh, pulled by four reindeer, and showers FortBux coins down.',
+    'Every coin is worth 1 FortBux. Run into one to grab it, even while it is still falling. Once a coin hits the ground it vanishes within 5 seconds, so be quick.',
+    'Santa passes over you about once a minute while you are on the ground or gliding. Listen for the sleigh bells. What you have picked up shows at the top of the screen.',
+  ] },
+  { date: '2026-12-09T16:30Z', kind: 'small', title: 'The Shop sells only the Christmas three', notes: [
+    'The Item Shop now sells just BIG CHUNGUS, Santa and Santa\'s Slave. Everything you already own stays in your Locker.',
+    'If you have the Battle Pass, you can still pick your free skin in the Shop.',
+  ] },
+  { date: '2026-12-09T16:30Z', kind: 'fix', title: 'BIG CHUNGUS stays on his feet', notes: [
+    'Running sideways, backwards or diagonally (most of all with a gun out) could wind BIG CHUNGUS round until he ran on his back or sideways. He now stays upright and runs like every other character.',
+    'His gun stays in his hands and his backpack stays on his back.',
+    'Every other skin was checked too. None of them had this problem.',
+  ] },
   { date: '2026-12-09T06:10Z', kind: 'small', title: 'Two new Christmas skins: Santa and Santa\'s Slave', notes: [
     'Santa is in the Christmas shop for 2,000 FortBux: the big man in his workshop clothes, with his red plaid shirt, suspenders, boots, hat and big white beard.',
     'Santa\'s Slave is in the Christmas shop for 1,200 FortBux: a little elf in a green jacket, striped stockings, curly-toed boots and a pointy hat.',

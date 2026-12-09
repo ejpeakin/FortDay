@@ -129,7 +129,7 @@ function step(now) {
   Input.pollPad();
   if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('skinFind').hidden || !$('tutEnd').hidden) Input.padMenu(dt);
   LobbyMusic.sync();
-  if (Match.state === 'lobby' || Match.state === 'loading') { Guard.run('armory', () => Armory.tick(dt)); Lobby.render(dt); return; }
+  if (Match.state === 'lobby' || Match.state === 'loading') { Guard.run('armory', () => Armory.tick(dt)); Guard.run('gift hour', () => GiftHour.lobby()); Lobby.render(dt); return; }
   if (Match.paused && !Net.inMatch) { renderer.render(scene, camera); return; }   // a shared match keeps running while you are in the menu
   gameTime += dt;
   if (Match.state === 'play') {
@@ -145,6 +145,7 @@ function step(now) {
     Guard.run('vaerius shadow step', () => VaeriusStep.update(dt));
     Guard.run('void gauntlets', () => VoidG.update(dt));
     Guard.run('xmas snow', () => XmasSnow.update(dt));   // Christmas Takeover snowfall (looks only)
+    Guard.run('gift hour', () => GiftHour.update(dt));   // Santa's sleigh drops FortBux coins (src/34g_gifthour.js)
     Guard.run('dev', () => Dev.tick());
     Guard.run('interact', () => Interact.find());
   }

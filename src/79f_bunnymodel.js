@@ -11,7 +11,7 @@
 //  his arms, shakes off, takes a phone call, stomps, looks confused or nods. Left alone (no moving or looking around)
 //  for 20 seconds he sits down on the ground, and after 40 he falls asleep.
 // =====================================================================
-const _bnV = new THREE.Vector3(), _bnV2 = new THREE.Vector3(), _bnV3 = new THREE.Vector3(), _bnQ = new THREE.Quaternion();
+const _bnV = new THREE.Vector3(), _bnV2 = new THREE.Vector3(), _bnV3 = new THREE.Vector3(), _bnQ = new THREE.Quaternion(), _bnQ2 = new THREE.Quaternion();
 const BunnyModel = {
   state: 'idle', key: 'bunny', url: 'assets/big_bun.glb', height: 1.78, label: 'BIG CHUNGUS', gltf: null, clips: {}, k: 1, map: null,
   load: JuiceModel.load,
@@ -69,9 +69,22 @@ const BunnyModel = {
         const sd = src.getClip().duration; dst.time = sd > 0 ? Math.min(c.dur - 1e-4, (src.time / sd) * c.dur) : 0;   // (a clip held on its last frame, like falling down, stays there)
       } else if (dst.isScheduled()) dst.stop();
     }
+    // The mixer only writes a bone whose clip value changed, so a bone that holds still in a clip would keep last
+    // frame's extra turn and pile on another every frame (he wound round until he lay on his back). Put his clean
+    // clip pose back first, then save it again.
+    const TW = CharModel.TWIST;
+    if (J.pure) TW.forEach((n, i) => { if (B[n]) B[n].quaternion.copy(J.pure[i]); });
     J.mixer.update(0);
-    // 2. the turns the game adds on top of the clips (legs toward the run, leaning to aim, the grip): the same on him
-    if (R.pure) CharModel.TWIST.forEach((n, i) => { const b = B[n]; if (!b) return; _bnQ.copy(R.pure[i]).invert().premultiply(R.B[n].quaternion); b.quaternion.premultiply(_bnQ); });
+    if (!J.pure) J.pure = TW.map(() => new THREE.Quaternion());
+    TW.forEach((n, i) => { if (B[n]) J.pure[i].copy(B[n].quaternion); });
+    // 2. the turns the game adds on top of the clips (legs toward the run, leaning to aim, the grip): the same on him.
+    // They are written in the normal bones' own frames, so each goes out to the world and back into his bone's frame.
+    if (R.pure) { R.root.updateMatrixWorld(true);
+      CharModel.TWIST.forEach((n, i) => { const b = B[n], nb = R.B[n]; if (!b || !nb) return;
+        _bnQ.copy(R.pure[i]).invert().premultiply(nb.quaternion); if (1 - Math.abs(_bnQ.w) < 1e-7) return;
+        nb.parent.getWorldQuaternion(_bnQ2); _bnQ.premultiply(_bnQ2).multiply(_bnQ2.invert());
+        b.parent.getWorldQuaternion(_bnQ2); _bnQ.multiply(_bnQ2).premultiply(_bnQ2.invert());
+        b.quaternion.premultiply(_bnQ); b.updateMatrixWorld(true); }); }
     // 3. what is in his hands moves to his own hands
     R.root.updateMatrixWorld(true);
     for (const [m, bone] of this.mounts) {
