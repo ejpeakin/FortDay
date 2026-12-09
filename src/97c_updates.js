@@ -19,6 +19,16 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T16:45Z', kind: 'small', title: 'A lighter forest with tall pines', notes: [
+    'The island has half as many oak trees as before, so there is more open ground and you can see further.',
+    'Tall snowy pines now stand among the oaks here and there. Harvest them for wood like any other tree.',
+    'All together there are about a third fewer trees than before, and the forest is quicker for your computer to draw.',
+  ] },
+  { date: '2026-12-09T16:45Z', kind: 'fix', title: 'Calmer bots', notes: [
+    'Bots no longer hop every couple of seconds in a fight. They jump now and then, a bit more when they are being hit, and to get over things they are stuck on.',
+    'They strafe in longer, smoother runs instead of flicking side to side, and turn and aim smoothly instead of snapping around.',
+    'Bots that follow a teammate no longer stutter between walking and standing.',
+  ] },
   { date: '2026-12-09T16:30Z', kind: 'large', title: 'Gift Hour: Santa drops FortBux from the sky', notes: [
     'For the first 5 minutes of every hour it is Gift Hour. Santa flies over the island in his sleigh, pulled by four reindeer, and showers FortBux coins down.',
     'Every coin is worth 1 FortBux. Run into one to grab it, even while it is still falling. Once a coin hits the ground it vanishes within 5 seconds, so be quick.',

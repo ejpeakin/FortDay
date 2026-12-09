@@ -5,7 +5,7 @@ const PREF_RANGE = { void: 20, shock: 16, katana: -3.6, shotgun: 6, smg: 12, pis
 function initBotAI(a, skill) {
   a.ai = {
     t: Math.random() * 0.4, mode: 'idle', target: null, lastSeen: -99, seen: new THREE.Vector3(), loot: null, roam: null,
-    stuckT: 0, last: new THREE.Vector3(), stuckN: 0, detourT: 0, detour: new THREE.Vector3(), strafe: 1, strafeT: 0, react: 0, skill,
+    stuckT: 0, last: new THREE.Vector3(), stuckN: 0, detourT: 0, detour: new THREE.Vector3(), strafe: 1, strafeV: 0, strafeT: 0, flipCD: 0, follow: false, react: 0, skill,
     err: 0.032 + (1 - skill) * 0.06, burstT: 1, pauseT: 0, buildCD: 0, switchCD: 0, jumpAt: 1e9, drop: new THREE.Vector3(), deployH: 40, wantYaw: 0, wantPitch: 0,
     openT: 0, aimH: 1.25, home: null, investigate: null, healCD: 0,
   };
@@ -123,7 +123,7 @@ function moveTo(a, p, dt, sprint) {
   if (ai.stuckT > 0.8) {
     const moved = Math.hypot(a.pos.x - ai.last.x, a.pos.z - ai.last.z); ai.last.copy(a.pos); ai.stuckT = 0;
     if (moved < 1.0 && !a.inWater) {
-      ai.stuckN++; inp.jump = true;
+      ai.stuckN++; if (ai.stuckN >= 2) inp.jump = true;   // (a jump only when walking on didn't get it free)
       if (ai.stuckN >= 2) { const ang = openWay(a, w); ai.detour.set(a.pos.x + Math.sin(ang) * 6, 0, a.pos.z + Math.cos(ang) * 6); ai.detourT = 1.2; }
       if (ai.stuckN >= 3) ai.hT = 0;   // check again which house we're in
       if (ai.stuckN > 5) { ai.stuckN = 0; return 'stuck'; }
@@ -155,16 +155,17 @@ function updateBot(a, dt) {
     case 'rescue': Reboot.botStep(a, dt); break;
     case 'heal': botHeal(a); break;
     case 'investigate': if (!ai.investigate || moveTo(a, ai.investigate, dt, true)) { ai.investigate = null; ai.mode = 'roam'; } break;
-    case 'follow': { const l = a.leader; const d = Math.hypot(l.pos.x - a.pos.x, l.pos.z - a.pos.z); if (d > 9) { if (moveTo(a, l.pos, dt, d > 16) === 'stuck') ai.detourT = 0; } else lookAround(a, dt); break; }
+    case 'follow': { const l = a.leader; const d = Math.hypot(l.pos.x - a.pos.x, l.pos.z - a.pos.z); ai.follow = d > (ai.follow ? 5 : 9); if (ai.follow) { if (moveTo(a, l.pos, dt, d > 16) === 'stuck') ai.detourT = 0; } else lookAround(a, dt); break; }
     case 'guard': { if (Math.hypot(ai.home.x - a.pos.x, ai.home.z - a.pos.z) > 5) moveTo(a, ai.home, dt, false); else lookAround(a, dt); break; }
     case 'flee': { const t = ai.target; if (t) { const ang = Math.atan2(a.pos.x - t.pos.x, a.pos.z - t.pos.z); moveTo(a, { x: a.pos.x + Math.sin(ang) * 10, z: a.pos.z + Math.cos(ang) * 10 }, dt, true); } break; }
     default: { const r = ai.roam ? moveTo(a, ai.roam, dt, false) : null; if (!ai.roam || r === 'arrived' || r === 'stuck' || Math.random() < dt * 0.05) ai.roam = zonePoint(0.75); }
   }
-  const turn = (ai.mode === 'fight' ? 2.5 + ai.skill * 5 : 6) * dt;
-  a.yaw += clamp(angDiff(a.yaw, ai.wantYaw), -turn, turn);
-  a.pitch += clamp(ai.wantPitch - a.pitch, -turn, turn);
+  // turning eases in and out (no snapping), and no faster than a person would turn
+  const fight = ai.mode === 'fight', turn = (fight ? 2.2 + ai.skill * 3.3 : 3.5) * dt, ease = 1 - Math.exp(-(fight ? 7 + ai.skill * 5 : 5) * dt);
+  a.yaw += clamp(angDiff(a.yaw, ai.wantYaw) * ease, -turn, turn);
+  a.pitch += clamp((ai.wantPitch - a.pitch) * ease, -turn, turn);
 }
-function lookAround(a, dt) { const ai = a.ai; if (Math.random() < dt * 0.6) ai.wantYaw = a.yaw + rnd(-1.5, 1.5); ai.wantPitch = 0; }
+function lookAround(a, dt) { const ai = a.ai; if (Math.random() < dt * 0.22) ai.wantYaw = a.yaw + rnd(-1.1, 1.1); ai.wantPitch = 0; }   // (a calm look around now and then)
 function botDecide(a) {
   const ai = a.ai, now = Match.time;
   if (ai.target && (!ai.target.alive || ai.target.state === 'bus' || ai.target.state === 'sky')) ai.target = null;
@@ -268,14 +269,16 @@ function botFight(a, dt) {
   }
   const type = it && it.kind === 'weapon' ? WEAPONS[it.wid].type : 'melee';
   const pref = a.npc ? 18 : (PREF_RANGE[type] || 3);
-  ai.strafeT -= dt; if (ai.strafeT <= 0) { ai.strafe = Math.random() < 0.8 ? -ai.strafe : ai.strafe; ai.strafeT = 0.5 + Math.random() * 1.2; }
-  if (a.blocked && Math.random() < dt * 3) ai.strafe = -ai.strafe;
+  // strafing: a longer run one way, then (mostly) the other, easing from one to the other instead of flicking
+  ai.strafeT -= dt; ai.flipCD -= dt; if (ai.strafeT <= 0) { ai.strafe = Math.random() < 0.65 ? -ai.strafe : ai.strafe; ai.strafeT = 1.4 + Math.random() * 1.8; }
+  if (a.blocked && ai.flipCD <= 0) { ai.strafe = -ai.strafe; ai.flipCD = 1.2; ai.strafeT = Math.max(ai.strafeT, 1.2); }
+  ai.strafeV += (ai.strafe - ai.strafeV) * Math.min(1, dt * 2.5);
   const mf = dist > pref + 6 ? 1 : dist < pref - 4 ? -0.7 : 0;
   const w = Math.atan2(dx, dz), sm = a.npc && a.boss ? 0.3 : 0.85;
-  const mx = Math.sin(w) * mf + Math.cos(w) * ai.strafe * sm, mz = Math.cos(w) * mf - Math.sin(w) * ai.strafe * sm;
+  const mx = Math.sin(w) * mf + Math.cos(w) * ai.strafeV * sm, mz = Math.cos(w) * mf - Math.sin(w) * ai.strafeV * sm;
   inp.f = mx * Math.sin(a.yaw) + mz * Math.cos(a.yaw); inp.r = -mx * Math.cos(a.yaw) + mz * Math.sin(a.yaw);
   if (a.npc && ai.home && Math.hypot(a.pos.x - ai.home.x, a.pos.z - ai.home.z) > 14) { const hw = Math.atan2(ai.home.x - a.pos.x, ai.home.z - a.pos.z); inp.f = Math.cos(hw - a.yaw); inp.r = -Math.sin(hw - a.yaw); }
-  if (Math.random() < dt * 0.6 && !a.npc) inp.jump = true;
+  if (!a.npc && Math.random() < dt * (now - a.lastDmgT < 1.5 ? 0.14 : 0.03)) inp.jump = true;   // (about every 30 s, every 7 s or so while being hit)
   ai.react -= dt;
   if (it && it.kind === 'weapon') {
     const st = wstat(it);

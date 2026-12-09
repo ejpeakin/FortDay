@@ -230,7 +230,8 @@ function chunkInst(parts, items, rad, shadow) {
 function clearGround(x, z, pad) { if (pathDist(x, z) < pad + 2) return false; for (const s of W.spots) if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return false; return true; }
 function scatterForest(R) {
   const th = W.theme, defs = MapModels.trees(), lists = defs.map(() => []), wsum = defs.reduce((a, d) => a + d.w, 0);   // the same snowy trees on every island (src/32b_mapmodels.js)
-  const nT = Math.round(th.trees.n * 1.3 * W.R * W.R / (330 * 330)); let placed = 0, tries = 0;
+  // (the weights add up to how big the forest is next to what the island used to have: half the oaks, a few pines)
+  const nT = Math.round(th.trees.n * 1.3 * W.R * W.R / (330 * 330) * wsum); let placed = 0, tries = 0;
   while (placed < nT && tries < nT * 14) {
     tries++;
     const a = R() * TAU, r = Math.sqrt(R()) * W.R, x = Math.cos(a) * r, z = Math.sin(a) * r, h = groundH(x, z);
@@ -240,13 +241,13 @@ function scatterForest(R) {
     if (!clearGround(x, z, 1.6)) continue;
     if (Math.abs(groundH(x + 2, z) - h) > 2.4 || Math.abs(groundH(x, z + 2) - h) > 2.4) continue;
     let pick = R() * wsum, ki = 0; while (ki < defs.length - 1 && (pick -= defs[ki].w) > 0) ki++;
-    lists[ki].push({ x, z, y: h - 0.25, s: 0.8 + R() * 0.4, rot: R() * TAU, tx: (R() - 0.5) * 0.1, tz: (R() - 0.5) * 0.1, k: 0.86 + R() * 0.28 }); placed++;
+    lists[ki].push({ x, z, y: h - 0.25, s: defs[ki].pine ? 0.72 + R() * 0.36 : 0.8 + R() * 0.4, rot: R() * TAU, tx: (R() - 0.5) * 0.1, tz: (R() - 0.5) * 0.1, k: 0.86 + R() * 0.28 }); placed++;
   }
   const M = MapModels.mats();
   defs.forEach((K, ki) => {
     // (the oak already has light snow on its leaves, so the Christmas frosting isn't added again)
     W.disp.push(K.geo, K.leaves); const L = lists[ki]; if (!L.length) return;
-    chunkInst([[K.geo, M.bark], [K.leaves, M.leaf, M.leafDepth]], L, 12, true);
+    chunkInst([[K.geo, M.bark], [K.leaves, K.pine ? M.needle : M.leaf, K.pine ? M.needleDepth : M.leafDepth]], L, K.pine ? 15 : 12, true);
     for (const t of L) {
       const rr = K.r * t.s, col = Grid.add({ minX: t.x - rr, maxX: t.x + rr, minZ: t.z - rr, maxZ: t.z + rr, minY: t.y - 1, maxY: t.y + K.h * t.s, kind: 'static', mat: 'wood' });
       const hv = { kind: 'tree', meshes: t.meshes, idx: t.idx, hp: 160, mat: 'wood', yield: 9, col, x: t.x, y: t.y, z: t.z }; col.harv = hv; W.harv.push(hv);
