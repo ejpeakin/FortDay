@@ -19,6 +19,14 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-09T18:25Z', kind: 'small', title: 'Gingerbread Man back bling, and a Christmas-only Shop', notes: [
+    'New back bling: the Gingerbread Man, a big iced gingerbread cookie with a bow tie, buttons and his name on his belt, riding on your back. 800 FortBux in the Item Shop during the Christmas Takeover.',
+    'The Item Shop now sells only Santa, Santa\'s Slave, BIG CHUNGUS, the Candy Cane Crusher, the Christmas Stocking and the Gingerbread Man. Everything you already own stays yours.',
+    'With the Battle Pass, your free skin is picked from the skins in the Shop.',
+  ] },
+  { date: '2026-12-09T18:25Z', kind: 'fix', title: 'Backpacks sit on Santa\'s back', notes: [
+    'Back bling no longer sinks into Santa\'s back: backpacks, the Christmas Stocking and the Gingerbread Man now sit on the outside of his coat.',
+  ] },
   { date: '2026-12-09T18:10Z', kind: 'small', title: 'A better sprint-jump', notes: [
     'The sprint-jump is now a real leap: you lean into the take-off with one knee driven up, stretch into a wide stride through the air, spread your arms up and out at the top, then swing your arms and legs forward to land.',
     'You land on both feet, sink into a quick knee-bend and run on, with your feet staying on the ground the whole time.',
