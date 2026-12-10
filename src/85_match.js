@@ -369,7 +369,6 @@ const Match = {
     if (bigWin) { this.endT = 8.5; Victory.start(); }   // #1: the full celebration (skippable)
     else if (win) {
       Sfx.win(); HUD.banner(this.mode === 'rumble' ? 'Your team wins the Rumble' : '#1 · Last one standing', this.mode === 'squads' ? 'Your squad survived the storm' : this.mode === 'trios' ? 'Your trio survived the storm' : this.mode === 'duos' ? 'You and your partner survived the storm' : 'You outlasted every other player', 4);
-      if (player.alive && player.state === 'ground') { player.emote = Profile.d.eq.emote; player.emoteT = 0; }
     } else {
       const w = actors.find(a => a.alive && !a.npc && a.team === winTeam);
       HUD.banner(this.mode === 'rumble' ? 'The other team wins' : (w ? w.name + ' wins the match' : 'Match over'), '', 4);
@@ -465,8 +464,8 @@ const Victory = {
     for (let i = 0; i < (Perf.on ? 40 : 80); i++) { const e = document.createElement('i'); e.style.left = (Math.random() * 100) + 'vw'; e.style.background = cols[i % cols.length]; e.style.animationDuration = (2.4 + Math.random() * 3) + 's'; e.style.animationDelay = (-Math.random() * 5) + 's'; conf.appendChild(e); }
     $('winFx').hidden = false; $('hud').classList.add('cine'); $('clickHint').hidden = true; Build.active = false; Input.scoped = false;
     if (document.pointerLockElement) document.exitPointerLock();
-    // nobody gets hurt during the celebration; the winners dance
-    for (const a of actors) if (a.alive && a.team === p.team) { a.invuln = 99; if (a.state === 'ground' && !a.vehicle) { a.emote = a === p ? Profile.d.eq.emote : pick(COS.emote.filter(e => e.id && e.id !== 'none')).id; a.emoteT = Math.random() * 0.3; } }
+    // nobody gets hurt during the celebration (no dance: emotes are taken out of the game)
+    for (const a of actors) if (a.alive && a.team === p.team) a.invuln = 99;
     Sfx.victory();
   },
   stop() { if (!this.on) return; this.on = false; this.fw = []; $('winFx').hidden = true; $('wfConf').innerHTML = ''; $('hud').classList.remove('cine'); },

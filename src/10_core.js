@@ -206,7 +206,7 @@ const KEY_ACTIONS = [
   ['fire', 'Fire / harvest / build', 'Mouse0'], ['ads', 'Aim / scope (hold)', 'Mouse2'], ['scope', 'Scope in / out (press)', 'KeyV'], ['reload', 'Reload', 'KeyR'], ['use', 'Pick up / open / drive', 'KeyE'],
   ['slot1', 'Harvesting tool', 'Digit1'], ['slot2', 'Slot 2', 'Digit2'], ['slot3', 'Slot 3', 'Digit3'], ['slot4', 'Slot 4', 'Digit4'], ['slot5', 'Slot 5', 'Digit5'], ['slot6', 'Slot 6', 'Digit6'],
   ['build', 'Build mode on / off', 'KeyQ'], ['wall', 'Build wall', 'KeyZ'], ['ramp', 'Build ramp', 'KeyX'], ['floor', 'Build floor', 'KeyC'], ['cone', 'Build cone (roof)', 'KeyF'], ['material', 'Switch material', 'KeyG'],
-  ['emote', 'Emote', 'KeyB'], ['map', 'Full map', 'KeyM'], ['inventory', 'Inventory: items, stats, ammo and materials', 'Tab'], ['drop', 'Drop held item', 'KeyY'],
+  ['map', 'Full map', 'KeyM'], ['inventory', 'Inventory: items, stats, ammo and materials', 'Tab'], ['drop', 'Drop held item', 'KeyY'],
   ['talk', 'Team voice: push to talk (hold)', 'KeyT'], ['ability', 'Weapon ability (Shadow Shroud)', 'KeyH'],
 ];
 const KEY_DEF = Object.fromEntries(KEY_ACTIONS.map(k => [k[0], k[2]]));
@@ -343,8 +343,9 @@ const COS = {
     { id: 'spitbars', name: 'Spit Bars', r: 3, unlock: 'shop', price: 800, music: true },
   ],
 };
-const COS_CATS = [['outfit', 'Skins'], ['backpack', 'Back Bling'], ['pickaxe', 'Harvest Tool'], ['glider', 'Glider'], ['wrap', 'Weapon Wrap'], ['emote', 'Emote'], ['car', 'Car']];
+const COS_CATS = [['outfit', 'Skins'], ['backpack', 'Back Bling'], ['pickaxe', 'Harvest Tool'], ['glider', 'Glider'], ['wrap', 'Weapon Wrap'], ['car', 'Car']];   // no Emote: emotes are taken out of the game (they stay listed in COS.emote, unused)
 for (const [cat] of COS_CATS) for (const c of COS[cat]) c.cat = cat;
+for (const c of COS.emote) c.cat = 'emote';
 const RARITY_PRICE = [0, 400, 800, 1200, 1500, 2500, 2000];
 // Skin codes: each unlocks one skin (or the Battle Pass, or adds FortBux once per player: 'bux:<amount>'). Only a hash of each code is stored here, so the codes cannot be read from the page.
 const SKIN_CODES = {"e4f342835a9dbc919f07e6cfc91805975b1979ac0b6c8bb7274741c6ba9c91d2": "outfit:santa", "da3864794584fd9e740ac6cbf8fd6b06099e31df4b0635212e96c26bfc6b055b": "outfit:santaslave", "fc3dffd337049df455be317a16e4dcba2a03b625b923f29b374d9f471fb0bb20": "bux:1000", "b988f760c06661598b2306f9190cf3e2b49eede966a437b893f9cec8b7da4e94": "outfit:moss", "c9f8ccf00415edf51af71a754d7ff028524b44e8460a6b3ae71782999a660226": "outfit:comet", "6c20490c4a51a9daf0e4a506051bbef481b69064ad73f1dc55c730b4ab67669c": "outfit:siren", "0482d235e2b487cb4bd726f72f61f4bccaf818d6490108418b5bb454e75286a0": "outfit:toast", "d29e86b0e73b5f53bad9eef6e3cac179a1b954cceca8fab647db777288b95123": "outfit:nightwarden", "d415b6c930bf893cab24401df88e72dc4ef49125a8d35fdbb3d22dc5145ba25e": "outfit:tycoon", "b24e8cb0fb398c0acc64c00a5f55ae9b9277e60bb507b1d55388c2a1b5be067b": "outfit:stormborn", "a45886e085b42acdb18940bc409c2d3ba927f3cebcd7f6ad8120cca9a917c400": "outfit:headliner", "7fb23ee2720fbf9744db86140a291c9da1d319b81592f0d64691b2490c78bd26": "outfit:nova", "768389476f280ee7e04103893784363c1d8311b1a1ef76ec7c9c8b6d9125123c": "outfit:tripy", "b6f82df325a16d8401efe178553f6f17bdd69e8c5a82e7dcfb9f41f699165f30": "outfit:uzi", "e9baf6540e4d5eda6e4c4c2b68fd2fe8b2d5c7a6578b203ce98be105e8b03812": "outfit:week", "c907d9f07f41c71149f205303f5622819a6f43976b44d5dd421273e606371b68": "pass:0", "291912e12ef30a4b3401e7cb8887c1ea700d09f630132fff575fd2aeb0ee6c4b": "pass:1", "9b0da9c9785a3074db00a30e5f234bce17a5a848c9ae513467461d6bce7eaeff": "pass:2", "7b5073b681f6200f743b65ec53942f4504fe5c9c6ffe84ebe79348d9b1eae9e9": "pass:3", "cb55869d673af61bf155e943966c9b3695fc53b7116e0eda4024bc599ad00ef6": "pass:4", "04fac98027fa41f081eb18e0d30ff1f05d618c75341622b07f5b2add48272005": "pass:5"};

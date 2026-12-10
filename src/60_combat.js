@@ -607,6 +607,7 @@ function actorTick(a, dt) {
   if (!a.alive) return;
   a.fireCD -= dt; a.pickCD -= dt; if (a.pickAnim > 0) a.pickAnim -= dt; if (a.slashT > 0) a.slashT -= dt; if (a.slowT > 0) a.slowT -= dt; if (a.invuln > 0) a.invuln -= dt;
   if (a.state !== 'bus') a.aliveTime += dt;
+  if (a.emote) a.emote = null;   // emotes are taken out of the game: nothing may start one
   if (a.emote) { a.emoteT += dt; if (Math.abs(a.input.f) > 0.1 || Math.abs(a.input.r) > 0.1 || a.input.fire || a.state !== 'ground') a.emote = null; }
   if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) finishReload(a); }
   if (a.useT > 0) { a.useT -= dt; if (a.useT <= 0) finishUse(a); }

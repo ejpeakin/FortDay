@@ -1379,7 +1379,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <kbd>Y</kbd><span>Swap to the harvesting tool and back</span>
       <kbd>LB / RB</kbd><span>Previous / next slot</span>
       <kbd>B</kbd><span>Build mode (RB piece, LB material)</span>
-      <kbd>D-pad</kbd><span>Up map · down emote</span>
+      <kbd>D-pad</kbd><span>Up map</span>
       <kbd>Start</kbd><span>Pause</span>
     </div>
     <div id="devBox" hidden>
@@ -1528,7 +1528,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1209-2057';
+const BUILD_ID = '1210-1533';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1737,7 +1737,7 @@ const KEY_ACTIONS = [
   ['fire', 'Fire / harvest / build', 'Mouse0'], ['ads', 'Aim / scope (hold)', 'Mouse2'], ['scope', 'Scope in / out (press)', 'KeyV'], ['reload', 'Reload', 'KeyR'], ['use', 'Pick up / open / drive', 'KeyE'],
   ['slot1', 'Harvesting tool', 'Digit1'], ['slot2', 'Slot 2', 'Digit2'], ['slot3', 'Slot 3', 'Digit3'], ['slot4', 'Slot 4', 'Digit4'], ['slot5', 'Slot 5', 'Digit5'], ['slot6', 'Slot 6', 'Digit6'],
   ['build', 'Build mode on / off', 'KeyQ'], ['wall', 'Build wall', 'KeyZ'], ['ramp', 'Build ramp', 'KeyX'], ['floor', 'Build floor', 'KeyC'], ['cone', 'Build cone (roof)', 'KeyF'], ['material', 'Switch material', 'KeyG'],
-  ['emote', 'Emote', 'KeyB'], ['map', 'Full map', 'KeyM'], ['inventory', 'Inventory: items, stats, ammo and materials', 'Tab'], ['drop', 'Drop held item', 'KeyY'],
+  ['map', 'Full map', 'KeyM'], ['inventory', 'Inventory: items, stats, ammo and materials', 'Tab'], ['drop', 'Drop held item', 'KeyY'],
   ['talk', 'Team voice: push to talk (hold)', 'KeyT'], ['ability', 'Weapon ability (Shadow Shroud)', 'KeyH'],
 ];
 const KEY_DEF = Object.fromEntries(KEY_ACTIONS.map(k => [k[0], k[2]]));
@@ -1874,8 +1874,9 @@ const COS = {
     { id: 'spitbars', name: 'Spit Bars', r: 3, unlock: 'shop', price: 800, music: true },
   ],
 };
-const COS_CATS = [['outfit', 'Skins'], ['backpack', 'Back Bling'], ['pickaxe', 'Harvest Tool'], ['glider', 'Glider'], ['wrap', 'Weapon Wrap'], ['emote', 'Emote'], ['car', 'Car']];
+const COS_CATS = [['outfit', 'Skins'], ['backpack', 'Back Bling'], ['pickaxe', 'Harvest Tool'], ['glider', 'Glider'], ['wrap', 'Weapon Wrap'], ['car', 'Car']];   // no Emote: emotes are taken out of the game (they stay listed in COS.emote, unused)
 for (const [cat] of COS_CATS) for (const c of COS[cat]) c.cat = cat;
+for (const c of COS.emote) c.cat = 'emote';
 const RARITY_PRICE = [0, 400, 800, 1200, 1500, 2500, 2000];
 // Skin codes: each unlocks one skin (or the Battle Pass, or adds FortBux once per player: 'bux:<amount>'). Only a hash of each code is stored here, so the codes cannot be read from the page.
 const SKIN_CODES = {"e4f342835a9dbc919f07e6cfc91805975b1979ac0b6c8bb7274741c6ba9c91d2": "outfit:santa", "da3864794584fd9e740ac6cbf8fd6b06099e31df4b0635212e96c26bfc6b055b": "outfit:santaslave", "fc3dffd337049df455be317a16e4dcba2a03b625b923f29b374d9f471fb0bb20": "bux:1000", "b988f760c06661598b2306f9190cf3e2b49eede966a437b893f9cec8b7da4e94": "outfit:moss", "c9f8ccf00415edf51af71a754d7ff028524b44e8460a6b3ae71782999a660226": "outfit:comet", "6c20490c4a51a9daf0e4a506051bbef481b69064ad73f1dc55c730b4ab67669c": "outfit:siren", "0482d235e2b487cb4bd726f72f61f4bccaf818d6490108418b5bb454e75286a0": "outfit:toast", "d29e86b0e73b5f53bad9eef6e3cac179a1b954cceca8fab647db777288b95123": "outfit:nightwarden", "d415b6c930bf893cab24401df88e72dc4ef49125a8d35fdbb3d22dc5145ba25e": "outfit:tycoon", "b24e8cb0fb398c0acc64c00a5f55ae9b9277e60bb507b1d55388c2a1b5be067b": "outfit:stormborn", "a45886e085b42acdb18940bc409c2d3ba927f3cebcd7f6ad8120cca9a917c400": "outfit:headliner", "7fb23ee2720fbf9744db86140a291c9da1d319b81592f0d64691b2490c78bd26": "outfit:nova", "768389476f280ee7e04103893784363c1d8311b1a1ef76ec7c9c8b6d9125123c": "outfit:tripy", "b6f82df325a16d8401efe178553f6f17bdd69e8c5a82e7dcfb9f41f699165f30": "outfit:uzi", "e9baf6540e4d5eda6e4c4c2b68fd2fe8b2d5c7a6578b203ce98be105e8b03812": "outfit:week", "c907d9f07f41c71149f205303f5622819a6f43976b44d5dd421273e606371b68": "pass:0", "291912e12ef30a4b3401e7cb8887c1ea700d09f630132fff575fd2aeb0ee6c4b": "pass:1", "9b0da9c9785a3074db00a30e5f234bce17a5a848c9ae513467461d6bce7eaeff": "pass:2", "7b5073b681f6200f743b65ec53942f4504fe5c9c6ffe84ebe79348d9b1eae9e9": "pass:3", "cb55869d673af61bf155e943966c9b3695fc53b7116e0eda4024bc599ad00ef6": "pass:4", "04fac98027fa41f081eb18e0d30ff1f05d618c75341622b07f5b2add48272005": "pass:5"};
@@ -6923,6 +6924,7 @@ function actorTick(a, dt) {
   if (!a.alive) return;
   a.fireCD -= dt; a.pickCD -= dt; if (a.pickAnim > 0) a.pickAnim -= dt; if (a.slashT > 0) a.slashT -= dt; if (a.slowT > 0) a.slowT -= dt; if (a.invuln > 0) a.invuln -= dt;
   if (a.state !== 'bus') a.aliveTime += dt;
+  if (a.emote) a.emote = null;   // emotes are taken out of the game: nothing may start one
   if (a.emote) { a.emoteT += dt; if (Math.abs(a.input.f) > 0.1 || Math.abs(a.input.r) > 0.1 || a.input.fire || a.state !== 'ground') a.emote = null; }
   if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) finishReload(a); }
   if (a.useT > 0) { a.useT -= dt; if (a.useT <= 0) finishUse(a); }
@@ -10678,7 +10680,6 @@ const Match = {
     if (bigWin) { this.endT = 8.5; Victory.start(); }   // #1: the full celebration (skippable)
     else if (win) {
       Sfx.win(); HUD.banner(this.mode === 'rumble' ? 'Your team wins the Rumble' : '#1 · Last one standing', this.mode === 'squads' ? 'Your squad survived the storm' : this.mode === 'trios' ? 'Your trio survived the storm' : this.mode === 'duos' ? 'You and your partner survived the storm' : 'You outlasted every other player', 4);
-      if (player.alive && player.state === 'ground') { player.emote = Profile.d.eq.emote; player.emoteT = 0; }
     } else {
       const w = actors.find(a => a.alive && !a.npc && a.team === winTeam);
       HUD.banner(this.mode === 'rumble' ? 'The other team wins' : (w ? w.name + ' wins the match' : 'Match over'), '', 4);
@@ -10774,8 +10775,8 @@ const Victory = {
     for (let i = 0; i < (Perf.on ? 40 : 80); i++) { const e = document.createElement('i'); e.style.left = (Math.random() * 100) + 'vw'; e.style.background = cols[i % cols.length]; e.style.animationDuration = (2.4 + Math.random() * 3) + 's'; e.style.animationDelay = (-Math.random() * 5) + 's'; conf.appendChild(e); }
     $('winFx').hidden = false; $('hud').classList.add('cine'); $('clickHint').hidden = true; Build.active = false; Input.scoped = false;
     if (document.pointerLockElement) document.exitPointerLock();
-    // nobody gets hurt during the celebration; the winners dance
-    for (const a of actors) if (a.alive && a.team === p.team) { a.invuln = 99; if (a.state === 'ground' && !a.vehicle) { a.emote = a === p ? Profile.d.eq.emote : pick(COS.emote.filter(e => e.id && e.id !== 'none')).id; a.emoteT = Math.random() * 0.3; } }
+    // nobody gets hurt during the celebration (no dance: emotes are taken out of the game)
+    for (const a of actors) if (a.alive && a.team === p.team) a.invuln = 99;
     Sfx.victory();
   },
   stop() { if (!this.on) return; this.on = false; this.fw = []; $('winFx').hidden = true; $('wfConf').innerHTML = ''; $('hud').classList.remove('cine'); },
@@ -12232,7 +12233,7 @@ const Net = {
       else if (HEALS[ic.slice(1)]) { a.inv[1] = { kind: 'heal', hid: ic.slice(1), count: 1 }; a.slot = 1; } else a.slot = 0;
     }
     a.hp = clamp(+s[8] || 0, 0, a.maxHp); a.shield = clamp(+s[9] || 0, 0, 100);
-    const em = typeof s[10] === 'string' ? s[10].slice(0, 16) : null; if (em !== a.emote) { a.emote = em; a.emoteT = 0; }
+    a.emote = null;   // emotes are taken out of the game, even from players on an older copy
     if (alive && !a.alive) { a.alive = true; a.respawnT = 0; a._dissolveAt = 0; Match.recount(); }
     else if (!alive && a.alive && gap < 5 && !a.human) { a.alive = false; Match.recount(); }   // missed the elimination itself: just mark it
   },
@@ -12540,7 +12541,6 @@ const Tutorial = {
     $('tutBox').hidden = true; $('tutEnd').hidden = false; $('clickHint').hidden = true; Match.paused = false;
     if (document.pointerLockElement) document.exitPointerLock();
     [523, 659, 784, 1046].forEach((f, i) => Sfx.tone(f, i === 3 ? 0.8 : 0.16, 'triangle', 0.14, 0, i * 0.11));
-    if (player && player.state === 'ground') { player.emote = Profile.d.eq.emote; player.emoteT = 0; }
   },
   init() {
     $('tutBtn').addEventListener('click', () => this.start());
@@ -13781,7 +13781,6 @@ function updatePlayer(dt) {
       else if (i === 9) { togglePause(); P.clear(); return; }
       else if (i === 10) pd.sprint = !pd.sprint;
       else if (i === 11) pd.crouch = !pd.crouch;   // right stick click: crouch on / off
-      else if (i === 13) P.add('KeyB');
       else if (i === 14) P.add(!Build.active && VoidG.holding(a) ? 'KeyH' : 'KeyG');   // d-pad left: Shadow Shroud with the gauntlets
       else if (i === 15) P.add('TouchBuild');
     }
@@ -13827,7 +13826,6 @@ function updatePlayer(dt) {
   if (P.has('KeyQ') && Match.build) { if (BossPulse.locked(a)) HUD.toast('You can\u2019t build while Maria\u2019s pulse is on you'); else Build.active = !Build.active; HUD.dirty = true; }
   if (P.has('TouchBuild')) { if (!Build.active) setBuildPiece('wall'); else if (Build.piece === 'wall') setBuildPiece('ramp'); else if (Build.piece === 'ramp') setBuildPiece('floor'); else if (Build.piece === 'floor') setBuildPiece('cone'); else { Build.active = false; HUD.dirty = true; } }
   if (P.has('KeyG') && Match.build) { const i = MAT_ORDER.indexOf(a.mat); a.mat = MAT_ORDER[(i + 1) % 3]; HUD.dirty = true; }
-  if (P.has('KeyB') && a.state === 'ground' && !a.vehicle) { a.emote = Profile.d.eq.emote; a.emoteT = 0; Build.active = false; }
   P.clear(); Input.wheel = 0;
   if (a.channel) {
     const c = a.channel.obj; a.channel.t -= dt;
@@ -15675,6 +15673,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T15:35Z', kind: 'small', title: 'Emotes taken out of the game', notes: [
+    'Emotes are gone: the B key, the controller\'s d-pad down and the Emote tab in the Locker no longer do anything or show up, winners no longer dance, and the tutorial ends without one.',
+    'Battle Pass levels 5, 7, 16 and 28 used to give emotes. They still pay their FortBux like every level.',
+  ] },
   { date: '2026-12-09T20:59Z', kind: 'small', title: 'Season card taken out of the lobby', notes: [
     'The Season card (season name, days left, your level and XP bar, daily bonus and featured item) is no longer on the Play tab. Your level, XP and daily bonus work as before, and the Pass tab still shows your progress.',
   ] },

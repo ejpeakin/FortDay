@@ -366,7 +366,6 @@ function updatePlayer(dt) {
       else if (i === 9) { togglePause(); P.clear(); return; }
       else if (i === 10) pd.sprint = !pd.sprint;
       else if (i === 11) pd.crouch = !pd.crouch;   // right stick click: crouch on / off
-      else if (i === 13) P.add('KeyB');
       else if (i === 14) P.add(!Build.active && VoidG.holding(a) ? 'KeyH' : 'KeyG');   // d-pad left: Shadow Shroud with the gauntlets
       else if (i === 15) P.add('TouchBuild');
     }
@@ -412,7 +411,6 @@ function updatePlayer(dt) {
   if (P.has('KeyQ') && Match.build) { if (BossPulse.locked(a)) HUD.toast('You can\u2019t build while Maria\u2019s pulse is on you'); else Build.active = !Build.active; HUD.dirty = true; }
   if (P.has('TouchBuild')) { if (!Build.active) setBuildPiece('wall'); else if (Build.piece === 'wall') setBuildPiece('ramp'); else if (Build.piece === 'ramp') setBuildPiece('floor'); else if (Build.piece === 'floor') setBuildPiece('cone'); else { Build.active = false; HUD.dirty = true; } }
   if (P.has('KeyG') && Match.build) { const i = MAT_ORDER.indexOf(a.mat); a.mat = MAT_ORDER[(i + 1) % 3]; HUD.dirty = true; }
-  if (P.has('KeyB') && a.state === 'ground' && !a.vehicle) { a.emote = Profile.d.eq.emote; a.emoteT = 0; Build.active = false; }
   P.clear(); Input.wheel = 0;
   if (a.channel) {
     const c = a.channel.obj; a.channel.t -= dt;

@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T15:35Z', kind: 'small', title: 'Emotes taken out of the game', notes: [
+    'Emotes are gone: the B key, the controller\'s d-pad down and the Emote tab in the Locker no longer do anything or show up, winners no longer dance, and the tutorial ends without one.',
+    'Battle Pass levels 5, 7, 16 and 28 used to give emotes. They still pay their FortBux like every level.',
+  ] },
   { date: '2026-12-09T20:59Z', kind: 'small', title: 'Season card taken out of the lobby', notes: [
     'The Season card (season name, days left, your level and XP bar, daily bonus and featured item) is no longer on the Play tab. Your level, XP and daily bonus work as before, and the Pass tab still shows your progress.',
   ] },

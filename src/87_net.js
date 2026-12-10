@@ -300,7 +300,7 @@ const Net = {
       else if (HEALS[ic.slice(1)]) { a.inv[1] = { kind: 'heal', hid: ic.slice(1), count: 1 }; a.slot = 1; } else a.slot = 0;
     }
     a.hp = clamp(+s[8] || 0, 0, a.maxHp); a.shield = clamp(+s[9] || 0, 0, 100);
-    const em = typeof s[10] === 'string' ? s[10].slice(0, 16) : null; if (em !== a.emote) { a.emote = em; a.emoteT = 0; }
+    a.emote = null;   // emotes are taken out of the game, even from players on an older copy
     if (alive && !a.alive) { a.alive = true; a.respawnT = 0; a._dissolveAt = 0; Match.recount(); }
     else if (!alive && a.alive && gap < 5 && !a.human) { a.alive = false; Match.recount(); }   // missed the elimination itself: just mark it
   },

@@ -153,7 +153,6 @@ const Tutorial = {
     $('tutBox').hidden = true; $('tutEnd').hidden = false; $('clickHint').hidden = true; Match.paused = false;
     if (document.pointerLockElement) document.exitPointerLock();
     [523, 659, 784, 1046].forEach((f, i) => Sfx.tone(f, i === 3 ? 0.8 : 0.16, 'triangle', 0.14, 0, i * 0.11));
-    if (player && player.state === 'ground') { player.emote = Profile.d.eq.emote; player.emoteT = 0; }
   },
   init() {
     $('tutBtn').addEventListener('click', () => this.start());
