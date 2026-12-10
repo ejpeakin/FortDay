@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T16:10Z', kind: 'small', title: 'Snowplow in the Shop, and a new Shield Potion', notes: [
+    'The Snowplow Pickup is now a regular car in the Item Shop for 2,000 FortBux, all year round. It no longer comes with El Grinch.',
+    'If you already own El Grinch, you keep the Snowplow Pickup for free.',
+    'The large Shield Potion has a new look: a glass jar of glowing blue shield with a blue lid, in your hand, on the floor and in your inventory.',
+  ] },
   { date: '2026-12-10T15:57Z', kind: 'small', title: 'Fewer chests, and real-looking ammo on the floor', notes: [
     'Every match now has about 15% fewer chests (about 215 instead of 253).',
     'Ammo on the floor is no longer a little box. Light ammo is a few small shiny gold rounds with silver tips, Medium ammo is taller gold rounds with copper tips, Shells are red shotgun shells with gold heads, and Rockets are an RPG rocket. They float standing up and slowly turn. Heavy ammo keeps its box.',

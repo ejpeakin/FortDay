@@ -4,7 +4,7 @@
 // the move each skin shows off with when you equip it (or try it on) in the lobby
 // The Item Shop only sells these (while they're on sale: the Christmas ones leave after the Christmas Takeover).
 // Everything else stays with the players who own it. Battle Pass holders pick their free skin from these too.
-const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh'];
+const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)
@@ -361,7 +361,6 @@ const Lobby = {
         : it.id === 'plow' ? 'A beat-up red 1992 pickup with a light bar on the roof and a big snowplow blade on the front.'
         : it.premium ? 'A blue tuner coupe with a carbon hood, yellow light covers and a tall rear wing.' : 'The standard coupe parked around the island.';
       if (it.premium) feats.push('Any car you get into becomes your ' + it.name, it.id === 'limo' ? 'Rams through anyone in its way: it is twice as long' : it.id === 'sleigh' ? 'Leaves a glittering trail of magic dust behind it' : 'Spinning wheels with working front steering');
-      if (it.id === 'plow') feats.unshift('Comes with the El Grinch skin');
     } else $('shopDesc').textContent = DESC[sel.cat] || '';
     if (it.car) feats.push('Comes with ' + cosById('car', it.car).name + ': while you wear ' + it.name + ', any car you get into becomes it');
     if (it.music) feats.unshift('Music Festival 2026 collection');

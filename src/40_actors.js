@@ -667,6 +667,7 @@ function gliderModel(id, parent) {
 function heldModel(hid) {
   const g = new THREE.Group(); const h = HEALS[hid];
   if (hid === 'medkit') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.12), lam(0xffffff)); g.add(b); const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.13), basic(0xe03030)); g.add(c1); const c2 = c1.clone(); c2.scale.set(0.3, 3, 1); g.add(c2); }
+  else if (hid === 'shield') return shieldPotionModel();   // the large Shield Potion: the uploaded potion jar (src/75d_shieldpotion.js)
   else if (hid === 'bandage') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 10), lam(0xf2f2f2)); m.rotation.z = Math.PI / 2; g.add(m); }
   else { const m = new THREE.Mesh(new THREE.CylinderGeometry(hid === 'mini' ? 0.07 : 0.1, hid === 'mini' ? 0.09 : 0.12, hid === 'mini' ? 0.2 : 0.3, 10), new THREE.MeshLambertMaterial({ color: h.color, emissive: 0x0a2a6a })); g.add(m); }
   return g;

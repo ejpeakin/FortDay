@@ -440,7 +440,7 @@ function buildLimo() {
   return g;
 }
 // which special car the player has equipped (and owns), if any
-// (El Grinch brings his Snowplow: wearing him, any car becomes it unless you picked another special car)
+// (a skin can bring its own car with `car:` on the outfit: wearing it, any car becomes that one unless you picked another special car)
 function equippedCar() {
   const id = Profile.d.eq.car; if (id !== 'street' && Profile.unlocked(cosById('car', id))) return id;
   const o = cosById('outfit', Profile.d.eq.outfit), c = o && o.car && cosById('car', o.car); return c && Profile.unlocked(c) ? c.id : null;

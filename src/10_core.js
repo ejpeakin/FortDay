@@ -432,6 +432,8 @@ const Profile = {
         if (typeof this.d.chests !== 'number') this.d.chests = 0;
         // the short-lived Lil Play Carti skin became Play Carti
         if (this.d.owned['outfit:lilcarti']) { delete this.d.owned['outfit:lilcarti']; this.d.owned['outfit:nightwarden'] = true; }
+        // El Grinch used to come with his Snowplow: players who have him keep it now that it is sold on its own
+        if (this.d.owned['outfit:grinch']) this.d.owned['car:plow'] = true;
         if (this.d.eq.outfit === 'lilcarti') this.d.eq.outfit = this.d.owned['outfit:nightwarden'] ? 'nightwarden' : 'rae';
         if (!o.skinsPaid) { for (const id of ['nova', 'tripy', 'uzi', 'week']) this.d.owned['outfit:' + id] = true; this.d.skinsPaid = true; this.save(); } }
     } catch (e) { /* storage unavailable */ }
