@@ -182,6 +182,7 @@ const Trader = {
     if (TraderModel.state !== 'ready' && TraderModel.state !== 'failed') return;
     if (!this.rig) { this.rig = TraderModel.state === 'ready' ? TraderModel.make() : TraderModel.block(); scene.add(this.rig.root); this.tag = this.makeTag(); scene.add(this.tag); }
     const R = this.rig, far = camera.position.distanceTo(a.pos);
+    Toon.rig(R);   // cel-shaded like every character (src/79z_toon.js); his gun is left out
     R.root.visible = far < 260; this.tag.visible = far < 70 && a.alive;
     R.root.position.copy(a.pos); R.root.rotation.y = a.yaw; R.root.scale.setScalar(a.scale * 1.04);
     // which move: chasing (running with his gun up, firing), or at home (idle, talking to whoever is close, a nod after a trade)

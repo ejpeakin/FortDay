@@ -17,8 +17,8 @@ const ARM_CATS = [
 const ARM_LOOT = 'Floor loot, chests and supply drops', ARM_ALL = ARM_LOOT + ', Common to Legendary.', ARM_EXO = 'Found in Exotic Crates: three beside town plazas, plus any chest has a 1 in 50 chance to be one. Always Exotic.';
 const ARM_INFO = {
   ar: { cat: 'Rifle', desc: 'The all-rounder: steady full-auto at any range.', how: ARM_LOOT + ', Common to Legendary.' },
-  stormcaller: { cat: 'Rifle', desc: 'The Warden’s own rifle: a 40-round drum and hard-hitting full-auto.', how: 'Only dropped by The Warden at The Warden’s Vault. Always Mythic.', tag: 'boss drop' },
-  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Only dropped by Vaerius at Vaerius’s Sanctum. Always Mythic.', tag: 'boss drop',
+  stormcaller: { cat: 'Rifle', desc: 'The Warden’s own rifle: a 40-round drum and hard-hitting full-auto.', how: 'Lies on the floor inside The Warden’s Vault. Always Mythic.', tag: 'vault find' },
+  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Lies in the throne room of Vaerius’s Sanctum. Always Mythic.', tag: 'vault find',
     ab: ['Void magic', 'Fire: Death Skulls, three homing skulls a quarter second apart, each bursting for 25 on or next to an enemy, every 2 s. Aim: Death Ray, charges for 1.5 s, then a 60 m beam that blasts for 100 (25 s cooldown). Ability key (H): Shadow Shroud, half damage and see-through for 4 s, no attacking (20 s cooldown).'] },
   ridgeback: { cat: 'Rifle', desc: 'Slower full-auto that hits harder per bullet, with a 20-round mag.', how: ARM_ALL },
   hawkeye: { cat: 'Rifle', desc: 'A semi-auto marksman rifle that reaches far.', how: ARM_ALL, ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.'] },
@@ -39,7 +39,7 @@ const ARM_INFO = {
   silencer: { cat: 'Sidearm', desc: 'An accurate suppressed pistol with a quick reload.', how: ARM_ALL },
   quadlauncher: { cat: 'Heavy', desc: 'Four rockets before it reloads, each a little smaller.', how: ARM_ALL, ab: ['Blast', 'Explodes on impact, hurting everyone within 4.5 m and wrecking builds.'] },
   smg: { cat: 'SMG', desc: 'Sprays fast up close and shreds shields.', how: ARM_LOOT + ', Common to Legendary.' },
-  sledge: { cat: 'Shotgun', desc: 'Maria’s pump: eight shells and a faster pump.', how: 'Only dropped by Maria at Maria’s Forge. Always Mythic. Watch out for her pulse.', tag: 'boss drop' },
+  sledge: { cat: 'Shotgun', desc: 'Maria’s pump: eight shells and a faster pump.', how: 'Lies on the floor inside Maria’s Forge. Always Mythic.', tag: 'vault find' },
   kicker: { cat: 'Shotgun', desc: 'A shotgun blast that knocks enemies off their feet.', how: ARM_EXO, ab: ['Knockback', 'Every blast shoves the target back and up into the air.'] },
   sniper: { cat: 'Long-range', desc: 'One bolt-action round, huge headshots and a real scope.', how: ARM_LOOT + ', Uncommon to Legendary.', ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.5.'] },
   pistol: { cat: 'Sidearm', desc: 'A quick semi-auto backup that reloads in a flash.', how: 'Floor loot and chests, Common to Legendary.' },

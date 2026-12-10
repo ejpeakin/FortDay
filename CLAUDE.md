@@ -30,7 +30,9 @@ Your session may be out of date: the other person can push while you work.
 | Lobby (Play tab: Friends and Party panel on the right, mode picker + Unranked/Ranked + PLAY under it, party spots by your character; Locker, Shop, Pass) | `src/97_lobby.js`, `src/01_body.html`, `src/00_head.html` |
 | Updates tab (the list of every update, by kind) | `src/97c_updates.js` |
 | Vaerius (boss of Vaerius's Sanctum: hood, cloak, look) and his Mythic Gauntlets of the Void Whisperer (Death Skulls, Death Ray, Shadow Shroud, their cooldown HUD) and his black-clad henchmen's look; during the Christmas Takeover (to January 6) he, his henchmen, his magic and his castle turn white, silver and icy cyan (`vIce`, `CASTLE_ICE`) and two Exotic Crates stand in his throne room (`castleXmasLoot`) | `src/86c_voidgauntlets.js`, `src/31_castle.js` |
-| Vaerius's Sanctum, his castle in the south (where it goes, walls, towers, keep, where he and his henchmen stand) | `src/31_castle.js`; spawned by `spawnVault` in `src/85_match.js` |
+| Vaerius's Sanctum, his castle in the south (where it goes, walls, towers, keep, where he and his henchmen stand) | `src/31_castle.js` |
+| Bosses are switched off: no Maria, Warden, Vaerius, guards or henchmen spawn. `spawnVault` in `src/85_match.js` instead leaves each boss's Mythic weapon on the floor of their vault or castle | `src/85_match.js` |
+| Cel-shaded characters: three flat bands of light on every character material and a dark outline around big body pieces, off in Performance Mode. Only characters, not the world or held guns | `src/79z_toon.js`, called from `CharModel.animate` |
 | The Warden's armoured body (black, white plates, neon yellow trim; made by `tools/warden_model.py` into `assets/warden.glb`) | `src/79e_wardenmodel.js` |
 | Vaerius's Shadow Step (every 35 s he vanishes in purple smoke and steps out behind the closest player, 25 damage in a circle) | `src/86e_vaeriusstep.js` |
 | The Warden's Lightning Strike (yellow circles under the 3 closest players, then lightning) | `src/86d_wardenstrike.js` |

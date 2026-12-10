@@ -19,6 +19,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T21:54Z', kind: 'large', title: 'Cel-shaded characters, and no more bosses', notes: [
+    'Every character now has a cel-shaded look: light falls on them in flat bands, with a dark outline around them, in matches and in the lobby. The island, builds and guns keep their look.',
+    'Performance Mode turns the new look off, for slower computers.',
+    'The bosses are gone: Maria, The Warden and Vaerius (with their guards and henchmen) no longer appear. Their vaults and Vaerius\'s Sanctum are still there to loot.',
+    'Each boss\'s Mythic weapon now lies on the floor where they used to stand: the Stormcaller in The Warden\'s Vault, the Sledge in Maria\'s Forge, and the Gauntlets of the Void Whisperer in Vaerius\'s throne room.',
+  ] },
   { date: '2026-12-10T21:28Z', kind: 'small', title: 'Get FortBux in the Shop', notes: [
     'New: a Get FortBux button at the top of the Shop, with four packs: 1,000 FortBux for $0.99, 2,800 for $2.49, 5,000 for $4.99 and 13,500 for $9.99 (best value).',
     'You pay on Stripe\'s secure checkout page while signed in to your FortDay account, and the FortBux land in your account a few seconds later. Ask a parent or guardian before you buy.',

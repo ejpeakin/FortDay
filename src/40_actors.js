@@ -134,7 +134,7 @@ const BotRig = {
     this.max = max; const G = rigGeo();
     const mk = (geo, key, fixed) => {
       const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), max);
-      m.frustumCulled = false; m.castShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false; m.castShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); Toon.mat(m.material);   // cel-shaded bands (src/79z_toon.js)
       for (let i = 0; i < max; i++) { m.setMatrixAt(i, ZERO_M); m.setColorAt(i, _c1.setHex(fixed != null ? fixed : 0xffffff)); }
       scene.add(m); this.parts.push({ m, key, fixed }); return m;
     };

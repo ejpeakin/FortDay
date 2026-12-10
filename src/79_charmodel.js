@@ -858,6 +858,7 @@ const CharModel = {
   },
   animate(R, a, dt) {
     const st = R.st, L = R.L, U = R.U;
+    Guard.run('cel shading', () => Toon.rig(R));   // flat bands of light and a dark outline (src/79z_toon.js)
     // bots turn smoothly instead of snapping to a new target; the player's body follows the aim exactly
     if (st.vy == null || a.isPlayer || st.fresh) st.vy = a.yaw;
     else { const d = Math.atan2(Math.sin(a.yaw - st.vy), Math.cos(a.yaw - st.vy)); st.vy += d * Math.min(1, dt * 12); }

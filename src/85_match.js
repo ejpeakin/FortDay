@@ -278,33 +278,12 @@ const Match = {
     else if (this.mode !== 'rumble') HUD.banner('Welcome aboard the Sky Coach', Input.pad.on ? 'Press A to jump out' : Input.touch.on ? 'Tap JUMP to leave the bus' : 'Press ' + Keys.of('jump').toUpperCase() + ' to jump out', 4);
     else HUD.banner('Storm Rumble', 'First team to 40 eliminations wins. You respawn.', 4);
   },
+  // The bosses (Maria, The Warden and Vaerius) and their guards and henchmen were taken out of the game. Their vaults
+  // and Vaerius's castle stay, with their loot, and each boss's Mythic weapon now lies on the floor where they stood.
   spawnVault(v) {
-    const isW = v.boss === 'warden', isV = v.boss === 'vaerius';
-    const boss = newActor({
-      name: isV ? 'Vaerius' : isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: isV ? 2200 : 1100, maxHp: isV ? 2200 : 1100, state: 'ground', ri: actors.length - 1,
-      look: isV ? Vaerius.look()   // the Black-Hooded Rogue keeps his own dark look, Christmas or not (src/86c_voidgauntlets.js)
-        : isW ? { shirt: 0x121214, pants: 0x0e0e10, skin: 0xd9b8a0, sleeve: 0xf0f0f2, hat: 0xeeff1f, pack: 0x161412, glider: 0x000000, gun: 0xffe066, warden: 1 }   // far away; up close he wears his own armour (src/79e_wardenmodel.js), Christmas or not
-        : XmasWorld.bossLook({ shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, false),   // far away; up close she wears her own body (src/79d_mariamodel.js)
-    });
-    boss.inv[1] = makeWeapon(isV ? 'voidgauntlets' : isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
-    if (v.bossAt) boss.pos.set(v.bossAt.x, v.fy, v.bossAt.z); else boss.pos.set(v.x, v.fy, v.z + 2);
-    initBotAI(boss, 0.5); boss.ai.err = isV ? 0.042 : 0.06;   // Vaerius aims a little straighter
-    boss.ai.home = boss.pos.clone();
-    BotRig.setLook(boss.ri, boss.look); actors.push(boss);
-    if (isV) {   // Vaerius's three henchmen: ordinary lads dressed all in black (src/86c_voidgauntlets.js)
-      const kit = ['ar', 'shotgun', 'smg'];
-      (v.henchAt || []).forEach((h, k) => {
-        const g = newActor({ name: 'Henchman', team: -1, npc: true, hp: 150, maxHp: 150, shield: 50, state: 'ground', ri: actors.length - 1, look: Vaerius.henchLook() });
-        g.inv[1] = makeWeapon(kit[k % 3], 2); g.slot = 1; g.pos.set(h.x, v.fy, h.z);
-        initBotAI(g, 0.45); g.ai.home = g.pos.clone(); BotRig.setLook(g.ri, g.look); actors.push(g);
-      });
-      return;
-    }
-    for (let k = 0; k < 2; k++) {
-      const g = newActor({ name: (isW ? 'Vault Guard' : 'Forge Guard'), team: -1, npc: true, hp: 150, maxHp: 150, shield: 50, state: 'ground', ri: actors.length - 1, look: { shirt: 0x3a3f48, pants: 0x22252b, skin: 0xc49a74, sleeve: 0x3a3f48, hat: isW ? 0xffe066 : 0xff7a2a, pack: 0x22252b, glider: 0, gun: 0x3f95ff } });
-      g.inv[1] = makeWeapon(k ? 'shotgun' : 'ar', 2); g.slot = 1; g.pos.set(v.x + (k ? 5 : -5), v.fy, v.z - 8);
-      initBotAI(g, 0.45); g.ai.home = g.pos.clone(); BotRig.setLook(g.ri, g.look); actors.push(g);
-    }
+    const wid = v.boss === 'warden' ? 'stormcaller' : v.boss === 'vaerius' ? 'voidgauntlets' : 'sledge';
+    const x = v.bossAt ? v.bossAt.x : v.x, z = v.bossAt ? v.bossAt.z : v.z + 2;
+    Pickups.spawn(makeWeapon(wid, 5), x, v.fy, z);
   },
   rumbleKit(a) {
     const w1 = rollWeapon(RAR_FLOOR), w2 = makeWeapon(pick(['shotgun', 'smg']), rndi(0, 2));

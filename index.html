@@ -1689,7 +1689,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1210-2128';
+const BUILD_ID = '1210-2152';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -5334,7 +5334,7 @@ const BotRig = {
     this.max = max; const G = rigGeo();
     const mk = (geo, key, fixed) => {
       const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), max);
-      m.frustumCulled = false; m.castShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false; m.castShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); Toon.mat(m.material);   // cel-shaded bands (src/79z_toon.js)
       for (let i = 0; i < max; i++) { m.setMatrixAt(i, ZERO_M); m.setColorAt(i, _c1.setHex(fixed != null ? fixed : 0xffffff)); }
       scene.add(m); this.parts.push({ m, key, fixed }); return m;
     };
@@ -9550,6 +9550,7 @@ const CharModel = {
   },
   animate(R, a, dt) {
     const st = R.st, L = R.L, U = R.U;
+    Guard.run('cel shading', () => Toon.rig(R));   // flat bands of light and a dark outline (src/79z_toon.js)
     // bots turn smoothly instead of snapping to a new target; the player's body follows the aim exactly
     if (st.vy == null || a.isPlayer || st.fresh) st.vy = a.yaw;
     else { const d = Math.atan2(Math.sin(a.yaw - st.vy), Math.cos(a.yaw - st.vy)); st.vy += d * Math.min(1, dt * 12); }
@@ -10367,6 +10368,100 @@ const GrinchModel = Object.assign(Object.create(ElfModel), {
 });
 
 // =====================================================================
+//  Cel-shaded characters: every character (players, bots, bosses and the detailed skins, in matches and in the
+//  lobby) is lit in three flat bands of light instead of a smooth fade, and has a dark outline drawn around them.
+//  The rest of the world keeps its normal look.
+//  - The bands: each character material (Lambert or Phong) is patched in place, so code that keeps a material and
+//    changes it later (the red glow while knocked down, Juice Earth's colours) keeps working.
+//  - The outline: a dark copy of each big body piece, drawn from the inside and pushed out a few pixels on screen,
+//    bound to the same skeleton so it moves with the body. Small parts (hats, glasses, hair cards) have none.
+//  Performance Mode turns both off.
+//  CharModel.animate (src/79_charmodel.js) calls Toon.rig for every character it moves; the far, simple bot bodies
+//  (BotRig in src/40_actors.js) get the bands only.
+// =====================================================================
+const TOON_ON = { value: 1 }, TOON_PX = { value: new THREE.Vector2(0.004, 0.006) };
+const TOON_INK = 0x14121c, TOON_LINE = 1.8;   // outline colour, and its width in pixels up close
+const Toon = {
+  done: new WeakSet(), _sz: new THREE.Vector2(),
+  get on() { return !Perf.on; },
+  // three flat bands of light on a character material
+  mat(m) {
+    if (!m || Array.isArray(m)) { if (m) m.forEach(x => this.mat(x)); return; }
+    if (this.done.has(m) || !(m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return;
+    this.done.add(m);
+    const prev = m.onBeforeCompile, lam = m.isMeshLambertMaterial, prevKey = prev ? prev.toString() : '';
+    m.onBeforeCompile = function (sh, r) {
+      if (prev) prev.call(this, sh, r);
+      sh.uniforms.fdToonOn = TOON_ON;
+      if (lam) {
+        // the light reaching this point, stepped into bands (keeping its colour)
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform float fdToonOn;
+vec3 fdToon( vec3 v ) {
+  if ( fdToonOn < 0.5 ) return v;
+  float l = max( max( v.r, v.g ), v.b ) / PI;
+  float q = l > 0.42 ? max( l, 0.9 ) : l > 0.1 ? 0.45 : 0.1;
+  return v * ( q / max( l, 1e-4 ) );
+}
+void main() {`).replace('reflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();',
+          'reflectedLight.directDiffuse = fdToon( reflectedLight.directDiffuse );\n\treflectedLight.directDiffuse *= BRDF_Diffuse_Lambert( diffuseColor.rgb ) * getShadowMask();');
+      } else {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_phong_pars_fragment>', 'uniform float fdToonOn;\n' + THREE.ShaderChunk.lights_phong_pars_fragment.replace(
+          'float dotNL = saturate( dot( geometry.normal, directLight.direction ) );',
+          'float dotNL = saturate( dot( geometry.normal, directLight.direction ) );\n\tif ( fdToonOn > 0.5 ) dotNL = dotNL > 0.42 ? 1.0 : dotNL > 0.1 ? 0.5 : 0.1;'));
+      }
+    };
+    m.customProgramCacheKey = () => prevKey + '|fdToon';
+    m.needsUpdate = true;
+  },
+  // the outline material: drawn from the inside, every point pushed out along its normal by a few pixels on screen
+  ink() {
+    if (this._ink) return this._ink;
+    // (drawn a little further back than it really is, so it only shows around the edges and never pokes through a
+    //  thin part in front, like a nose, an ear or a beard)
+    const m = this._ink = new THREE.MeshBasicMaterial({ color: TOON_INK, side: THREE.BackSide, skinning: true, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 24 });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.fdPx = TOON_PX;
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform vec2 fdPx;\nvoid main() {')
+        .replace('#include <begin_vertex>', '#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+  vec4 fdC = projectionMatrix * vec4( normalize( normalMatrix * objectNormal ), 0.0 );
+  float fdL = length( fdC.xy );
+  if ( fdL > 1e-5 ) gl_Position.xy += fdC.xy / fdL * fdPx * gl_Position.w * clamp( 9.0 / max( gl_Position.w, 0.1 ), 0.35, 1.0 );`);
+    };
+    m.customProgramCacheKey = () => 'fdInk';
+    return m;
+  },
+  // a mesh that should get an outline: a big, solid, skinned body piece that is drawn
+  wants(o) {
+    if (!o.isSkinnedMesh || o.userData.fdHull || o.userData.fdNoHull || !o.geometry || !o.geometry.attributes.position || !o.geometry.attributes.normal) return false;
+    return o.geometry.attributes.position.count >= 400 && this.solid(o.material);
+  },
+  solid(m) { return Array.isArray(m) ? m.some(x => this.solid(x)) : !!m && m.visible !== false && !m.transparent && !m.isMeshBasicMaterial; },
+  hull(o) {
+    const h = new THREE.SkinnedMesh(o.geometry, this.ink()); h.bind(o.skeleton, o.bindMatrix);
+    h.frustumCulled = false; h.castShadow = false; h.receiveShadow = false; h.userData.fdHullOf = o; h.renderOrder = -1;
+    h.onBeforeRender = r => { r.getDrawingBufferSize(this._sz); TOON_PX.value.set(TOON_LINE * 2 / Math.max(1, this._sz.x), TOON_LINE * 2 / Math.max(1, this._sz.y)); };
+    o.add(h); o.userData.fdHull = h; return h;
+  },
+  // every character, every frame: look again for new parts now and then, and keep the outlines matching their body
+  rig(R) {
+    if (!R || !R.root) return;
+    const on = this.on; TOON_ON.value = on ? 1 : 0;
+    if (on && !(R._fdT > 0)) {
+      R._fdT = 0.5; const hulls = R._fdHulls || (R._fdHulls = []);
+      const walk = o => {
+        if (o === R.gun) return;   // the gun or tool in their hands keeps the normal look: only the character is cel-shaded
+        if (o.isMesh && !o.userData.fdHullOf) { this.mat(o.material); if (this.wants(o)) hulls.push(this.hull(o)); }
+        for (const c of o.children) walk(c);
+      };
+      walk(R.root);
+    }
+    R._fdT = (R._fdT || 0) - 1 / 60;
+    if (R._fdHulls) for (const h of R._fdHulls) { const o = h.userData.fdHullOf; if (h.geometry !== o.geometry) h.geometry = o.geometry; h.visible = on && this.solid(o.material); }
+  },
+};
+
+// =====================================================================
 //  Bots: drop, loot, rotate with the storm, fight, heal, build cover
 // =====================================================================
 const PREF_RANGE = { void: 20, shock: 16, katana: -3.6, shotgun: 6, smg: 12, pistol: 14, ar: 26, sniper: 70, rocket: 30 };
@@ -10857,6 +10952,7 @@ const Trader = {
     if (TraderModel.state !== 'ready' && TraderModel.state !== 'failed') return;
     if (!this.rig) { this.rig = TraderModel.state === 'ready' ? TraderModel.make() : TraderModel.block(); scene.add(this.rig.root); this.tag = this.makeTag(); scene.add(this.tag); }
     const R = this.rig, far = camera.position.distanceTo(a.pos);
+    Toon.rig(R);   // cel-shaded like every character (src/79z_toon.js); his gun is left out
     R.root.visible = far < 260; this.tag.visible = far < 70 && a.alive;
     R.root.position.copy(a.pos); R.root.rotation.y = a.yaw; R.root.scale.setScalar(a.scale * 1.04);
     // which move: chasing (running with his gun up, firing), or at home (idle, talking to whoever is close, a nod after a trade)
@@ -11349,33 +11445,12 @@ const Match = {
     else if (this.mode !== 'rumble') HUD.banner('Welcome aboard the Sky Coach', Input.pad.on ? 'Press A to jump out' : Input.touch.on ? 'Tap JUMP to leave the bus' : 'Press ' + Keys.of('jump').toUpperCase() + ' to jump out', 4);
     else HUD.banner('Storm Rumble', 'First team to 40 eliminations wins. You respawn.', 4);
   },
+  // The bosses (Maria, The Warden and Vaerius) and their guards and henchmen were taken out of the game. Their vaults
+  // and Vaerius's castle stay, with their loot, and each boss's Mythic weapon now lies on the floor where they stood.
   spawnVault(v) {
-    const isW = v.boss === 'warden', isV = v.boss === 'vaerius';
-    const boss = newActor({
-      name: isV ? 'Vaerius' : isW ? 'The Warden' : 'Maria', team: -1, npc: true, boss: true, scale: 1.55, hp: isV ? 2200 : 1100, maxHp: isV ? 2200 : 1100, state: 'ground', ri: actors.length - 1,
-      look: isV ? Vaerius.look()   // the Black-Hooded Rogue keeps his own dark look, Christmas or not (src/86c_voidgauntlets.js)
-        : isW ? { shirt: 0x121214, pants: 0x0e0e10, skin: 0xd9b8a0, sleeve: 0xf0f0f2, hat: 0xeeff1f, pack: 0x161412, glider: 0x000000, gun: 0xffe066, warden: 1 }   // far away; up close he wears his own armour (src/79e_wardenmodel.js), Christmas or not
-        : XmasWorld.bossLook({ shirt: 0x23252c, pants: 0x1b1c22, skin: 0xf0c8a8, sleeve: 0x8a0303, hat: 0xd81e1e, pack: 0x23252c, glider: 0x000000, gun: 0xffe066, maria: 1 }, false),   // far away; up close she wears her own body (src/79d_mariamodel.js)
-    });
-    boss.inv[1] = makeWeapon(isV ? 'voidgauntlets' : isW ? 'stormcaller' : 'sledge', 5); boss.slot = 1;
-    if (v.bossAt) boss.pos.set(v.bossAt.x, v.fy, v.bossAt.z); else boss.pos.set(v.x, v.fy, v.z + 2);
-    initBotAI(boss, 0.5); boss.ai.err = isV ? 0.042 : 0.06;   // Vaerius aims a little straighter
-    boss.ai.home = boss.pos.clone();
-    BotRig.setLook(boss.ri, boss.look); actors.push(boss);
-    if (isV) {   // Vaerius's three henchmen: ordinary lads dressed all in black (src/86c_voidgauntlets.js)
-      const kit = ['ar', 'shotgun', 'smg'];
-      (v.henchAt || []).forEach((h, k) => {
-        const g = newActor({ name: 'Henchman', team: -1, npc: true, hp: 150, maxHp: 150, shield: 50, state: 'ground', ri: actors.length - 1, look: Vaerius.henchLook() });
-        g.inv[1] = makeWeapon(kit[k % 3], 2); g.slot = 1; g.pos.set(h.x, v.fy, h.z);
-        initBotAI(g, 0.45); g.ai.home = g.pos.clone(); BotRig.setLook(g.ri, g.look); actors.push(g);
-      });
-      return;
-    }
-    for (let k = 0; k < 2; k++) {
-      const g = newActor({ name: (isW ? 'Vault Guard' : 'Forge Guard'), team: -1, npc: true, hp: 150, maxHp: 150, shield: 50, state: 'ground', ri: actors.length - 1, look: { shirt: 0x3a3f48, pants: 0x22252b, skin: 0xc49a74, sleeve: 0x3a3f48, hat: isW ? 0xffe066 : 0xff7a2a, pack: 0x22252b, glider: 0, gun: 0x3f95ff } });
-      g.inv[1] = makeWeapon(k ? 'shotgun' : 'ar', 2); g.slot = 1; g.pos.set(v.x + (k ? 5 : -5), v.fy, v.z - 8);
-      initBotAI(g, 0.45); g.ai.home = g.pos.clone(); BotRig.setLook(g.ri, g.look); actors.push(g);
-    }
+    const wid = v.boss === 'warden' ? 'stormcaller' : v.boss === 'vaerius' ? 'voidgauntlets' : 'sledge';
+    const x = v.bossAt ? v.bossAt.x : v.x, z = v.bossAt ? v.bossAt.z : v.z + 2;
+    Pickups.spawn(makeWeapon(wid, 5), x, v.fy, z);
   },
   rumbleKit(a) {
     const w1 = rollWeapon(RAR_FLOOR), w2 = makeWeapon(pick(['shotgun', 'smg']), rndi(0, 2));
@@ -16232,8 +16307,8 @@ const ARM_CATS = [
 const ARM_LOOT = 'Floor loot, chests and supply drops', ARM_ALL = ARM_LOOT + ', Common to Legendary.', ARM_EXO = 'Found in Exotic Crates: three beside town plazas, plus any chest has a 1 in 50 chance to be one. Always Exotic.';
 const ARM_INFO = {
   ar: { cat: 'Rifle', desc: 'The all-rounder: steady full-auto at any range.', how: ARM_LOOT + ', Common to Legendary.' },
-  stormcaller: { cat: 'Rifle', desc: 'The Warden’s own rifle: a 40-round drum and hard-hitting full-auto.', how: 'Only dropped by The Warden at The Warden’s Vault. Always Mythic.', tag: 'boss drop' },
-  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Only dropped by Vaerius at Vaerius’s Sanctum. Always Mythic.', tag: 'boss drop',
+  stormcaller: { cat: 'Rifle', desc: 'The Warden’s own rifle: a 40-round drum and hard-hitting full-auto.', how: 'Lies on the floor inside The Warden’s Vault. Always Mythic.', tag: 'vault find' },
+  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Lies in the throne room of Vaerius’s Sanctum. Always Mythic.', tag: 'vault find',
     ab: ['Void magic', 'Fire: Death Skulls, three homing skulls a quarter second apart, each bursting for 25 on or next to an enemy, every 2 s. Aim: Death Ray, charges for 1.5 s, then a 60 m beam that blasts for 100 (25 s cooldown). Ability key (H): Shadow Shroud, half damage and see-through for 4 s, no attacking (20 s cooldown).'] },
   ridgeback: { cat: 'Rifle', desc: 'Slower full-auto that hits harder per bullet, with a 20-round mag.', how: ARM_ALL },
   hawkeye: { cat: 'Rifle', desc: 'A semi-auto marksman rifle that reaches far.', how: ARM_ALL, ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.'] },
@@ -16254,7 +16329,7 @@ const ARM_INFO = {
   silencer: { cat: 'Sidearm', desc: 'An accurate suppressed pistol with a quick reload.', how: ARM_ALL },
   quadlauncher: { cat: 'Heavy', desc: 'Four rockets before it reloads, each a little smaller.', how: ARM_ALL, ab: ['Blast', 'Explodes on impact, hurting everyone within 4.5 m and wrecking builds.'] },
   smg: { cat: 'SMG', desc: 'Sprays fast up close and shreds shields.', how: ARM_LOOT + ', Common to Legendary.' },
-  sledge: { cat: 'Shotgun', desc: 'Maria’s pump: eight shells and a faster pump.', how: 'Only dropped by Maria at Maria’s Forge. Always Mythic. Watch out for her pulse.', tag: 'boss drop' },
+  sledge: { cat: 'Shotgun', desc: 'Maria’s pump: eight shells and a faster pump.', how: 'Lies on the floor inside Maria’s Forge. Always Mythic.', tag: 'vault find' },
   kicker: { cat: 'Shotgun', desc: 'A shotgun blast that knocks enemies off their feet.', how: ARM_EXO, ab: ['Knockback', 'Every blast shoves the target back and up into the air.'] },
   sniper: { cat: 'Long-range', desc: 'One bolt-action round, huge headshots and a real scope.', how: ARM_LOOT + ', Uncommon to Legendary.', ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.5.'] },
   pistol: { cat: 'Sidearm', desc: 'A quick semi-auto backup that reloads in a flash.', how: 'Floor loot and chests, Common to Legendary.' },
@@ -16570,6 +16645,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T21:54Z', kind: 'large', title: 'Cel-shaded characters, and no more bosses', notes: [
+    'Every character now has a cel-shaded look: light falls on them in flat bands, with a dark outline around them, in matches and in the lobby. The island, builds and guns keep their look.',
+    'Performance Mode turns the new look off, for slower computers.',
+    'The bosses are gone: Maria, The Warden and Vaerius (with their guards and henchmen) no longer appear. Their vaults and Vaerius\'s Sanctum are still there to loot.',
+    'Each boss\'s Mythic weapon now lies on the floor where they used to stand: the Stormcaller in The Warden\'s Vault, the Sledge in Maria\'s Forge, and the Gauntlets of the Void Whisperer in Vaerius\'s throne room.',
+  ] },
   { date: '2026-12-10T21:28Z', kind: 'small', title: 'Get FortBux in the Shop', notes: [
     'New: a Get FortBux button at the top of the Shop, with four packs: 1,000 FortBux for $0.99, 2,800 for $2.49, 5,000 for $4.99 and 13,500 for $9.99 (best value).',
     'You pay on Stripe\'s secure checkout page while signed in to your FortDay account, and the FortBux land in your account a few seconds later. Ask a parent or guardian before you buy.',
