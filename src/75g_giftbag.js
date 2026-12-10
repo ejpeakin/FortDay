@@ -46,22 +46,26 @@ const GiftBag = {
     if (!(Math.random() < GIFT_BAG_CHANCE || window.__forceBag)) return;
     window.__forceBag = false;
     const d = Profile.d; d.bagSkin = (d.bagSkin || 0) + 1; d.bagTool = (d.bagTool || 0) + 1; d.bagsFound = (d.bagsFound || 0) + 1; Profile.save();
-    HUD.banner('Something is jingling inside...', '', 1.2);   // then the reveal: "You found Santa's Gift Bag!" this.bells(0.5);
+    HUD.banner('Something is jingling inside...', '', 0.7); this.bells(0.5);   // then the reveal
     setTimeout(() => this.show(), 800);
   },
   bells(v) { try { Sfx.init(); [1568, 1760, 2093, 1760, 2349].forEach((f, i) => Sfx.tone(f, 0.18, 'triangle', 0.05 * v, 0, i * 0.07)); } catch (e) { /* no sound */ } },
+  // the find, in the game like any big moment: no background and no pause. A gold flash and a band of light with
+  // lightning at the sides, the sack drops in, shakes and pops its presents out, then YOU FOUND / SANTA'S GIFT BAG.
+  // It fades away by itself after about five seconds.
   show() {
     if (!$('skinFind').hidden || !$('ticket').hidden) { setTimeout(() => this.show(), 600); return; }   // never on top of another reveal
-    const d = Profile.d;
-    $('gbLeft').textContent = (d.bagSkin > 1 || d.bagTool > 1) ? 'You have ' + d.bagSkin + ' free skin' + (d.bagSkin === 1 ? '' : 's') + ' and ' + d.bagTool + ' free harvesting tool' + (d.bagTool === 1 ? '' : 's') + ' to pick.' : '';
-    if (Match.state === 'play' && !Net.inMatch) { Match.paused = true; if (document.pointerLockElement) document.exitPointerLock(); }
-    else if (document.pointerLockElement) document.exitPointerLock();
-    $('giftBag').hidden = false; Sfx.init();
-    [784, 988, 1175, 1568, 1175, 1568, 1976].forEach((f, i) => Sfx.tone(f, i === 6 ? 0.8 : 0.2, 'triangle', 0.14, 0, 0.25 + i * 0.13));
-    [392, 494, 587].forEach(f => Sfx.tone(f, 1.3, 'sine', 0.08, 0, 1.1));
+    const d = Profile.d, el = $('giftBag');
+    $('gbLeft').textContent = (d.bagSkin > 1 || d.bagTool > 1) ? ' · you have ' + d.bagSkin + ' skin' + (d.bagSkin === 1 ? '' : 's') + ' and ' + d.bagTool + ' tool' + (d.bagTool === 1 ? '' : 's') + ' to pick' : '';
+    el.hidden = true; void el.offsetWidth; el.hidden = false;   // (restarts every animation)
+    const bag = $('gbBag'); bag.innerHTML = ''; void bag.offsetWidth; bag.innerHTML = BAG_SVG;
+    Sfx.init();
+    [784, 988, 1175, 1568, 1175, 1568, 1976].forEach((f, i) => Sfx.tone(f, i === 6 ? 0.8 : 0.2, 'triangle', 0.14, 0, 0.1 + i * 0.11));
+    [392, 494, 587].forEach(f => Sfx.tone(f, 1.3, 'sine', 0.08, 0, 0.9));
     this.bells(1);
+    clearTimeout(this._fT); this._fT = setTimeout(() => this.close(), 5500);
   },
-  close() { $('giftBag').hidden = true; if (Match.state === 'play') Match.paused = false; HUD.dirty = true; },
+  close() { clearTimeout(this._fT); $('giftBag').hidden = true; HUD.dirty = true; },
   // take a free item from the bag (from the Shop's buy button)
   claim(it) {
     const d = Profile.d; if (!bagFree(it)) return false;

@@ -45,7 +45,7 @@ const ARM_INFO = {
   pistol: { cat: 'Sidearm', desc: 'A quick semi-auto backup that reloads in a flash.', how: 'Floor loot and chests, Common to Legendary.' },
   rocket: { cat: 'Heavy', desc: 'Rockets that flatten builds and anyone near the blast.', how: ARM_LOOT + ', Rare to Legendary.', ab: ['Blast', 'Explodes on impact, hurting everyone within 5.5 m and wrecking builds.'] },
   shock: { cat: 'Special', desc: 'Fires a charged energy orb that launches players into the air.', how: ARM_LOOT + ', Epic to Legendary.', ab: ['Shockwave', 'The blast throws everyone caught in it up and away.'] },
-  katana: { cat: 'Melee', desc: 'A blade that needs no ammo and never reloads.', how: 'Hidden in 5 random chests every match. Always Legendary.', ab: ['Cleave', 'Each swing slices every enemy within reach in front of you.'] },
+  katana: { cat: 'Melee', desc: 'A blade that needs no ammo and never reloads.', how: 'Hidden in 5 random chests in Storm Rumble (not in Battle Royale), and in Playground. Always Legendary.', ab: ['Cleave', 'Each swing slices every enemy within reach in front of you.'] },
 };
 // the rarities each weapon can actually drop at
 function armRange(wid) { const w = WEAPONS[wid]; if (w.mythic) return [5]; if (w.exotic) return [6]; if (wid === 'katana') return [4]; const o = []; for (let r = w.minR || 0; r <= 4; r++) o.push(r); return o; }

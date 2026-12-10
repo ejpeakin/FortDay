@@ -213,7 +213,7 @@ const Match = {
       const ex = Net.guest ? (Net.startData && Array.isArray(Net.startData.ex) ? Net.startData.ex : []) : W.chests.map((c, i) => c.kind === 'chest' && Math.random() < EXOTIC_SWAP ? i : -1).filter(i => i >= 0);
       for (const i of ex) { const c = W.chests[i | 0]; if (!c || c.kind !== 'chest') continue; const m = chestMesh('exotic'); m.position.copy(c.mesh.position); m.rotation.copy(c.mesh.rotation); c.mesh.parent.add(m); c.mesh.parent.remove(c.mesh); c.mesh = m; c.kind = 'exotic'; this.exotics.push(i | 0); }
     }
-    if (this.mode !== 'tutorial') { const cs = W.chests.filter(c => c.kind === 'chest'); for (let i = 0; i < KATANAS_PER_MATCH && cs.length; i++) cs.splice(Math.floor(Math.random() * cs.length), 1)[0].katana = true; }
+    if (this.mode !== 'tutorial' && !['solo', 'duos', 'trios', 'squads'].includes(this.mode)) { const cs = W.chests.filter(c => c.kind === 'chest'); for (let i = 0; i < KATANAS_PER_MATCH && cs.length; i++) cs.splice(Math.floor(Math.random() * cs.length), 1)[0].katana = true; }   // no Japanese Katanas in Battle Royale
     $('ldFill').style.width = '80%';
     usedNames.clear(); usedNames.add(String(Profile.d.name || 'You').toLowerCase()); for (const m of Net.members || []) usedNames.add(String(m.name).toLowerCase());
     actors.length = 0; nextId = 1; ElimFX.clear(); CharPool.clear(); BotRig.hideAll(); Trails.clear(); SprintWind.clear(); Chat.clear();

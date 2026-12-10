@@ -313,18 +313,31 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 @keyframes ghGlow{from{opacity:.55}to{opacity:1}}
 @media (max-width:760px){#giftHud{top:auto;bottom:calc(150px + var(--sb));gap:7px;padding:4px 12px 4px 6px}.gh-lbl{font-size:16px}.gh-coin{width:20px;height:20px}#ghSplash{top:calc(236px + var(--st));padding:14px 14px 12px}.ghs-sub{font-size:13px}}
 /* Santa's Gift Bag: the reveal when you find one, and the banner when you land */
-#giftBag{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#0f6b3a 0%,#06301a 58%,#020d07 100%);animation:tkIn .5s ease-out}
-#giftBag .tk-rays{background:repeating-conic-gradient(from 0deg,rgba(255,210,74,.15) 0 7deg,rgba(255,60,70,.08) 7deg 12deg,transparent 12deg 20deg)}
-#giftBag .tk-kicker{color:#ffd24a}
-.gb-found{margin:0;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(26px,5.4vw,44px);line-height:1;color:#fff;text-shadow:0 3px 0 #0a3a1f,0 0 18px rgba(255,210,74,.6);animation:gbFound .7s cubic-bezier(.2,1.6,.4,1) .15s both}
-.gb-stage{position:relative;width:min(170px,34vw);aspect-ratio:120/152}
-.gb-bag{position:relative;width:100%;height:100%;transform-origin:50% 95%;filter:drop-shadow(0 14px 26px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,210,74,.55));animation:gbDrop .9s cubic-bezier(.2,1.6,.4,1) .2s both,gbShake .7s ease-in-out 1.1s 2,gbWobble 2.4s ease-in-out 2.6s infinite}
-#gbBag .gbs-gifts{transform-box:fill-box;transform-origin:50% 100%;animation:gbGifts .8s cubic-bezier(.2,1.8,.4,1) 2.4s both}
-#gbBag .gbs-pom{transform-box:view-box;transform-origin:20px 52px;animation:gbSwing 1.2s ease-in-out 1s infinite alternate}
-#gbBag .gbs-pom2{transform-origin:100px 52px;animation-delay:1.3s}
-.gb-burst{position:absolute;left:50%;top:45%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%) scale(0);border-radius:50%;background:radial-gradient(circle,rgba(255,236,150,.95) 0%,rgba(255,210,74,.5) 25%,transparent 60%);animation:gbBurst 1.1s ease-out 2.35s both}
+.gb-stage{position:relative;width:min(150px,30vw);aspect-ratio:120/152}
+#giftBag{position:fixed;inset:0;z-index:40;pointer-events:none;display:flex;align-items:center;justify-content:center;animation:gfOut .7s ease-in 4.7s forwards}
+.gf-flash{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,rgba(255,214,80,.42) 0%,rgba(255,190,40,.18) 38%,transparent 70%);box-shadow:inset 0 0 120px 30px rgba(255,190,40,.45);animation:gfFlash 1.2s ease-out both}
+.gf-band{position:absolute;left:0;right:0;top:56%;height:150px;transform:translateY(-50%) scaleX(0);background:linear-gradient(90deg,transparent 0%,rgba(255,190,30,.55) 18%,rgba(255,226,110,.8) 50%,rgba(255,190,30,.55) 82%,transparent 100%);
+  -webkit-mask:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(180deg,transparent,#000 30%,#000 70%,transparent);animation:gfBand .55s cubic-bezier(.2,1.2,.4,1) .15s forwards}
+.gf-bolt{position:absolute;top:56%;width:min(120px,22vw);height:44px;margin-top:-22px;background:linear-gradient(180deg,#fff6b0,#ffc21f 55%,#e08a00);clip-path:polygon(0 42%,46% 30%,40% 0,100% 55%,54% 66%,60% 100%);filter:drop-shadow(0 0 10px #ffcf3a);opacity:0;animation:gfBolt .5s ease-out .3s forwards,gfFlick .18s steps(2) .8s 8}
+.gf-l{left:2%}.gf-r{right:2%;transform:scaleX(-1)}
+.gf-wrap{position:relative;top:4%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.gf-you{margin-top:6px;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(20px,3.6vw,30px);line-height:1;color:#fff;text-shadow:0 3px 0 #3a2200,0 0 12px rgba(0,0,0,.45);animation:gfPop .45s cubic-bezier(.2,1.6,.4,1) .55s both}
+.gf-name{font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(34px,7.4vw,64px);line-height:1;letter-spacing:.02em;
+  background:linear-gradient(180deg,#fffbe0 0%,#ffe35a 45%,#ffb31f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #8a4a00) drop-shadow(0 0 14px rgba(255,200,40,.85));animation:gfPop .5s cubic-bezier(.2,1.6,.4,1) .7s both}
+.gf-sub{margin-top:6px;font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);animation:gfPop .4s ease-out 1s both}
+@keyframes gfFlash{0%{opacity:0}25%{opacity:1}100%{opacity:.75}}
+@keyframes gfBand{to{transform:translateY(-50%) scaleX(1)}}
+@keyframes gfBolt{from{opacity:0;translate:0 0}to{opacity:1}}
+@keyframes gfFlick{50%{opacity:.45}}
+@keyframes gfPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes gfOut{to{opacity:0}}
+.gb-bag{position:relative;width:100%;height:100%;transform-origin:50% 95%;filter:drop-shadow(0 14px 26px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,210,74,.55));animation:gbDrop .6s cubic-bezier(.2,1.6,.4,1) .05s both,gbShake .55s ease-in-out .7s 1,gbWobble 2.4s ease-in-out 1.9s infinite}
+#gbBag .gbs-gifts{transform-box:fill-box;transform-origin:50% 100%;animation:gbGifts .7s cubic-bezier(.2,1.8,.4,1) 1.25s both}
+#gbBag .gbs-pom{transform-box:view-box;transform-origin:20px 52px;animation:gbSwing .9s ease-in-out .6s infinite alternate}
+#gbBag .gbs-pom2{transform-origin:100px 52px;animation-delay:.8s}
+.gb-burst{position:absolute;left:50%;top:45%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%) scale(0);border-radius:50%;background:radial-gradient(circle,rgba(255,236,150,.95) 0%,rgba(255,210,74,.5) 25%,transparent 60%);animation:gbBurst 1s ease-out 1.2s both}
 .gb-spark{position:absolute;left:50%;top:20%;width:0;height:0}
-.gb-spark i{position:absolute;width:10px;height:10px;margin:-5px;background:#ffe27a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:gbSpark 1.1s ease-out 2.4s both}
+.gb-spark i{position:absolute;width:10px;height:10px;margin:-5px;background:#ffe27a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:gbSpark 1s ease-out 1.25s both}
 .gb-spark i:nth-child(1){--dx:-90px;--dy:-60px}.gb-spark i:nth-child(2){--dx:90px;--dy:-70px}.gb-spark i:nth-child(3){--dx:-120px;--dy:10px}.gb-spark i:nth-child(4){--dx:120px;--dy:0}
 .gb-spark i:nth-child(5){--dx:-50px;--dy:-110px}.gb-spark i:nth-child(6){--dx:55px;--dy:-115px}.gb-spark i:nth-child(7){--dx:0;--dy:-130px;background:#fff}.gb-spark i:nth-child(8){--dx:-140px;--dy:-40px;background:#fff}
 @keyframes gbFound{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
@@ -334,10 +347,6 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 @keyframes gbBurst{0%{transform:translate(-50%,-50%) scale(0);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 @keyframes gbSpark{0%{opacity:1;transform:translate(0,0) scale(.4) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(180deg)}}
 .gb-bag svg,.bb-bag svg{width:100%;height:100%;display:block}
-.gb-card{background:linear-gradient(115deg,#ff6a6f 0%,#d6182a 45%,#8e0a18 100%);color:#fff;box-shadow:0 0 0 3px #ffd24a inset,0 0 0 6px rgba(255,255,255,.18) inset,0 30px 80px rgba(0,0,0,.6)}
-.gb-card .tk-main{text-align:center;align-items:center}
-.gb-card h2{color:#ffe27a;text-shadow:0 3px 0 #5a0610}
-#gbBtn{font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:20px;padding:12px 34px;border:0;border-radius:12px;color:#3a1c00;background:linear-gradient(#ffe27a,#ffb52e);box-shadow:0 5px 0 #8a5200,0 10px 30px rgba(0,0,0,.4);animation:tkPop .6s 1.1s both}
 #bagBanner{position:absolute;left:50%;top:calc(9% + var(--st));z-index:6;display:flex;align-items:center;gap:14px;width:min(600px,calc(100vw - 2 * var(--mmw,220px)));padding:12px 22px 12px 12px;border-radius:18px;overflow:hidden;pointer-events:none;transform:translateX(-50%);
   background:linear-gradient(100deg,#0d5c33 0%,#0a4426 34%,#9d0f1e 66%,#d41f2f 100%);box-shadow:0 0 0 3px #ffd24a,0 0 0 6px rgba(120,10,20,.85),0 18px 50px rgba(0,0,0,.55),0 0 46px rgba(255,210,74,.45)}
 #bagBanner.go{animation:bbIn .75s cubic-bezier(.2,1.5,.45,1) both,bbOut .6s ease-in 6.3s forwards}
@@ -1593,17 +1602,14 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <!-- Armory: the first time you find a Mythic or Exotic weapon -->
 <div id="armFound" hidden aria-live="assertive"><div class="af-in"><p class="af-k">Discovered!</p><div class="af-sym" id="afSym"></div><h2 id="afName"></h2><p class="af-r" id="afRar"></p><p class="af-ab" id="afAb"></p><p class="af-hint" id="afHint"></p></div></div>
 <div id="giftBag" hidden>
-  <div class="tk-rays"></div>
-  <div class="tk-wrap">
-    <p class="tk-kicker">1 in 1,000 chest find</p>
-    <h1 class="gb-found">You found Santa's Gift Bag!</h1>
+  <div class="gf-flash"></div>
+  <div class="gf-band"></div>
+  <i class="gf-bolt gf-l"></i><i class="gf-bolt gf-r"></i>
+  <div class="gf-wrap">
     <div class="gb-stage"><div class="gb-burst"></div><div class="gb-bag" id="gbBag"></div><div class="gb-spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-    <div class="tk-card gb-card">
-      <div class="tk-main"><span class="tk-season">Ho ho ho!</span><h2>Santa's Gift Bag</h2><span class="tk-no">1 free Shop skin · 1 free harvesting tool</span></div>
-      <i class="tk-shine"></i>
-    </div>
-    <p class="tk-desc">Pick any skin and any harvesting tool from the Item Shop for free. Look for the <b>Take free</b> button. <span id="gbLeft"></span></p>
-    <button id="gbBtn">Awesome!</button>
+    <span class="gf-you">You found</span>
+    <b class="gf-name">Santa's Gift Bag</b>
+    <span class="gf-sub">1 free Shop skin + 1 free harvesting tool · pick them in the Item Shop<span id="gbLeft"></span></span>
   </div>
 </div>
 <div id="ticket" hidden>
@@ -1625,7 +1631,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1210-1825';
+const BUILD_ID = '1210-1855';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -8348,22 +8354,26 @@ const GiftBag = {
     if (!(Math.random() < GIFT_BAG_CHANCE || window.__forceBag)) return;
     window.__forceBag = false;
     const d = Profile.d; d.bagSkin = (d.bagSkin || 0) + 1; d.bagTool = (d.bagTool || 0) + 1; d.bagsFound = (d.bagsFound || 0) + 1; Profile.save();
-    HUD.banner('Something is jingling inside...', '', 1.2);   // then the reveal: "You found Santa's Gift Bag!" this.bells(0.5);
+    HUD.banner('Something is jingling inside...', '', 0.7); this.bells(0.5);   // then the reveal
     setTimeout(() => this.show(), 800);
   },
   bells(v) { try { Sfx.init(); [1568, 1760, 2093, 1760, 2349].forEach((f, i) => Sfx.tone(f, 0.18, 'triangle', 0.05 * v, 0, i * 0.07)); } catch (e) { /* no sound */ } },
+  // the find, in the game like any big moment: no background and no pause. A gold flash and a band of light with
+  // lightning at the sides, the sack drops in, shakes and pops its presents out, then YOU FOUND / SANTA'S GIFT BAG.
+  // It fades away by itself after about five seconds.
   show() {
     if (!$('skinFind').hidden || !$('ticket').hidden) { setTimeout(() => this.show(), 600); return; }   // never on top of another reveal
-    const d = Profile.d;
-    $('gbLeft').textContent = (d.bagSkin > 1 || d.bagTool > 1) ? 'You have ' + d.bagSkin + ' free skin' + (d.bagSkin === 1 ? '' : 's') + ' and ' + d.bagTool + ' free harvesting tool' + (d.bagTool === 1 ? '' : 's') + ' to pick.' : '';
-    if (Match.state === 'play' && !Net.inMatch) { Match.paused = true; if (document.pointerLockElement) document.exitPointerLock(); }
-    else if (document.pointerLockElement) document.exitPointerLock();
-    $('giftBag').hidden = false; Sfx.init();
-    [784, 988, 1175, 1568, 1175, 1568, 1976].forEach((f, i) => Sfx.tone(f, i === 6 ? 0.8 : 0.2, 'triangle', 0.14, 0, 0.25 + i * 0.13));
-    [392, 494, 587].forEach(f => Sfx.tone(f, 1.3, 'sine', 0.08, 0, 1.1));
+    const d = Profile.d, el = $('giftBag');
+    $('gbLeft').textContent = (d.bagSkin > 1 || d.bagTool > 1) ? ' · you have ' + d.bagSkin + ' skin' + (d.bagSkin === 1 ? '' : 's') + ' and ' + d.bagTool + ' tool' + (d.bagTool === 1 ? '' : 's') + ' to pick' : '';
+    el.hidden = true; void el.offsetWidth; el.hidden = false;   // (restarts every animation)
+    const bag = $('gbBag'); bag.innerHTML = ''; void bag.offsetWidth; bag.innerHTML = BAG_SVG;
+    Sfx.init();
+    [784, 988, 1175, 1568, 1175, 1568, 1976].forEach((f, i) => Sfx.tone(f, i === 6 ? 0.8 : 0.2, 'triangle', 0.14, 0, 0.1 + i * 0.11));
+    [392, 494, 587].forEach(f => Sfx.tone(f, 1.3, 'sine', 0.08, 0, 0.9));
     this.bells(1);
+    clearTimeout(this._fT); this._fT = setTimeout(() => this.close(), 5500);
   },
-  close() { $('giftBag').hidden = true; if (Match.state === 'play') Match.paused = false; HUD.dirty = true; },
+  close() { clearTimeout(this._fT); $('giftBag').hidden = true; HUD.dirty = true; },
   // take a free item from the bag (from the Shop's buy button)
   claim(it) {
     const d = Profile.d; if (!bagFree(it)) return false;
@@ -10936,7 +10946,7 @@ const Match = {
       const ex = Net.guest ? (Net.startData && Array.isArray(Net.startData.ex) ? Net.startData.ex : []) : W.chests.map((c, i) => c.kind === 'chest' && Math.random() < EXOTIC_SWAP ? i : -1).filter(i => i >= 0);
       for (const i of ex) { const c = W.chests[i | 0]; if (!c || c.kind !== 'chest') continue; const m = chestMesh('exotic'); m.position.copy(c.mesh.position); m.rotation.copy(c.mesh.rotation); c.mesh.parent.add(m); c.mesh.parent.remove(c.mesh); c.mesh = m; c.kind = 'exotic'; this.exotics.push(i | 0); }
     }
-    if (this.mode !== 'tutorial') { const cs = W.chests.filter(c => c.kind === 'chest'); for (let i = 0; i < KATANAS_PER_MATCH && cs.length; i++) cs.splice(Math.floor(Math.random() * cs.length), 1)[0].katana = true; }
+    if (this.mode !== 'tutorial' && !['solo', 'duos', 'trios', 'squads'].includes(this.mode)) { const cs = W.chests.filter(c => c.kind === 'chest'); for (let i = 0; i < KATANAS_PER_MATCH && cs.length; i++) cs.splice(Math.floor(Math.random() * cs.length), 1)[0].katana = true; }   // no Japanese Katanas in Battle Royale
     $('ldFill').style.width = '80%';
     usedNames.clear(); usedNames.add(String(Profile.d.name || 'You').toLowerCase()); for (const m of Net.members || []) usedNames.add(String(m.name).toLowerCase());
     actors.length = 0; nextId = 1; ElimFX.clear(); CharPool.clear(); BotRig.hideAll(); Trails.clear(); SprintWind.clear(); Chat.clear();
@@ -12622,7 +12632,7 @@ const Net = {
   // ---------------------------------------------------------------- per-frame traffic
   enc(a) {
     const it = a.inv[a.slot], S = { bus: 0, sky: 1, glide: 2, ground: 3 };
-    const code = (S[a.state] || 0) | (a.alive ? 4 : 0) | (a.onGround ? 8 : 0) | (a.inWater ? 16 : 0) | (a.input.ads ? 32 : 0) | (a.pickAnim > 0.2 ? 64 : 0) | (a.useT > 0 ? 128 : 0) | (a.reloadT > 0 ? 256 : 0) | (a.mantleT > 0 ? 512 : 0) | (Math.round(clamp(a.dive || 0, 0, 1) * 3) << 10) | (a.crawl ? 4096 : 0);
+    const code = (S[a.state] || 0) | (a.alive ? 4 : 0) | (a.onGround ? 8 : 0) | (a.inWater ? 16 : 0) | (a.input.ads ? 32 : 0) | (a.pickAnim > 0.2 ? 64 : 0) | (a.useT > 0 ? 128 : 0) | (a.reloadT > 0 ? 256 : 0) | (a.mantleT > 0 ? 512 : 0) | (Math.round(clamp(a.dive || 0, 0, 1) * 3) << 10) | (a.crawl ? 4096 : 0) | (a.longJ && !a.onGround ? 8192 : 0) | (a.leapSide ? 16384 : 0);   // (the sprint-jump, so everyone sees the leap)
     return [a.id, Math.round(a.pos.x * 10), Math.round(a.pos.y * 10), Math.round(a.pos.z * 10), Math.round(a.yaw * 100), Math.round(a.pitch * 100), code,
       !it || it.kind === 'pick' ? 0 : it.kind === 'weapon' ? 'w' + it.wid + ':' + it.rarity : 'h' + it.hid, Math.ceil(a.hp), Math.ceil(a.shield), a.emote || 0];
   },
@@ -12636,7 +12646,7 @@ const Net = {
     if (n.fresh || jump || Math.hypot(a.pos.x - x, a.pos.y - y, a.pos.z - z) > 25) { a.pos.set(x, y, z); a.yaw = n.yaw; n.fresh = false; }
     a.state = st; a.onGround = !!(c & 8); a.inWater = !!(c & 16); a.input.ads = !!(c & 32);
     if ((c & 64) && a.pickAnim <= 0) a.pickAnim = 0.32;
-    a.useT = c & 128 ? 1 : 0; a.reloadT = c & 256 ? 1 : 0; a.mantleT = c & 512 ? 0.2 : 0; a.dive = ((c >> 10) & 3) / 3; a.crawl = !!(c & 4096);
+    a.useT = c & 128 ? 1 : 0; a.reloadT = c & 256 ? 1 : 0; a.mantleT = c & 512 ? 0.2 : 0; a.dive = ((c >> 10) & 3) / 3; a.crawl = !!(c & 4096); a.longJ = !!(c & 8192); a.leapSide = !!(c & 16384);
     const ic = s[7] || 0;
     if (ic !== n.ic) {
       n.ic = ic;
@@ -13853,10 +13863,10 @@ const Input = {
   // menus: the D-pad or left stick moves a highlight between buttons, A presses it, B goes back, LB / RB change tab
   padMenu(dt) {
     const pd = this.pad; if (!pd.gp) return;
-    const root = ['settings', 'tutAsk', 'tutEnd', 'skinFind', 'giftBag', 'ticket', 'results', 'death', 'pause', 'mpPanel', 'armDlg', 'lobby'].map(id => $(id)).find(el => el && !el.hidden); if (!root) return;
+    const root = ['settings', 'tutAsk', 'tutEnd', 'skinFind', 'ticket', 'results', 'death', 'pause', 'mpPanel', 'armDlg', 'lobby'].map(id => $(id)).find(el => el && !el.hidden); if (!root) return;
     const els = [...root.querySelectorAll('button, [data-id], [data-mode], [data-isl], [data-f], [data-cat], [data-build], [data-body], input')].filter(el => el.offsetParent !== null && !el.disabled && el.getBoundingClientRect().width > 4);
     if (!els.length) return;
-    if (!pd.focus || !els.includes(pd.focus)) { if (pd.focus) pd.focus.classList.remove('padfocus'); pd.focus = els.find(el => /readyBtn|resumeBtn|rLobbyBtn|specBtn|tkBtn|gbBtn|sfEquip/.test(el.id)) || els[0]; if (pd.on) pd.focus.classList.add('padfocus'); }
+    if (!pd.focus || !els.includes(pd.focus)) { if (pd.focus) pd.focus.classList.remove('padfocus'); pd.focus = els.find(el => /readyBtn|resumeBtn|rLobbyBtn|specBtn|tkBtn|sfEquip/.test(el.id)) || els[0]; if (pd.on) pd.focus.classList.add('padfocus'); }
     let dx = 0, dy = 0; pd.navT -= dt;
     for (const i of pd.hit) { if (i === 12) dy = -1; if (i === 13) dy = 1; if (i === 14) dx = -1; if (i === 15) dx = 1; }
     if (!dx && !dy && pd.navT <= 0 && Math.hypot(pd.mx, pd.mz) > 0.6) { if (Math.abs(pd.mx) > Math.abs(pd.mz)) dx = Math.sign(pd.mx); else dy = -Math.sign(pd.mz); }
@@ -15777,7 +15787,7 @@ const ARM_INFO = {
   pistol: { cat: 'Sidearm', desc: 'A quick semi-auto backup that reloads in a flash.', how: 'Floor loot and chests, Common to Legendary.' },
   rocket: { cat: 'Heavy', desc: 'Rockets that flatten builds and anyone near the blast.', how: ARM_LOOT + ', Rare to Legendary.', ab: ['Blast', 'Explodes on impact, hurting everyone within 5.5 m and wrecking builds.'] },
   shock: { cat: 'Special', desc: 'Fires a charged energy orb that launches players into the air.', how: ARM_LOOT + ', Epic to Legendary.', ab: ['Shockwave', 'The blast throws everyone caught in it up and away.'] },
-  katana: { cat: 'Melee', desc: 'A blade that needs no ammo and never reloads.', how: 'Hidden in 5 random chests every match. Always Legendary.', ab: ['Cleave', 'Each swing slices every enemy within reach in front of you.'] },
+  katana: { cat: 'Melee', desc: 'A blade that needs no ammo and never reloads.', how: 'Hidden in 5 random chests in Storm Rumble (not in Battle Royale), and in Playground. Always Legendary.', ab: ['Cleave', 'Each swing slices every enemy within reach in front of you.'] },
 };
 // the rarities each weapon can actually drop at
 function armRange(wid) { const w = WEAPONS[wid]; if (w.mythic) return [5]; if (w.exotic) return [6]; if (wid === 'katana') return [4]; const o = []; for (let r = w.minR || 0; r <= 4; r++) o.push(r); return o; }
@@ -16087,6 +16097,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T18:57Z', kind: 'small', title: 'No katanas in Battle Royale, a new Gift Bag find, and long jumps online', notes: [
+    'The Japanese Katana no longer turns up in chests in Battle Royale (Solo, Duos, Trios and Squads). You can still find it in Storm Rumble and grab it in Playground.',
+    "Finding Santa's Gift Bag now plays right over the game, with no background and no pause: a gold flash, a band of light with lightning at the sides, the sack drops in and pops its presents out, and big gold letters say YOU FOUND SANTA'S GIFT BAG. It fades away on its own.",
+    'Other players now see your sprinting long jump too, whatever skin you wear (before, they only saw a plain jump).',
+  ] },
   { date: '2026-12-10T18:27Z', kind: 'small', title: 'A bigger, brighter Gift Hour, and a new look for the Gift Bag', notes: [
     'Gift Hour coins now stay on the ground for 10 seconds before they disappear (it was 5).',
     'Gift Hour is now only in Battle Royale (Solo, Duos, Trios and Squads).',
@@ -16541,7 +16556,7 @@ function boot() {
   $('resumeBtn').addEventListener('click', () => togglePause());
   $('pgBackBtn').addEventListener('click', () => { togglePause(); Playground.home(player); });
   $('tkBtn').addEventListener('click', () => Ticket.close());
-  $('gbBtn').addEventListener('click', () => GiftBag.close()); $('gbBag').innerHTML = BAG_SVG; $('bbBag').innerHTML = BAG_SVG;
+  $('gbBag').innerHTML = BAG_SVG; $('bbBag').innerHTML = BAG_SVG;
   $('sfEquip').addEventListener('click', () => ChestSkin.close(true)); $('sfBtn').addEventListener('click', () => ChestSkin.close(false));
   $('quitBtn').addEventListener('click', () => { Match.paused = false; $('pause').hidden = true; if (!Match.hasWinner) { Match.recount(); if (player && player.alive && Match.mode !== 'rumble' && !player.placement) player.placement = Math.max(2, Match.teamsAlive); Match.result = { win: false, left: true }; } Match.showResults(); });
   $('specBtn').addEventListener('click', () => { $('death').hidden = true; });
@@ -16644,7 +16659,7 @@ const Guard = {
 function step(now) {
   let dt = Math.min(0.05, Math.max(0.0005, (now - lastFrame) / 1000)); lastFrame = now;
   Input.pollPad();
-  if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('giftBag').hidden || !$('skinFind').hidden || !$('tutEnd').hidden) Input.padMenu(dt);
+  if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('skinFind').hidden || !$('tutEnd').hidden) Input.padMenu(dt);
   LobbyMusic.sync();
   if (Match.state === 'lobby' || Match.state === 'loading') { Guard.run('armory', () => Armory.tick(dt)); Guard.run('gift hour', () => GiftHour.lobby()); Lobby.render(dt); return; }
   if (Match.paused && !Net.inMatch) { renderer.render(scene, camera); return; }   // a shared match keeps running while you are in the menu

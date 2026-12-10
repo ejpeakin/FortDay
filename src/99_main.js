@@ -25,7 +25,7 @@ function boot() {
   $('resumeBtn').addEventListener('click', () => togglePause());
   $('pgBackBtn').addEventListener('click', () => { togglePause(); Playground.home(player); });
   $('tkBtn').addEventListener('click', () => Ticket.close());
-  $('gbBtn').addEventListener('click', () => GiftBag.close()); $('gbBag').innerHTML = BAG_SVG; $('bbBag').innerHTML = BAG_SVG;
+  $('gbBag').innerHTML = BAG_SVG; $('bbBag').innerHTML = BAG_SVG;
   $('sfEquip').addEventListener('click', () => ChestSkin.close(true)); $('sfBtn').addEventListener('click', () => ChestSkin.close(false));
   $('quitBtn').addEventListener('click', () => { Match.paused = false; $('pause').hidden = true; if (!Match.hasWinner) { Match.recount(); if (player && player.alive && Match.mode !== 'rumble' && !player.placement) player.placement = Math.max(2, Match.teamsAlive); Match.result = { win: false, left: true }; } Match.showResults(); });
   $('specBtn').addEventListener('click', () => { $('death').hidden = true; });
@@ -128,7 +128,7 @@ const Guard = {
 function step(now) {
   let dt = Math.min(0.05, Math.max(0.0005, (now - lastFrame) / 1000)); lastFrame = now;
   Input.pollPad();
-  if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('giftBag').hidden || !$('skinFind').hidden || !$('tutEnd').hidden) Input.padMenu(dt);
+  if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('skinFind').hidden || !$('tutEnd').hidden) Input.padMenu(dt);
   LobbyMusic.sync();
   if (Match.state === 'lobby' || Match.state === 'loading') { Guard.run('armory', () => Armory.tick(dt)); Guard.run('gift hour', () => GiftHour.lobby()); Lobby.render(dt); return; }
   if (Match.paused && !Net.inMatch) { renderer.render(scene, camera); return; }   // a shared match keeps running while you are in the menu

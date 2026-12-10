@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T18:57Z', kind: 'small', title: 'No katanas in Battle Royale, a new Gift Bag find, and long jumps online', notes: [
+    'The Japanese Katana no longer turns up in chests in Battle Royale (Solo, Duos, Trios and Squads). You can still find it in Storm Rumble and grab it in Playground.',
+    "Finding Santa's Gift Bag now plays right over the game, with no background and no pause: a gold flash, a band of light with lightning at the sides, the sack drops in and pops its presents out, and big gold letters say YOU FOUND SANTA'S GIFT BAG. It fades away on its own.",
+    'Other players now see your sprinting long jump too, whatever skin you wear (before, they only saw a plain jump).',
+  ] },
   { date: '2026-12-10T18:27Z', kind: 'small', title: 'A bigger, brighter Gift Hour, and a new look for the Gift Bag', notes: [
     'Gift Hour coins now stay on the ground for 10 seconds before they disappear (it was 5).',
     'Gift Hour is now only in Battle Royale (Solo, Duos, Trios and Squads).',
