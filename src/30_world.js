@@ -630,15 +630,23 @@ function chestMesh(kind) {
   const base = new THREE.Mesh(G.base, mat); base.castShadow = true; g.add(base);
   const lid = new THREE.Group(); lid.position.set(0, H, -D / 2); g.add(lid);
   const lm = new THREE.Mesh(G.lid, mat); lm.castShadow = true; lid.add(lm);
-  // glowing parts: a gem lock, a line of light under the lid, treasure inside, a light beam and a spinning star while it is unopened
+  // glowing parts: a gem lock, a line of light under the lid, treasure inside, a golden mist and a spinning star while it is unopened
   if (!GEO.chestGem) { GEO.chestGem = new THREE.OctahedronGeometry(0.085, 0).scale(1, 1.25, 0.55); GEO.chestStar = (() => { const b = new GB(); for (let k = 0; k < 3; k++) { const o = new THREE.OctahedronGeometry(0.2, 0); o.scale(k === 0 ? 0.32 : 1.25, k === 1 ? 0.32 : 1.25, k === 2 ? 0.32 : 0.32); if (k === 2) o.scale(0.26, 0.26, 1.5); b.add(o, 0xffffff); } return b.build(); })(); }
   const glowC = kind === 'exotic' ? 0x9ffff5 : kind === 'supply' ? 0xbfe2ff : 0xfff0a0, rar = kind === 'exotic' ? 6 : kind === 'supply' ? 2 : 4;
   const lock = new THREE.Mesh(GEO.chestGem, basic(kind === 'exotic' ? 0xff5fd0 : 0x58f0ff)); lock.position.set(0, H - 0.1, D / 2 + 0.06); g.add(lock);
   const seam = new THREE.Mesh(GEO.unit, basic(glowC)); seam.scale.set(Wd + 0.02, 0.022, D + 0.02); seam.position.set(0, H + 0.002, 0); g.add(seam);
   const gold = new THREE.Mesh(GEO.unit, basic(kind === 'exotic' ? 0x6ffff0 : 0xffd84a)); gold.scale.set(Wd - 0.1, 0.06, D - 0.1); gold.position.set(0, H - 0.05, 0); g.add(gold);
-  const beam = new THREE.Mesh(GEO.beam, MAT.beam[rar]); beam.scale.set(2.2, 1.5, 2.2); beam.position.y = 0.3; g.add(beam);
   const star = new THREE.Mesh(GEO.chestStar, basic(glowC)); star.position.y = 1.3; g.add(star);
-  g.userData.lid = lid; g.userData.lock = lock; g.userData.star = star; g.userData.beam = beam; g.userData.s0 = kind === 'supply' ? 1.55 : 1.3;
+  // no light beam any more: a soft golden mist drifts around the chest while it is unopened (the puffs swirl in Pickups' chest loop)
+  if (!MAT.chestMist) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,200,60,0.95)'); gr.addColorStop(0.4, 'rgba(250,176,30,0.5)'); gr.addColorStop(1, 'rgba(240,160,20,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    MAT.chestMist = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.8, depthWrite: false });
+  }
+  const mist = new THREE.Group();
+  for (let k = 0; k < 8; k++) { const s = new THREE.Sprite(MAT.chestMist), q = s.userData; q.a = k / 8 * TAU; q.r = 0.68 + (k % 3) * 0.14; q.h = 0.2 + (k % 4) * 0.24; q.v = 0.3 + (k % 3) * 0.1; s.position.set(Math.cos(q.a) * q.r, q.h, Math.sin(q.a) * q.r); s.scale.setScalar(1.05); s.renderOrder = 1; mist.add(s); }
+  g.add(mist); void rar;
+  g.userData.lid = lid; g.userData.lock = lock; g.userData.star = star; g.userData.mist = mist; g.userData.s0 = kind === 'supply' ? 1.55 : 1.3;
   g.scale.setScalar(g.userData.s0);
   return g;
 }

@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T17:16Z', kind: 'small', title: 'Golden mist around chests', notes: [
+    'Chests no longer shine a beam of light up into the sky, and neither does loot lying on the floor.',
+    'Instead, unopened chests are wrapped in a soft golden mist that drifts around them, so you can still spot them nearby.',
+    'The mist fades away as soon as the chest is opened.',
+  ] },
   { date: '2026-12-10T16:39Z', kind: 'small', title: 'New look for the Mini Shield Vial', notes: [
     'The small shield potion is now a little glass jar of light blue shield with a light blue screw lid, in your hand, on the floor and in your inventory.',
     'It is smaller than the big Shield Potion, so the two are easy to tell apart.',

@@ -70,7 +70,6 @@ function pickupMesh(it) {
   const g = new THREE.Group(); g.add(pickupModel(it));
   if (it.kind === 'weapon' || it.kind === 'heal' || it.kind === 'tag') {
     const r = itemRarity(it);
-    const beam = new THREE.Mesh(GEO.beam, MAT.beam[r]); beam.position.y = -0.3; g.add(beam);
     const ring = new THREE.Mesh(GEO.ring, MAT.beam[r]); ring.position.y = -0.28; g.add(ring);
   }
   return g;
@@ -143,10 +142,12 @@ const Pickups = {
         u.lid.rotation.x = -1.9 * e; m.position.y = c.y + Math.sin(u.openT * Math.PI) * 0.22; m.scale.setScalar(s0 * (1 + Math.sin(u.openT * Math.PI) * 0.12));
         continue;
       }
-      const d2 = (c.x - cp.x) ** 2 + (c.z - cp.z) ** 2; if (d2 > (pf ? 40 * 40 : 75 * 75) || !View.sees(c.x, c.y + 0.8, c.z, 1.6)) continue;
+      const d2 = (c.x - cp.x) ** 2 + (c.z - cp.z) ** 2; if (u.mist) u.mist.visible = d2 < (pf ? 35 * 35 : 60 * 60);   // the golden mist only shows near you
+      if (d2 > (pf ? 40 * 40 : 75 * 75) || !View.sees(c.x, c.y + 0.8, c.z, 1.6)) continue;
       const t = p_time + c.x * 0.7, sq = Math.sin(t * 3.2);
       if (u.hitT > 0) { u.hitT = Math.max(0, u.hitT - dt); m.rotation.z = Math.sin(u.hitT * 60) * u.hitT * 0.5; } else if (m.rotation.z) m.rotation.z = 0;   // shot: a quick rattle
       m.scale.set(s0 * (1 - sq * 0.03), s0 * (1 + sq * 0.045), s0 * (1 - sq * 0.03));
+      if (u.mist && u.mist.visible) { const ms = u.mist.children; for (let k = 0; k < ms.length; k++) { const sp = ms[k], q = sp.userData, a = q.a + t * q.v; sp.position.set(Math.cos(a) * q.r, q.h + Math.sin(t * 0.9 + k) * 0.12, Math.sin(a) * q.r); sp.scale.setScalar(1.05 + Math.sin(t * 1.3 + k * 1.7) * 0.25); } }
       if (u.star) { u.star.rotation.y = t * 2.2; u.star.position.y = 1.3 + Math.sin(t * 2.4) * 0.09; u.star.scale.setScalar(0.85 + Math.sin(t * 5) * 0.15); u.lock.rotation.y = t * 1.5; }
       if (!pf && d2 < 35 * 35 && Math.random() < dt * 1.4) FX.burst(c.x + rnd(-0.6, 0.6), c.y + 0.5 + Math.random() * 0.9, c.z + rnd(-0.6, 0.6), c.kind === 'exotic' ? 0x9ffff5 : 0xfff0a0, 1, 0.5, 0.6, 0.06, 1);
     }
@@ -209,7 +210,7 @@ function chestLoot(kind) {
 }
 // the opening moment: the lid springs up and the glow switches off
 function chestPop(c) {
-  const u = c.mesh.userData; u.openT = 0; u.lock.visible = false; if (u.star) u.star.visible = false; if (u.beam) u.beam.visible = false;
+  const u = c.mesh.userData; u.openT = 0; u.lock.visible = false; if (u.star) u.star.visible = false; if (u.beam) u.beam.visible = false; if (u.mist) u.mist.visible = false;
 }
 function openChest(c, a) {
   if (c.opened) return;
