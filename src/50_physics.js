@@ -180,7 +180,7 @@ function leapLand(a) {
 function onLand(a) {
   a.vel.x *= 0.4; a.vel.z *= 0.4; a.landT = Match.time;
   if (Match.mode !== 'rumble' && Match.mode !== 'tutorial' && Match.mode !== 'playground' && !Match.firstLander && !a.npc) { Match.firstLander = a; if (a === player) HUD.banner('First to land!', '+500 XP', 2.5); }
-  if (a === player) { Sfx.noise(0.15, 300, 1, 0.3, 'lowpass'); HUD.dirty = true; }
+  if (a === player) { Sfx.noise(0.15, 300, 1, 0.3, 'lowpass'); HUD.dirty = true; GiftBag.landed(); }
 }
 
 // ---------------------------------------------------------------- wall jump / climb: press jump again in mid-air next to a wall

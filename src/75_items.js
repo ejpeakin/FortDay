@@ -216,7 +216,7 @@ function openChest(c, a) {
   if (c.opened) return;
   if (Net.guest && !Net.applying) {   // the host opens it, so everyone sees the same loot
     if (c.asked > Match.time) return; c.asked = Match.time + 1.5; a.chests++; Net.emit({ k: 'chest', x: c.x, z: c.z });
-    if (a === player) ChestSkin.roll(c);
+    if (a === player) { ChestSkin.roll(c); GiftBag.roll(c); }
     return;
   }
   c.opened = true; c.claim = null; if (!Net.applying) a.chests++;
@@ -234,8 +234,8 @@ function openChest(c, a) {
   if (near && Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest();   // no confetti burst any more, just the sound
   if (a === player) HUD.dirty = true;
   // (the Music Concert Ticket no longer turns up in chests; anyone who found one keeps it until the season ends)
-  // Play Carti: a 1 in 1,000 chest find, once per player
-  if (a === player) ChestSkin.roll(c);
+  // Play Carti: a 1 in 1,000 chest find, once per player; Santa's Gift Bag: 1 in 1,000, as many as you find (src/75g_giftbag.js)
+  if (a === player) { ChestSkin.roll(c); GiftBag.roll(c); }
 }
 function playerTakePickup(p) {
   const it = p.item, a = player;
@@ -565,7 +565,7 @@ const ChestSkin = {
   },
   show() {
     const it = cosById('outfit', CHEST_SKIN); $('sfName').textContent = it.name; $('sfRar').textContent = RARITY[it.r].name + ' outfit';
-    if (!$('ticket').hidden) { setTimeout(() => this.show(), 600); return; }   // never on top of the ticket reveal
+    if (!$('ticket').hidden || !$('giftBag').hidden) { setTimeout(() => this.show(), 600); return; }   // never on top of another reveal
     if (Match.state === 'play') { Match.paused = true; if (document.pointerLockElement) document.exitPointerLock(); }
     $('skinFind').hidden = false; Sfx.init();
     [392, 466, 587, 698, 587, 784, 932].forEach((f, i) => Sfx.tone(f, i === 6 ? 0.8 : 0.2, 'sawtooth', 0.09, 0, 0.25 + i * 0.13));

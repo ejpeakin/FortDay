@@ -298,6 +298,7 @@
     <div class="mrow"><span><b id="aliveN">100</b> <span id="aliveLbl">left</span></span><span><b id="elimN">0</b> elims</span></div>
   </div>
   <div id="banner"><div class="bt" id="bannerT"></div><div class="bs" id="bannerS"></div></div>
+  <div id="bagBanner" hidden><div class="bb-snow"></div><div class="bb-bag" id="bbBag"></div><div class="bb-txt"><span class="bb-kick">New · 1 in 1,000 chests</span><b class="bb-title">Santa's Gift Bag</b><span class="bb-sub" id="bbSub"></span></div><i class="bb-shine"></i></div>
   <div id="stormTint"></div>
   <div id="crosshair"><i></i><i></i><i></i><i></i><b class="ring"></b></div>
   <div id="buildWhy"></div>
@@ -478,6 +479,19 @@
 <div id="armDlg" hidden role="dialog" aria-modal="true" aria-label="Armory item"><div class="arm-dlg" id="armBox"></div></div>
 <!-- Armory: the first time you find a Mythic or Exotic weapon -->
 <div id="armFound" hidden aria-live="assertive"><div class="af-in"><p class="af-k">Discovered!</p><div class="af-sym" id="afSym"></div><h2 id="afName"></h2><p class="af-r" id="afRar"></p><p class="af-ab" id="afAb"></p><p class="af-hint" id="afHint"></p></div></div>
+<div id="giftBag" hidden>
+  <div class="tk-rays"></div>
+  <div class="tk-wrap">
+    <p class="tk-kicker">1 in 1,000 chest find</p>
+    <div class="gb-bag" id="gbBag"></div>
+    <div class="tk-card gb-card">
+      <div class="tk-main"><span class="tk-season">Ho ho ho!</span><h2>Santa's Gift Bag</h2><span class="tk-no">1 free Shop skin · 1 free harvesting tool</span></div>
+      <i class="tk-shine"></i>
+    </div>
+    <p class="tk-desc">Pick any skin and any harvesting tool from the Item Shop for free. Look for the <b>Take free</b> button. <span id="gbLeft"></span></p>
+    <button id="gbBtn">Awesome!</button>
+  </div>
+</div>
 <div id="ticket" hidden>
   <div class="tk-rays"></div>
   <div class="tk-confetti" id="tkConf"></div>

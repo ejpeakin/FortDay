@@ -19,6 +19,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T18:10Z', kind: 'large', title: "Santa's Gift Bag and Santa's Tree Axe", notes: [
+    'El Grinch now has an unlock code: type it under Have a code? in the Item Shop.',
+    "New: Santa's Gift Bag. 1 in every 1,000 chests you open in Battle Royale (Solo, Duos, Trios or Squads) holds one. Each bag gives you one free skin and one free harvesting tool from the Item Shop: pick them in the Shop with the Take free button.",
+    'A big banner tells you about it each time you land in a Battle Royale match, and reminds you if you have a bag waiting.',
+    "New in the Item Shop: Santa's Tree Axe, a harvesting tool with a red axe head, a shiny silver blade, a wooden handle, a red-and-white wrapped grip and a gold end. 800 FortBux.",
+  ] },
   { date: '2026-12-10T17:39Z', kind: 'small', title: 'New Med-Kit, no more confetti or Music Concert Ticket', notes: [
     'The Med-Kit has a new look: a white hinged case with a red cross on the front and yellow hinges along the top.',
     'Opening a chest no longer sprays confetti. You still hear it pop open.',

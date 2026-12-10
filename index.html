@@ -280,6 +280,37 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 #sfEquip{color:#fff;background:linear-gradient(180deg,#ff4a3a,#b00e1c);box-shadow:0 6px 0 #5e0710,0 12px 30px rgba(255,40,50,.4)}
 #sfBtn{color:#fff;background:rgba(255,255,255,.14);box-shadow:0 0 0 2px rgba(255,255,255,.4) inset}
 @keyframes tkIn{from{opacity:0}to{opacity:1}}
+/* Santa's Gift Bag: the reveal when you find one, and the banner when you land */
+#giftBag{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#0f6b3a 0%,#06301a 58%,#020d07 100%);animation:tkIn .5s ease-out}
+#giftBag .tk-rays{background:repeating-conic-gradient(from 0deg,rgba(255,210,74,.15) 0 7deg,rgba(255,60,70,.08) 7deg 12deg,transparent 12deg 20deg)}
+#giftBag .tk-kicker{color:#ffd24a}
+.gb-bag{width:min(170px,34vw);aspect-ratio:1;filter:drop-shadow(0 14px 26px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,210,74,.55));animation:gbDrop .9s cubic-bezier(.2,1.6,.4,1) .1s both,gbWobble 2.4s ease-in-out 1s infinite}
+.gb-bag svg,.bb-bag svg{width:100%;height:100%;display:block}
+.gb-card{background:linear-gradient(115deg,#ff6a6f 0%,#d6182a 45%,#8e0a18 100%);color:#fff;box-shadow:0 0 0 3px #ffd24a inset,0 0 0 6px rgba(255,255,255,.18) inset,0 30px 80px rgba(0,0,0,.6)}
+.gb-card .tk-main{text-align:center;align-items:center}
+.gb-card h2{color:#ffe27a;text-shadow:0 3px 0 #5a0610}
+#gbBtn{font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:20px;padding:12px 34px;border:0;border-radius:12px;color:#3a1c00;background:linear-gradient(#ffe27a,#ffb52e);box-shadow:0 5px 0 #8a5200,0 10px 30px rgba(0,0,0,.4);animation:tkPop .6s 1.1s both}
+#bagBanner{position:absolute;left:50%;top:calc(9% + var(--st));z-index:6;display:flex;align-items:center;gap:14px;width:min(600px,calc(100vw - 2 * var(--mmw,220px)));padding:12px 22px 12px 12px;border-radius:18px;overflow:hidden;pointer-events:none;transform:translateX(-50%);
+  background:linear-gradient(100deg,#0d5c33 0%,#0a4426 34%,#9d0f1e 66%,#d41f2f 100%);box-shadow:0 0 0 3px #ffd24a,0 0 0 6px rgba(120,10,20,.85),0 18px 50px rgba(0,0,0,.55),0 0 46px rgba(255,210,74,.45)}
+#bagBanner.go{animation:bbIn .75s cubic-bezier(.2,1.5,.45,1) both,bbOut .6s ease-in 6.3s forwards}
+#bagBanner::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 14px,transparent 14px 28px);pointer-events:none}
+.bb-bag{position:relative;flex:none;width:86px;height:86px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,210,74,.7));animation:gbWobble 1.6s ease-in-out .7s infinite}
+.bb-txt{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
+.bb-kick{align-self:flex-start;font-size:11.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#3a1c00;background:#ffd24a;padding:2px 9px;border-radius:999px;animation:bbPulse 1s ease-in-out infinite alternate}
+.bb-title{font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(26px,5.2vw,42px);line-height:1;letter-spacing:.02em;
+  background:linear-gradient(180deg,#fff7c8 0%,#ffd24a 45%,#ff9e1f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #4a040c) drop-shadow(0 0 10px rgba(255,210,74,.45))}
+.bb-sub{font-size:14px;font-weight:600;line-height:1.3;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.bb-sub b{color:#ffe27a}
+.bb-shine{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);animation:tkShine 2.2s ease-in-out .8s infinite}
+.bb-snow{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 12% 30%,#fff,transparent),radial-gradient(2px 2px at 38% 70%,#fff,transparent),radial-gradient(1.5px 1.5px at 64% 22%,#fff,transparent),radial-gradient(2px 2px at 84% 62%,#fff,transparent),radial-gradient(1.5px 1.5px at 94% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 52% 88%,#fff,transparent);background-size:100% 100%;opacity:.8;animation:bbSnow 3s linear infinite}
+@keyframes bbIn{0%{opacity:0;transform:translateX(-50%) translateY(-60px) scale(.7) rotate(-3deg)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1) rotate(0)}}
+@keyframes bbOut{to{opacity:0;transform:translateX(-50%) translateY(-30px) scale(.92)}}
+@keyframes bbPulse{to{box-shadow:0 0 12px rgba(255,210,74,.9);transform:scale(1.05)}}
+@keyframes bbSnow{from{background-position:0 -20px}to{background-position:0 20px}}
+@keyframes gbDrop{from{opacity:0;transform:translateY(-120px) scale(.5) rotate(-20deg)}to{opacity:1;transform:none}}
+@keyframes gbWobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(-3px)}}
+@media (max-width:760px){#bagBanner{top:calc(236px + var(--st));width:calc(100vw - 24px)}}
+@media (max-width:560px){#bagBanner{gap:10px;padding:10px 14px 10px 8px}.bb-bag{width:62px;height:62px}.bb-sub{font-size:12.5px}}
 @keyframes tkSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @keyframes tkCard{from{opacity:0;transform:scale(.2) rotate(-18deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 @keyframes tkFloat{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-8px) rotate(1.2deg)}}
@@ -1329,6 +1360,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <div class="mrow"><span><b id="aliveN">100</b> <span id="aliveLbl">left</span></span><span><b id="elimN">0</b> elims</span></div>
   </div>
   <div id="banner"><div class="bt" id="bannerT"></div><div class="bs" id="bannerS"></div></div>
+  <div id="bagBanner" hidden><div class="bb-snow"></div><div class="bb-bag" id="bbBag"></div><div class="bb-txt"><span class="bb-kick">New · 1 in 1,000 chests</span><b class="bb-title">Santa's Gift Bag</b><span class="bb-sub" id="bbSub"></span></div><i class="bb-shine"></i></div>
   <div id="stormTint"></div>
   <div id="crosshair"><i></i><i></i><i></i><i></i><b class="ring"></b></div>
   <div id="buildWhy"></div>
@@ -1509,6 +1541,19 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <div id="armDlg" hidden role="dialog" aria-modal="true" aria-label="Armory item"><div class="arm-dlg" id="armBox"></div></div>
 <!-- Armory: the first time you find a Mythic or Exotic weapon -->
 <div id="armFound" hidden aria-live="assertive"><div class="af-in"><p class="af-k">Discovered!</p><div class="af-sym" id="afSym"></div><h2 id="afName"></h2><p class="af-r" id="afRar"></p><p class="af-ab" id="afAb"></p><p class="af-hint" id="afHint"></p></div></div>
+<div id="giftBag" hidden>
+  <div class="tk-rays"></div>
+  <div class="tk-wrap">
+    <p class="tk-kicker">1 in 1,000 chest find</p>
+    <div class="gb-bag" id="gbBag"></div>
+    <div class="tk-card gb-card">
+      <div class="tk-main"><span class="tk-season">Ho ho ho!</span><h2>Santa's Gift Bag</h2><span class="tk-no">1 free Shop skin · 1 free harvesting tool</span></div>
+      <i class="tk-shine"></i>
+    </div>
+    <p class="tk-desc">Pick any skin and any harvesting tool from the Item Shop for free. Look for the <b>Take free</b> button. <span id="gbLeft"></span></p>
+    <button id="gbBtn">Awesome!</button>
+  </div>
+</div>
 <div id="ticket" hidden>
   <div class="tk-rays"></div>
   <div class="tk-confetti" id="tkConf"></div>
@@ -1528,7 +1573,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1210-1737';
+const BUILD_ID = '1210-1808';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1837,6 +1882,7 @@ const COS = {
     { id: 'baguette', name: 'Le Baguette', r: 2, c: 0xd9a35b, unlock: 'tier:17' },
     { id: 'crystal', name: 'Crystal Cleaver', r: 3, c: 0x2fe0d0, unlock: 'tier:23' },
     { id: 'axe', name: 'Electric Axe', r: 4, c: 0xd8202e, unlock: 'shop', price: 1200, music: true },
+    { id: 'treeaxe', name: "Santa's Tree Axe", r: 3, c: 0xc8202e, unlock: 'shop', price: 800 },   // the uploaded hatchet (src/34j_treeaxe.js), in the Item Shop all year
   ],
   glider: [
     { id: 'sail', name: 'Sky Sail', r: 0, c: 0x3aa8ff },
@@ -1879,7 +1925,7 @@ for (const [cat] of COS_CATS) for (const c of COS[cat]) c.cat = cat;
 for (const c of COS.emote) c.cat = 'emote';
 const RARITY_PRICE = [0, 400, 800, 1200, 1500, 2500, 2000];
 // Skin codes: each unlocks one skin (or the Battle Pass, or adds FortBux once per player: 'bux:<amount>'). Only a hash of each code is stored here, so the codes cannot be read from the page.
-const SKIN_CODES = {"e4f342835a9dbc919f07e6cfc91805975b1979ac0b6c8bb7274741c6ba9c91d2": "outfit:santa", "da3864794584fd9e740ac6cbf8fd6b06099e31df4b0635212e96c26bfc6b055b": "outfit:santaslave", "fc3dffd337049df455be317a16e4dcba2a03b625b923f29b374d9f471fb0bb20": "bux:1000", "b988f760c06661598b2306f9190cf3e2b49eede966a437b893f9cec8b7da4e94": "outfit:moss", "c9f8ccf00415edf51af71a754d7ff028524b44e8460a6b3ae71782999a660226": "outfit:comet", "6c20490c4a51a9daf0e4a506051bbef481b69064ad73f1dc55c730b4ab67669c": "outfit:siren", "0482d235e2b487cb4bd726f72f61f4bccaf818d6490108418b5bb454e75286a0": "outfit:toast", "d29e86b0e73b5f53bad9eef6e3cac179a1b954cceca8fab647db777288b95123": "outfit:nightwarden", "d415b6c930bf893cab24401df88e72dc4ef49125a8d35fdbb3d22dc5145ba25e": "outfit:tycoon", "b24e8cb0fb398c0acc64c00a5f55ae9b9277e60bb507b1d55388c2a1b5be067b": "outfit:stormborn", "a45886e085b42acdb18940bc409c2d3ba927f3cebcd7f6ad8120cca9a917c400": "outfit:headliner", "7fb23ee2720fbf9744db86140a291c9da1d319b81592f0d64691b2490c78bd26": "outfit:nova", "768389476f280ee7e04103893784363c1d8311b1a1ef76ec7c9c8b6d9125123c": "outfit:tripy", "b6f82df325a16d8401efe178553f6f17bdd69e8c5a82e7dcfb9f41f699165f30": "outfit:uzi", "e9baf6540e4d5eda6e4c4c2b68fd2fe8b2d5c7a6578b203ce98be105e8b03812": "outfit:week", "c907d9f07f41c71149f205303f5622819a6f43976b44d5dd421273e606371b68": "pass:0", "291912e12ef30a4b3401e7cb8887c1ea700d09f630132fff575fd2aeb0ee6c4b": "pass:1", "9b0da9c9785a3074db00a30e5f234bce17a5a848c9ae513467461d6bce7eaeff": "pass:2", "7b5073b681f6200f743b65ec53942f4504fe5c9c6ffe84ebe79348d9b1eae9e9": "pass:3", "cb55869d673af61bf155e943966c9b3695fc53b7116e0eda4024bc599ad00ef6": "pass:4", "04fac98027fa41f081eb18e0d30ff1f05d618c75341622b07f5b2add48272005": "pass:5"};
+const SKIN_CODES = {"19902829705e941ce714cf7cc7c9157bc57d7f0859c1462635fd66fe6c793528": "outfit:grinch", "e4f342835a9dbc919f07e6cfc91805975b1979ac0b6c8bb7274741c6ba9c91d2": "outfit:santa", "da3864794584fd9e740ac6cbf8fd6b06099e31df4b0635212e96c26bfc6b055b": "outfit:santaslave", "fc3dffd337049df455be317a16e4dcba2a03b625b923f29b374d9f471fb0bb20": "bux:1000", "b988f760c06661598b2306f9190cf3e2b49eede966a437b893f9cec8b7da4e94": "outfit:moss", "c9f8ccf00415edf51af71a754d7ff028524b44e8460a6b3ae71782999a660226": "outfit:comet", "6c20490c4a51a9daf0e4a506051bbef481b69064ad73f1dc55c730b4ab67669c": "outfit:siren", "0482d235e2b487cb4bd726f72f61f4bccaf818d6490108418b5bb454e75286a0": "outfit:toast", "d29e86b0e73b5f53bad9eef6e3cac179a1b954cceca8fab647db777288b95123": "outfit:nightwarden", "d415b6c930bf893cab24401df88e72dc4ef49125a8d35fdbb3d22dc5145ba25e": "outfit:tycoon", "b24e8cb0fb398c0acc64c00a5f55ae9b9277e60bb507b1d55388c2a1b5be067b": "outfit:stormborn", "a45886e085b42acdb18940bc409c2d3ba927f3cebcd7f6ad8120cca9a917c400": "outfit:headliner", "7fb23ee2720fbf9744db86140a291c9da1d319b81592f0d64691b2490c78bd26": "outfit:nova", "768389476f280ee7e04103893784363c1d8311b1a1ef76ec7c9c8b6d9125123c": "outfit:tripy", "b6f82df325a16d8401efe178553f6f17bdd69e8c5a82e7dcfb9f41f699165f30": "outfit:uzi", "e9baf6540e4d5eda6e4c4c2b68fd2fe8b2d5c7a6578b203ce98be105e8b03812": "outfit:week", "c907d9f07f41c71149f205303f5622819a6f43976b44d5dd421273e606371b68": "pass:0", "291912e12ef30a4b3401e7cb8887c1ea700d09f630132fff575fd2aeb0ee6c4b": "pass:1", "9b0da9c9785a3074db00a30e5f234bce17a5a848c9ae513467461d6bce7eaeff": "pass:2", "7b5073b681f6200f743b65ec53942f4504fe5c9c6ffe84ebe79348d9b1eae9e9": "pass:3", "cb55869d673af61bf155e943966c9b3695fc53b7116e0eda4024bc599ad00ef6": "pass:4", "04fac98027fa41f081eb18e0d30ff1f05d618c75341622b07f5b2add48272005": "pass:5"};
 async function redeemCode(raw) {
   const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length < 8) return { err: 'Type the whole code, like ABCD-EFGH-JKLM.' };
@@ -1951,7 +1997,7 @@ const Profile = {
     xp: 0, wins: 0, matches: 0, kills: 0, top10: 0, chests: 0, rp: 0, umbrella: false, coins: 0, owned: {},
     eq: { outfit: 'rae', body: 'woman', backpack: 'ruck', pickaxe: 'pick', glider: 'sail', wrap: 'none', emote: 'groove', car: 'street' },
     sens: 1, shadows: !IS_TOUCH, mode: 'solo', build: true, theme: 'greenvale', ranked: false, novaGiven: true,
-    season: -1, seasonXp: 0, firstBonus: false, thankSeason: -1, ticketSeason: -1, passSeason: -1, passPick: -1, skinsPaid: true, keys: {}, gfxV: 2, perf: false,
+    season: -1, seasonXp: 0, firstBonus: false, thankSeason: -1, ticketSeason: -1, bagSkin: 0, bagTool: 0, bagsFound: 0, passSeason: -1, passPick: -1, skinsPaid: true, keys: {}, gfxV: 2, perf: false,
   },
   load() {
     try {
@@ -4974,6 +5020,50 @@ const GingerPack = {
   },
 };
 
+// Santa's Tree Axe (made by tools/tree_axe_model.py from the uploaded hatchet): harvest-tool space, handle along +z,
+// blade toward +y, about 1.05 m long. Positions are int16 * s.
+const TREEAXE_DATA = { s: 2.838221381267739e-05, parts: [
+  { k: "head", p: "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", i: "FAEVAWMBpwGjAR4BowGhAR0BoQGgARwBoAGfARsBnwEaARsBnwGeARkBngGdARgBHwGMAacBHwEgAYwBGAGcAZcBGAGdAZwBlwFjARYBYwEVARYBFgEXAZcBlwEXARgBGAEZAZ4BGQEaAZ8BGwEcAaABHAEdAaEBHQEeAaMBHgEfAacBeAB5ABkBeQB6ABoBegAbARoBegB7ABwBewB8AB0BfAB+AB4BfgCCAB8B3wAWARUBFwEWAd8AGAEXAa0ArQB3ABgBggC+AB8BvgAgAR8BdwB4ABgB3wCtABcBFQEUAd8AHwEeAX4AHgEdAXwAHQEcAXsAHAEbAXoAGgEZAXkAGQEYAXgAfQB3AJwBrQDfAJcBnAGiAX0A3wAUAWMBdwCtAJwBlwGcAa0AYwGXAd8AtQG+AZsArAGwAYsAkACLALABsAG1AZAAogGsAYcAhwB9AKIBiwCHAKwBmwCQALUBpAHOAX8AcQB/AM4BzgGlAXEAgAAgAb4AvgCCAIAAcQClASABpQGnAYwBjAEgAaUBgABxACABwwGfAJsAwwGqAKEAmQGvAKwAqgCbAZkBqgDDAZsBrACqAJkBoQCfAMMBmwC+AcMBmQF5Ab8AvwCvAJkB1QC/AHkBMgHVAHkBMgHJAcsBOQHLAcwBNAHMAcoBMQHKAcgBMAGYAZYByAGaAZgBmAEwAcgBxgGaAcgBLwFkAUcBLwGEAXoBegFkAS8BlgGEAS8ByQEyAXkBxwF5AZkBxQGZAZsBwwHFAZsBmQHFAccBeQHHAckBRwEuAS8BlgEvATAByAEwATEBygExATMBygEzATQBzAE0ATYBzAE2ATgBzAE4ATkBywE5ATcBywE3ATUBywE1ATIBgQHGAcQBxAHCAYEBmAGVAYsBiwGWAZgBxgGTAZQBlAGaAcYBxgGKAZMBmgGVAZgBgQGKAcYBxgHKAcwBpwGpAaoBuAG6AbkBqgGrAacBxgHIAcoBpwGoAakBpwGlAaYBxwHFAcsBvAGnAa8BpwGtAa4BpgGoAacBtwG5AboBugHNAbcByQHHAcsBywHEAcYBrwGxAbwBqwGtAacBuwGyAbMBwwHLAcUBywHCAcQBrgGvAacBuwGxAbIBywHBAcIBswG6AbsBugG2Ac0BpwG1AbABpwHLAb4BywHAAcEBpwG9Ab8BsQG7AbwBsAGjAacBwwG+AcsBoQGsAaIBogGcAZ0BywG/AcABvAG9AacBugG0AbYBvgG1AacBowGwAawBogGfAaABnQGeAaIBvwHLAacBugGzAbQBrAGhAaMBngGfAaIBogGgAaEBzAHLAcYBJgIuAi8CKQIsAjACHwIuAiYCJwIvAigCKgIwAisCGQIwAi0CIQIsAikCFwIqAisCGAIrAhkCCwIlAh8CDAIfAiYCDQInAigCFgIoAiECDgIhAikCDwIpAhICAwImAiACBwIYAhkCBAIgAg0CBgISAhcC/gEZAhMCAgILAgwC8gEWAg4CBQIOAg8C/AEXAgcC+wEMAgMC8wEFAg8C9gEGAvwB/QEHAv4B8AH7AQMC4wEDAgQC5QENAvIB3gH8Af0B9wH9Af4B+AH+AQgC7wECAvAB8QEEAuUB5wEPAvYB0QH2Ad4B6AH3AfgB9AH4AfkB2gHwAeMB5AHxAeUB5gHyAfMBrgHzAecB6QH0AfkB2wHjAeQB3AHkAeUB3QHmAa4B3wHoAekB0wHpAeoBpgHvAdoBzwHaAdsBqQHbAdwBqwHlAd0B0AHdAa4B0gHeAd8BswHfAdMBqAHPAakBqgHcAasBrQHQAa4BrwHnAdEBsQHRAdIBsgHSAbMBtAHTAdQBCAIRAgAC+QEIAv8BtgHUAdUB1QHNAbYBpgGlAdcB7wHXAe4BAgLuAQkCCwIJAhQCCwIUAiUCCQILAgIC7gECAu8B1wHvAaYBGgIRAhMC1AG2AbQB0wG0AbMB0gGyAbEB0QGxAa8B5wGvAa4B0AGtAasB3AGqAakBzwGoAaYB4AHUAdMB3wGzAdIB3gHSAdEB3QHQAasB5QGrAdwB2wGpAc8B2gHPAaYB6gHgAdMB6QHTAd8B6AHfAd4B5gHdAeUB5AHcAdsB4wHbAdoB+QHqAekB9AHpAegB8wGuAeYB8gHmAeUB8QHkAeMB8AHaAe8B+AH0AegB9wHoAd4B9gHRAecBDwLnAfMBBALxAeMBCAL5AfgB/gH4AfcB/QH3Ad4B/AHeAfYBDQLlAQQCAwLjAfAB+wHwAQICBwL9AfwBBgL2AQ8CBQLzAfIBDAL7AQICEQIIAv4BFwL8AQYCDgIFAvIBFgLyAQ0CEwIRAv4BGQL+AQcCEgIGAg8CIAIEAgMCGgITAhkCGAIHAhcCJgIDAgwCKQIPAg4CIQIOAhYCKAIWAg0CJwINAiACHwIMAgsCKwIYAhcCKgIXAhICKgISAikCLAIhAigCLQIaAhkCMAIZAisCLwInAiACLwIgAiYCLgIfAiUCMAIqAikCLAIoAi8CJQIUAh4CAQIeAhQCFAIJAgEC7QEBAu4BzgHtAdcB1wGlAc4B7gHXAe0BCQLuAQECLgIlAh4CIwIdAhACLQIjAgoCEQIaAgoCEAIdAvUB/wEAAuIBCgIQAusB+gEKAuwB+QH/AdUB7AEKAusB4gH6AewB1QHUAeAB4gHZAc0B4QH1AbgBuQHYAeEB1gHYAbkBuQG3AdYBuAG5AeEB1gG3AesBtwHNAewB6wG3AewB2AHWAesB4QHYAfUBzQHVAeIB7AHNAdkB7AHZAeIB9QHYAesB1QHgAeoB1QHqAfkB4gHVAf8B9QHrARAC+gHiAQACAAL/AQgC+gEAAhECCgL6ARECEAIKAiMCCgIaAi0CHQIjAi0CFQIdAhwCMgIbAiICMQIiAiQCMQIkAi0CIgIxAjICHAItAiQCHQItAhwCFQIcAo8BjgGPARwCHAIkAo4BJAIiAoUBIgIbAoUBwgHBAYkBwQF/AYkBwQHAAX8BwAG/AZIBvwGRAZIBvwG9AZEBvQG8AX0BvAGIAX0BiAG8AbsBhwG7AboBkAG6AbgB9QEdAhUCuAH1ARUCFQKGAbgBuAGGAZABkAGHAboBhwGIAbsBfQGRAb0BkgF/AcABiQGBAcIBjQGFARsChQGOASQCjwGGARUCLwIuAjECMgIxAi4CLgIeAjICLAIvAjECMQItAjACMAIsAjECSQEhATsBSwEjASQBPgElASYBPwEmAUABQQEnASgBQwEqASsBRgEtARIBSAE6AUkBSgEiATwBVAE8AT0BTAEkAT4BTQE+AT8BTgE/AUABTwFBASgBagEoAUIBWwFCAVABXQEpAUMBbgEsAUQBYAFEAUUBYQFFAUYBUQFIAUkBUgFJATsBUwE7AUoBZQFKAVQBVQE9AUsBVgFLAUwBVwFMAU0BWAFNAU4BaAFOAUABWQFAAU8BWgFPAWoBXAFQAV0BXwErAW4BcQFTAWUBZgFWAVcBZwFXAVgBaQFaAWoBawFbAVwBbAFdAV4BbQFeAV8BgwFfAW4BhAFgAWEBeAFhAWIBbwFRAVIBcAFSAXEBewFlAVQBcgFUAVUBfAFVAWYBcwFnAVgBdAFoAVkBfgFZAWkBdQFrAVwBdgFcAWwBggFsAW0BdwFuAYQBhgFyAXwBhwFmAXMBiAFzAVgBfQFYAXQBkQF0AX4BfwFpAWoBgAFqAXUBgQF1AXYBigF2AYIBlAFtAYMBhAF4AXoBjQFvAXABhQFwAXEBjgFxAXsBjwF7AYYBkQF+AX8BiQGAAYEBkwGCAZQBlQGDAXcBiwF3AYQBkAGGAXwBlQGaAZQBRgFHAWQBZAF4AWIBZAF6AXgBZAFiAUYBfwGSAZEBhwGQAXwBhAGWAYsBdwGLAZUBgwGVAZQBggGTAYoBgAGJAX8BewGPAY4BcQGOAYUBcAGFAY0BbQGUAYIBdgGKAYEBdQGBAYABagGAAX8BaQF/AX4BdAGRAX0BWAF9AYgBcwGIAYcBZgGHAXwBcgGGAXsBbgF3AYMBbAGCAXYBXAF2AXUBawF1AWoBWQF+AXQBaAF0AVgBZwFzAWYBVQF8AXIBVAFyAXsBZQF7AXEBUgFwAW8BYQF4AYQBYAGEAW4BXwGDAW0BXgFtAWwBXQFsAVwBWwFrAWoBWgFpAVkBVwFnAWYBVgFmAVUBUwFxAVIBRgFiAWEBKwFfAV4BKwFeAV0BUAFcAVsBTwFaAVkBQAFZAWgBTgFoAVgBTQFYAVcBTAFXAVYBSwFWAVUBPQFVAVQBSgFlAVMBOwFTAVIBSQFSAVEBEgFHAUYBRQFhAWABRAFgAW4BLAFuASsBQwErAV0BKQFdAVABQgFbAWoBKAFqAU8BQQFPAUABPwFOAU0BPgFNAUwBJAFMAUsBPAFUAUoBIgFKATsBLQFGAUUBKgFDASkBJwFBAUABJgE/AT4BJQE+ASQBIwFLAT0BIQFJAToBMwGlAKcANgGnAKkAOQGpAKgANQGoAKYALwHUAL0ALwHqANQALwEuAQQBBAHqAC8BpQAwAa4AMAEvAb0AvQCuADABrgCrAKUApACiAKwArACvAKQApgCkAL8AvwDVAKYA1QAyAaYArwC/AKQAqgCsAKIAqgCiAKEAqwCjAKUApgAyATUBqAA1ATcBqAA3ATkBqQA5ATgBqQA4ATYBpwA2ATQBpwA0ATMBpQAzATEBpQAxATABsgDAALEAtgDMALUAyQDAALIA1gCyALMAygCzALQAywC0AMEAzQC2AMIAzgDDALgA2QC4AMQA2wC6AMUAzwDFAMYA0ADGANEA0gC7AMgA4QDLAMEA4gDBAMwA1wDNAMIA4wDCAM4A2ADOANkA2gC5ANsA3ADPANAA5wDQANEA3QDRAMcA9QDHANIA3gDSAMgA9gDIANMA4ADJANYA6wDWAMoA7ADKAOEA7QDMANcA5ADZAMQA5QDEANoA5gDbANwA8wDcAOcA6ADeAPYA6QDTANQA+gDiAO0A7gDXAOMA+wDjANgA7wDYAOQA8ADkAOUA8QDlANoA8gDaAOYA9ADnAN0A+ADgAOsA+QDhAPoABwHtAO4A/ADvAPAA/QDwAPEA/gDxAPIA/wDyAOYAAAHmAPMACwHzAPQAAQHdAPUAAgH1APYAAwHpANQAEAHUAPcAIQHrAOwABQHsAPkAIgH5APoABgH6AAcBIwHuAPsACAH8AP0ACQH9AP4ACgH+AP8AJwH/AAABKAEAAQsBDAH0AAEBDQECAfYADwEDARABOgH4ACEBOwEFASIBPAEGAQcBPQEHASMBJAH7AAgBJQEIAQkBJgEJAQoBQAEKAScBQgELAQwBUAEMAQEBKQEBAQ0BKgENAQ4BKwEOAfYALAH2AA8BRAEPARABRQEQAREBLQERARIB0wC8AL0AEQH3AAQBEwESAQQBRwETAS4BLgETAQQB6gAEAfcA6gD3ANQAvQDUANMAEwFHARIBEQEtAUUBEAFFAUQBDwFEASwB9gAsASsBDgErASoBDQEqASkBAQEpAVABDAFQAUIBCwFCASgBCgFAASYBCQEmASUBCAElASQB+wAkASMBBwE9ATwBBgE8ASIBBQE7ASEBBAESAREBAwEPAfYA9gAOAQ0BAgENAQEB9AAMAQsBAAEoAScB/wAnAQoB/gAKAQkB/QAJAQgB/AAIAfsA7gAjAQcB+gAGASIB+QAiAQUB7AAFASEB6wAhAfgA9wARARAB1AAQAQMB6QADAfYA9QACAQEB3QABAfQA8wALAQAB5gAAAf8A8gD/AP4A8QD+AP0A8AD9APwA7wD8APsA7QAHAfoA4QD5AOwA6AD2APUA5wD0APMA2gDyAPEA5QDxAPAA5ADwAO8A2ADvAPsA4wD7AO4A1wDuAO0A4gD6AOEA0wDpAPYA3gDoAPUA3ADzAOYA2wDmANoAxADlAOQA2QDkANgAzADtAOIAygDsAOsA1gDrAOAAyAD2AN4A0gDeAPUAxwD1AN0A0QDdAOcA0ADnANwAzwDcANsAuQDaAMQAzgDYAOMAwgDjANcAzQDXAMwAwQDiAOEAywDhAMoAvADTAMgAuwDSAMcAxgDQAM8AxQDPANsAugDbALkAuADZAM4AwwDOAMIAtgDNAMwAtADLAMoAswDKANYAsgDWAMkAuwC8AMgAxwCuALsAtgC3AMIAwQC1AMwACgCxALAAsQAKABQAFACyALEAHACzALIAHQC0ALMAlACVAMEAlAC0AB0AlQCXALUAlwCYALYAmACZALcAmQDCALcAmQCaAMMAmgCcAMMAnAC4AMMAnACdALkAnQCeALoAugCeAKAAoADFALoAoACjAMYA0QCjAKsArgC9ALwAvAC7AK4ArgDHAKsAqwDHANEA0QDGAKMAxgDFAKAAugC5AJ0AuQDEAJwAxAC4AJwAwwDCAJkAtwC2AJgAtgC1AJcAtQDBAJUAwQC0AJQAHAAdALMAFAAcALIAlwCSAHYAkwCSAJcAlgCTAJcAlQCWAJcAdgCRAJcAogCmAKgAggCDAIEAggCGAIUAggCaAIoApACmAKIAggCEAIMAggCIAIYAmgCZAIoAnwChAKIAmACXAI4AhQCEAIIAigCJAIIAogCpAJ8AkQCPAJcAjgCNAJgAmQCYAIwAiQCIAIIAqQCnAKMAqQCbAJ8AggCQAJsAggB+AIsAjACKAJkAggCcAJoApwClAKMAfQB5AHgAfAB7AH0AfgB8AIcAmwCpAIIAjQCMAJgAnACCAKkAfQB6AHkAhwCLAH4AiwCQAIIAgQCAAIIAqQCeAJ0AfQB7AHoAqACpAKIAnQCcAKkAowCgAKkAfQCHAHwAoACeAKkAjwCOAJcAeAB3AH0ADAAGABMAEwAGAB4AIwAmADEAHgAjADoASQAdACUAMgAxAEgASQA6AEsATABUAFMASgBMAFMAQABKAFIAUwBUAFwAQABSAF0AUwBnAHAAcABzAFMAZABTAHMAXwBkAGgAXgBfAGYAZgBoAHUASwBeAHIASQBLAGUAlQBJAGUAXgBmAHYAZQByAHQAdQBzAHYAHQCVAJQAlQBlAJYAkwCWAHQAdAByAJMAkwBeAJIAdgBmAHUAdACWAGUAcgBlAEsAkwByAF4AdgCSAF4AcwB1AGgAaABmAF8AcwBoAGQAUwBkAF8AXwBeAEAAUwBfAF0AXABnAFMAXgBLAEAAXQBfAEAAUwBdAFIAQABLADoAUwBSAEoASgBAAEgATABKAEgASABAADIAQAA6ADIAHQBJAJUAMgA6ACMAMQAyACMAOgBJACUAHgA6ACUAIwAeAA4AJgAjAA4ADgAeAAYAHgAlABMAaQCDAIQAagCFAIYAawCKAIwAbACNAI4AbQCOAI8AbgCPAJEAVgCBAGkAVwBpAIQAYQBqAIYAUABtAG4AYgBuAG8AWACGAIgAWQCIAIkAWgBsAFAAUQBiAGMAQQBWAFcAPABXAIQATQCEAGEATgBYAFkANQCJAGsATwCMAFoARABaAFAAQgBrAE8AQwBPAEQARQBQAFEARgBRAEcAKgBBADwALABhAE4APQBOAFkANABZADUANgBCAEMANwBDAEQAPgBEAEUAOQBFAEYAPwBGAEcAJwA8AE0AKwBNACwAOAA+ADkAHwA9ADQALQA1ADYALgA3ADgALwA4ADkAKQA5AD8AIQA/AEcAFwAsAB8AGQAtADYAKAAvACkAFQAqACcAFgArABcAGAA0ABkAGgA2AC4AIAAuACgAGwAoACkAEAAfABgAEQApACEADQAVACcACAAnABYACQAXABAAEgAhACIABAAYABkABQAaACAABQAgABsABQAbABEABQARABIAAQAIAAkAkQBzAHAAkQB2AHMAbwBwAGcAYwBnAFwAWwBUAEwAWwBcAFQARwBMAEgARwBIADEAMAAxACYAIgAmAA4ADQAIAAEADQAkABUAKgAVACQAQQAqADsAVgBBAFUAVQBxAFYAgQBWAHEAcQCAAIEAOwBVAEEAJAA7ACoAJgAiADAAMQAwAEcATABHAFsAXABbAGMAZwBjAG8AcABvAJEADgAGAAUACQAEAAEAEgAOAAUAGQAFAAQAEAAEAAkAGgAFABkAGAAEABAAFgAJAAgAIgAOABIAIQASABEAFwAJABYAJwAIAA0AKQARABsAHwAQABcAMAAiACEAKAAbACAALgAgABoANgAaABkANAAYAB8AKwAWACcALwAoAC4ALQAZADQALAAXACsARwAwACEAPwAhACkAOQApAC8AOAAvAC4ANwAuADYANQAtADQAPQAfACwAPgA4ADcATQArACcAPAAnACoARgA/ADkARQA5AD4ARAA+ADcAQwA3ADYAQgA2ADUAWQA0AD0ATgA9ACwAYQAsAE0AUQBGAEUAUABFAEQATwBDAEIAawBCADUAWwBHAFEAWgBEAE8AjABPAGsAiQA1AFkAWABOAGEAhABNADwAVwA8AEEAYwBbAFEAYgBRAFAAbABaAIwAiABZAFgAhgBYAGEAbwBjAGIAbgBiAFAAbQBQAGwAagBhAIQAaQBXAFYAkQBvAG4AjwBuAG0AjgBtAGwAjQBsAIwAigBrAIkAhQBqAIQAgwBpAIEAYABxAFUAMwBVADsAMwA7ACQAMwAkAA0AAwANAAEADQADAA8ADQAPADMAVQAzAGAAcQBgAH8ABwAAAAIACwACAAwAFAAHAAsAHAALAB0AEwAlAB0ACwAcABQAHQAMABMADAAdAAsABwAUAAoAAgALAAcADAACAAYAAAAHAAoAAgAEAAUAAAABAAQAAAADAAEABAACAAAABQAGAAIA" },
+  { k: "handle", p: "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", i: "ewBwAO4A7gDHAHsAcAB8AO8A7wDuAHAA8ADvAH0AfAB9AO8ATgFdAU0BPAFdAU4BMAFOAU0BJQFOATABCwE8ASUBGgEwAR4BCgElARoB7gAaAccA8AALAQoB7wAKAe4ACwHwAPkAPAELAS4BLgFdATwB+QAuAQsBCgHvAPAAGgHuAAoBHgHHABoBJQEKAQsBMAEaASUBTgElATwBTQEeATABYwFJAVcBSQFjAVgBXAFXAcIAvgDCAFcBxAC+AEkBvgBXAUkBSQHBAMQASQFYAcEAWAFKAS0BvwDBAFgBwgDDAFwBLwEtAUoBWAFUAUoBSgFUAUEBSgFBAS8BLQEvARMBEwEvAQYBvwBYAS0B8AB9APkATwFfAUsBXgFWAU8BYAFdAUsBSwFfAWABSwFeAU8BWQFPAVYBYgFbAVABVgFbAVkBUwFQAVoBXQFjAVcBYgFhAVsBXQFUAVgBUAFTAWIBVwFcAV0BYQFZAVsBXAFNAV0BWAFjAV0BYAFUAV0BDQHUAAIBNQH+APMAKQH/ADUBIAHzAP0AMgHyAA0BNAECAQ4BMwH9ADIBQAENATQBUQEpATUBTwEgATMBXwEyAUABXwFAATQBTwEzAV8BWQFRAU8BYAE0ATYB9AC9AAYBDgEGAS8BNgEvAUEBYAE2AUEBQQFUAWABUQFZAVIBKQFRAVIB/wApARUBFQHpAP8AUgEVASkBLwE2AQ4BBgEOAfQANAFgAV8BNQFPAVEBMgFfATMBIAFPATUBDQFAATIBDgE2ATQB/QAzASABAgE0AQ0B8gAyAf0A8wAgATUB/gA1Af8A9AAOAQIB1AANAfIAIQH3APYAHAH2AAUBIgH4AAABKwEFAQQBOQEDAQgBUwEiAUYBYQEhASsBWQE5ATgBCAHpABUBOAEVAVIB+AA6AQkBCQHnAPgAFQE4AQgB6QAIAfUARgFiAVMBYQFiAUYBOQFZAWEBOAFSAVkBIQFhAUYBIgFTAToBKgE5AWEBKgFhASsBHAErASEBIQFGASIBCAE4ATkBBAEqASsBAwE5ASoBBQErARwB9gAcASEBAAEhASIB+AAiAToBAwEqAQQB9QAIAQMB9wAhAQABRAFWAV4BTAFLAVUBPgFbAVYBQwFeAUsBOwFWAUQBMQFbAT4BFwFeAUMBGQFMAVUBJAFEARcBGAFLARkBHwE+AT0BGwE7ASQBFgFDASMB+wA9ARsB+gAkARcB/AAxAR8B8QAfAfsA7AAXARYB6wAjARgB7QAYARkBxgAbAfoA6gAWAesAxQAZAQEBXQFVAUsBVQFdAS4BAQEuAfkA/ADIABQBMQEUAUIBQgFbATEBFAExAfwALgEBASYBLgEmAVUBGQHFAO0AFgHqAOwAGwHGAPsAGAHtAOsAIwHrABYBFwHsAPoAHwHxAPwAJAH6ABsBJgEBARkBPQH7AB8BQwEWARcBOwEbAT0BPgEfATEBVQEmARkBSwEYASMBRAEkATsBTAEZAUsBSwEjAUMBXgEXAUQBVgE7AT0BVgE9AT4BSAFTAVoBLAFaAUUBPwFQAVsBEAFFATcBKAFQAT8BEgFHASwBHQFIARIBDAE/AScBEQEsARABDwE3ASgB2AAoAQwB5gAdARIB4QAPAdgAzQAMAQcB5QASAREB5AARARAB4wAQAeEA5gDnAAkBCQE6AR0BSAE6AVMBJwFbAUIBQgEUAScBBwEnARQBygAHARQBFAHIAMoAOgFIAR0BCQEdAeYAEAHjAOQABwHKAM0AEQHkAOUAEgHlAOYADAHNANgADwHhABABKAHYAA8BJwEHAQwBNwEPARABLAERARIBPwEMASgBRwESAUgBUAEoATcBRQEQASwBUAE3AUUBWwEnAT8BWgEsAUcBUAFFAVoBWgFHAUgB+QB9AHYABgHAAL8AwAAGAb0AvwATAQYBvwAtARMBtwC4ALIAvgCyALQAuwC0ALEAuwCxALUAwQC2ALgAwQC3ALIAvACyAL4AxAC8AL4AwgC7ALkAwgC5AMMAvgC7AMIAvADEAMEAsgC8AMEAtwDBALgAtQC5ALsAtAC7AL4AogCgAKEAqgCjAKUArACkAKIAqQCkAKwArwClAKcAqwCmAKoArQCnAKkAuACqAK8AsgCtAKkAsQCpAKwAtgCrALgAtACpALEAtQCsAK4AswCrALYArgC5ALUArAC1ALEAqQC0ALIArwCyALgArQCyAK8AqgC4AKsApwCtAK8AogCuAKwApQCvAKoApACpAKcAowCqAKYApACgAKIAqACmAKsAqACrALMAsACzAL0AswC2ALoAugDBAL8AvQC/AMAAvwC9ALoAugC9ALMAtgDBALoAswCwAKgA/wBkAGoAdwBkAP8A/wDpAHcA8wD+AGoAagD+AP8AaQBjAP0A/QDzAGkAagBpAPMA8gByAHMAcgDyAP0A/QBjAHIAAgHUAHMAdACVAPQA9AACAXQAcwB0AAIBsAC9AKgA9ACVAGYAZgCoAPQAvQD0AKgAcwDUAPIAZgCmAKgACwAfACcAJwAfAFgApgBmAFgAWABmAEQAWABEACcAGABYAB8AEgClAKMApQARABAAEACnAKUAJQCkAKcApAAQAAAAAACgAKQAowCmABgAGACmAFgAGAASAKMAJQAQAKQAEAAlAKcAEgARAKUAOwB9AHwARwB8AHAATQBwAHsALABNAE4AGQA7AEcADwBHACwADwAsABQADwAEABMAEwAZAA8AOwA1AFkAOwBZAHYAdgB9ADsANQA7ABkARwAPABkATgAUACwATQAsAEcAewBOAE0AcABNAEcAfABHADsAHwALABgAGAALABIAGgADAAQAIwAJAAUAMQAXAAMAPwAFABcANwAXADEAPgADABoASAAiADgAUQAaAEgAZAAjAD8AaQA3ADEAYwAxAD4AagA/AGkAcwBRAEgAcgA+AHMAdABIAF0AJwA4AAsAJwBEADgAXQA4AEQARABmAF0AlQBdAGYAZAB3AF8AIwBfACYAJgAJACMAXwAjAGQAXQCVAHQASAB0AHMAPgByAGMAUQBzAD4APwBqAGQAOABdAEgAMQBjAGkANwBpAD8AGgBRAD4AIgBIABoAAwA+ADEAFwA3AD8ABQA/ACMACwA4ACIABAALACIABAAiABoAngCdAPgA+ADnAJ4AAAH4AG4AnQBuAPgA9wAAAW4AbgB1APcAdQD2APcABQH2AG0ABAEFAWwAbQBsAAUBAwEEAWUA9QADAWsAZQBrAAMB6QD1AHcAawB3APUAbABlAAQBdQBtAPYAJAAGAAkAMwAGACQAJAAJACYANAAKABwASgAcAEEAQQAGADMAQAAkACYAVwA0ABwASQAkAEAASwAoADQAVAAzAEkAbgBXAEoAZQBJAEAAdQBKAFYAbQBBAFQAbABUAGUAawBAAF8AnQBLAFcAngBLAJ0AVgBtAHUAVwBuAJ0AXwB3AGsASgB1AG4AQABrAGUAVABsAG0ASQBlAFQAQQBtAFYANABXAEsAQQBWAEoAJgBfAEAAMwBUAEEAHABKAFcAJABJADMACgA0ACgABgBBABwABwAGABwABwAcAAoABQAMAAIAAgAXAAUAAgATAAMAAgADABcAEgAEAA8AEQASAA8ADwAUABAAFAAAABAADAAFAAkABAADABMAEAARAA8ADgAGAAcADgAJAAYAFgABAAoACgABAA4ABAASAAsADgAHAAoACQAOAAwACAAWAAoAXAB+AGEAWwB5AHgARQB4AFoATAB6AGcAPABoAHEATwBxAFwAKwBvAFsARgBnAGIAOgBhACsANgBcADoAKgBaAEwAIABMAEYALgBPADYAKQBFACoAIQA8AC4ADgA6ACsADABbACkAAgAqACAADQBGABUAAQAhAC4ADgAuADYAAgAgAA0ALQBiADUAFQAtADUANQATABUAAQAvACEAPAAhAC8AaAA8AGAAYAB/AGgALwBgADwAWQA1AGIAdgBZAGIADQATAAIAFQATAA0AKQACAAwAKwAMAA4ALgAOAAEARgANACAAKgACACkALQAVAEYAWwAMACsAOgAOADYARQApAFsATwAuADwAYgAtAEYATAAgACoAWgAqAEUAXAA2AE8AYQA6AFwAZwBGAEwAbwArAGEAcQBPADwAegBMAFoAeABFAFsAeQBbAG8AfgBcAHEAEwA1ABkAxQABAWIAdgBiAAEBAQH5AHYAZwB6AO0A7QDFAGcAYgBnAMUA6wBaAHgAegBaAOsA+gDsAHkAeAB5AOwA7ADqAHgAeADqAOsAxgD6AG8AeQBvAPoAbwBhAMYA/ADxAHEAfgBxAPEA8QD7AH4AYQB+APsA+wDGAGEAyAD8AGgAaAB/AMgAcQBoAPwA6wDtAHoAXgCaAJkAUwCXAI4AVQCZAFMAUgCOAIQAPQCEAFAAQwCcAJsAQgCbAF4AOQBVAFMAMgBTAFIAHgBCAF4AHQBeADkAGwBSAD0AFgA9ADAACAAeAB0ACAAdADkACAA5ADIAFgAyABsAHgAKACgAQwAeACgAnABDAEsAggB/AGAAUABgAC8ALwABADAALwAwAFAAYABQAIIASwCeAJwAKABLAEMAMgAWAAgAHgAIAAoAMAABABYAPQAWABsAUgAbADIAXgAdAB4AQgAeAEMAUAAwAD0AUwAyADkAVQA5AF4AmwBCAEMAhAA9AFIAjgBSAFMAmQBVAF4AlwBTAJkAggBQAIQAmgBeAJsAyQB/AIAAyQCAAIEAywCBAIMAzgCDAIgA1wCIAI0A3QCNAJIA4ACSAJYA4gCWAJgAlgDiAOAAkgDgAN0AjQDdANcAiADXAM4AgwDOAMwAgwDMAMsAgQDLAMkAfwDJAMgAngDnAOgA6ACfAJ4A6ADiAJgAmACfAOgAhQCGAIAAmACUAJMAgAB/AIUAkwCfAJgAlACYAJYAlgCSAJAAgQCAAIYAhQB/AIIAggCEAIcAnwCTAJEAgwCBAIYAhwCFAIIAnwCbAJwAkQCZAJoAkgCPAJAAnwCaAJsAlwCZAJEAhACKAIcAmgCfAJEAkQCMAI4AnACeAJ8AkACUAJYAiwCPAI0AiACDAIkAjgCXAJEAiACJAIsAhgCJAIMAjgCMAIoAjwCSAI0AjQCIAIsAigCEAI4AygDPANAAzwDIAMkAzwDJAMsA0gDMAM4A0gDLAMwA4gDoAN8AygDIAM8AywDSAM8A3wDeAOIA3ADoAOQAzQDQANEA3QDgANsA6ADcAN8A6ADlAOQA6ADnAOYA2wDaAN0A5gDlAOgAzQDRANMA0ADNAMoA1QDOANcA4ADeANsA5ADZANwAzgDVANIA2ADTANYA2ADNANMA3QDaANUA3gDgAOIA2QDkAOMA4wDWANkA1gDhANgA1QDXAN0A1gDjAOEA2QDWAIwA3ADZAJEA3wDcAJMA3gDfAJQA2wDeAJQA2gDbAJAA1QDaAI8AjwCLANUAkACPANoAlACQANsAkwCUAN8AkQCTANwAjACRANkA0gDVAIkAzwDSAIYA0ADPAIUA0QDQAIcA0wDRAIoA1gDTAIoAigCMANYAhwCKANEAhQCHANAAhgCFAM8AiQCGANIAiwCJANUA" },
+] };
+
+// =====================================================================
+//  Santa's Tree Axe harvest tool (Item Shop): the uploaded hatchet, packed in src/34i_treeaxe_data.js by
+//  tools/tree_axe_model.py. A red axe head with a silver edge, a wooden handle, a red-and-white wrapped grip and a gold
+//  pommel. Laid out like the other tools: the handle along +z from the grip, the blade toward +y. Shared geometry.
+// =====================================================================
+const TreeAxe = {
+  parts: null,
+  build() {
+    const D = TREEAXE_DATA, bin = s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
+    // painted with two small textures mapped straight along the tool, so the bands stay clean whatever the triangles are
+    const tex = draw => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.LinearFilter; return t; };
+    const headTex = tex(x => {   // along the head, poll (0) to blade (255): silver back, red body, a bright silver cutting edge
+      x.fillStyle = '#c9d0d8'; x.fillRect(0, 0, 4, 30); x.fillStyle = '#c8202e'; x.fillRect(0, 30, 4, 180); x.fillStyle = '#8f1420'; x.fillRect(0, 206, 4, 6);
+      x.fillStyle = '#e6ebf0'; x.fillRect(0, 212, 4, 44); });
+    const handleTex = tex(x => {   // along the handle, bottom (0) to top (255): gold pommel, a red-and-white wrapped grip, wood
+      x.fillStyle = '#9a6235'; x.fillRect(0, 0, 4, 256); for (let y = 90; y < 256; y += 22) { x.fillStyle = '#7d4c26'; x.fillRect(0, y, 4, 3); }
+      for (let y = 10; y < 76; y += 11) { x.fillStyle = ((y - 10) / 11) % 2 ? '#f4f1ea' : '#d8202e'; x.fillRect(0, y, 4, 11); }
+      x.fillStyle = '#e0a72e'; x.fillRect(0, 0, 4, 10); x.fillStyle = '#2a6b3a'; x.fillRect(0, 76, 4, 5); });
+    const LOOK = {
+      head: new THREE.MeshPhongMaterial({ map: headTex, specular: 0x8a8a8a, shininess: 70 }),
+      handle: new THREE.MeshPhongMaterial({ map: handleTex, specular: 0x333333, shininess: 25 }),
+    };
+    this.parts = D.parts.map(p => {
+      const P = new Int16Array(bin(p.p)), n = P.length / 3, pos = new Float32Array(P.length), uv = new Float32Array(n * 2); for (let k = 0; k < P.length; k++) pos[k] = P[k] * D.s;
+      const ax = p.k === 'head' ? 1 : 2; let lo = 1e9, hi = -1e9; for (let k = 0; k < n; k++) { const v = pos[k * 3 + ax]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      for (let k = 0; k < n; k++) { uv[k * 2] = 0.5; uv[k * 2 + 1] = 1 - (pos[k * 3 + ax] - lo) / (hi - lo); }   // (canvas row 0 is the low end) head: along the blade (y); handle: along its length (z)
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(p.i)), 1)); g.computeVertexNormals(); g.computeBoundingSphere();
+      return { geo: g, mat: LOOK[p.k] };
+    });
+  },
+  mesh() {
+    if (!this.parts) this.build();
+    const g = new THREE.Group(); for (const p of this.parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; g.add(m); } return g;
+  },
+};
+
 // =====================================================================
 //  Actors: data, poses, instanced bot bodies, cosmetic player rig
 // =====================================================================
@@ -5591,6 +5681,7 @@ function pickModel(id, parent) {
   });
   parent.add(m);
   if (id === 'candycane') parent.add(CandyCane.mesh());   // the candy cane itself (src/34f_candycane.js)
+  if (id === 'treeaxe') parent.add(TreeAxe.mesh());   // Santa's Tree Axe: the uploaded hatchet (src/34j_treeaxe.js)
 }
 // Tube between two points (for glider frames)
 function tubeGeo(a, b, r) {
@@ -6291,7 +6382,7 @@ function leapLand(a) {
 function onLand(a) {
   a.vel.x *= 0.4; a.vel.z *= 0.4; a.landT = Match.time;
   if (Match.mode !== 'rumble' && Match.mode !== 'tutorial' && Match.mode !== 'playground' && !Match.firstLander && !a.npc) { Match.firstLander = a; if (a === player) HUD.banner('First to land!', '+500 XP', 2.5); }
-  if (a === player) { Sfx.noise(0.15, 300, 1, 0.3, 'lowpass'); HUD.dirty = true; }
+  if (a === player) { Sfx.noise(0.15, 300, 1, 0.3, 'lowpass'); HUD.dirty = true; GiftBag.landed(); }
 }
 
 // ---------------------------------------------------------------- wall jump / climb: press jump again in mid-air next to a wall
@@ -7518,7 +7609,7 @@ function openChest(c, a) {
   if (c.opened) return;
   if (Net.guest && !Net.applying) {   // the host opens it, so everyone sees the same loot
     if (c.asked > Match.time) return; c.asked = Match.time + 1.5; a.chests++; Net.emit({ k: 'chest', x: c.x, z: c.z });
-    if (a === player) ChestSkin.roll(c);
+    if (a === player) { ChestSkin.roll(c); GiftBag.roll(c); }
     return;
   }
   c.opened = true; c.claim = null; if (!Net.applying) a.chests++;
@@ -7536,8 +7627,8 @@ function openChest(c, a) {
   if (near && Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest();   // no confetti burst any more, just the sound
   if (a === player) HUD.dirty = true;
   // (the Music Concert Ticket no longer turns up in chests; anyone who found one keeps it until the season ends)
-  // Play Carti: a 1 in 1,000 chest find, once per player
-  if (a === player) ChestSkin.roll(c);
+  // Play Carti: a 1 in 1,000 chest find, once per player; Santa's Gift Bag: 1 in 1,000, as many as you find (src/75g_giftbag.js)
+  if (a === player) { ChestSkin.roll(c); GiftBag.roll(c); }
 }
 function playerTakePickup(p) {
   const it = p.item, a = player;
@@ -7867,7 +7958,7 @@ const ChestSkin = {
   },
   show() {
     const it = cosById('outfit', CHEST_SKIN); $('sfName').textContent = it.name; $('sfRar').textContent = RARITY[it.r].name + ' outfit';
-    if (!$('ticket').hidden) { setTimeout(() => this.show(), 600); return; }   // never on top of the ticket reveal
+    if (!$('ticket').hidden || !$('giftBag').hidden) { setTimeout(() => this.show(), 600); return; }   // never on top of another reveal
     if (Match.state === 'play') { Match.paused = true; if (document.pointerLockElement) document.exitPointerLock(); }
     $('skinFind').hidden = false; Sfx.init();
     [392, 466, 587, 698, 587, 784, 932].forEach((f, i) => Sfx.tone(f, i === 6 ? 0.8 : 0.2, 'sawtooth', 0.09, 0, 0.25 + i * 0.13));
@@ -8139,6 +8230,73 @@ function medkitModel() {
   for (const p of _medkitParts) box.add(new THREE.Mesh(p.geo, p.mat));
   box.scale.setScalar(0.34); g.add(box); return g;
 }
+
+// =====================================================================
+//  Santa's Gift Bag: a 1 in 1,000 find in any chest you open in Battle Royale (Solo, Duos, Trios, Squads) only. Each bag holds one free Item Shop
+//  skin and one free Item Shop harvesting tool. You pick them in the Item Shop, where the Buy button turns into
+//  "Take free · Gift Bag" for any skin or harvesting tool you don't own yet. Bags stack (Profile.d.bagSkin / bagTool).
+//  Every match it is announced with a big banner the moment you land (#bagBanner, from onLand in src/50_physics.js).
+//  For testing: window.__forceBag = true makes the next chest you open hold one.
+// =====================================================================
+const GIFT_BAG_CHANCE = 1 / 1000, GIFT_BAG_MODES = ['solo', 'duos', 'trios', 'squads'];   // Battle Royale only
+const BAG_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true">'
+  + '<path d="M22 24 C17 14 22 6 27 9 C29 4 35 4 37 9 C42 6 47 14 42 24 Z" fill="#e8343f" stroke="#4a040c" stroke-width="2.4" stroke-linejoin="round"/>'
+  + '<path d="M18 27 C8 40 9 58 32 59 C55 58 56 40 46 27 Z" fill="#d11a2a" stroke="#4a040c" stroke-width="2.6" stroke-linejoin="round"/>'
+  + '<path d="M44 32 C50 42 50 53 40 57 C47 50 47 41 44 32 Z" fill="#8e0a18"/>'
+  + '<path d="M19 24.5 Q32 30 45 24.5 L45 29 Q32 34.5 19 29 Z" fill="#ffd24a" stroke="#7a4a00" stroke-width="1.6"/>'
+  + '<circle cx="32" cy="29.5" r="3.4" fill="#fff3b0" stroke="#7a4a00" stroke-width="1.4"/>'
+  + '<path d="M32 38 l2.6 5.4 5.9.8 -4.3 4.1 1 5.8 -5.2-2.8 -5.2 2.8 1-5.8 -4.3-4.1 5.9-.8z" fill="#ffd24a" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/>'
+  + '<path d="M24 33 C21 39 21 46 23 51" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2.4" stroke-linecap="round"/></svg>';
+// the shop gives this item free from a gift bag you hold
+function bagFree(c) {
+  const d = Profile.d; if (!c || !shopSells(c) || Profile.unlocked(c)) return false;
+  return (c.cat === 'outfit' && d.bagSkin > 0) || (c.cat === 'pickaxe' && d.bagTool > 0);
+}
+const GiftBag = {
+  roll(c) {
+    if (!GIFT_BAG_MODES.includes(Match.mode)) return;
+    if (!(Math.random() < GIFT_BAG_CHANCE || window.__forceBag)) return;
+    window.__forceBag = false;
+    const d = Profile.d; d.bagSkin = (d.bagSkin || 0) + 1; d.bagTool = (d.bagTool || 0) + 1; d.bagsFound = (d.bagsFound || 0) + 1; Profile.save();
+    HUD.banner('Something is jingling inside...', '', 1.2); this.bells(0.5);
+    setTimeout(() => this.show(), 800);
+  },
+  bells(v) { try { Sfx.init(); [1568, 1760, 2093, 1760, 2349].forEach((f, i) => Sfx.tone(f, 0.18, 'triangle', 0.05 * v, 0, i * 0.07)); } catch (e) { /* no sound */ } },
+  show() {
+    if (!$('skinFind').hidden || !$('ticket').hidden) { setTimeout(() => this.show(), 600); return; }   // never on top of another reveal
+    const d = Profile.d;
+    $('gbLeft').textContent = (d.bagSkin > 1 || d.bagTool > 1) ? 'You have ' + d.bagSkin + ' free skin' + (d.bagSkin === 1 ? '' : 's') + ' and ' + d.bagTool + ' free harvesting tool' + (d.bagTool === 1 ? '' : 's') + ' to pick.' : '';
+    if (Match.state === 'play' && !Net.inMatch) { Match.paused = true; if (document.pointerLockElement) document.exitPointerLock(); }
+    else if (document.pointerLockElement) document.exitPointerLock();
+    $('giftBag').hidden = false; Sfx.init();
+    [784, 988, 1175, 1568, 1175, 1568, 1976].forEach((f, i) => Sfx.tone(f, i === 6 ? 0.8 : 0.2, 'triangle', 0.14, 0, 0.25 + i * 0.13));
+    [392, 494, 587].forEach(f => Sfx.tone(f, 1.3, 'sine', 0.08, 0, 1.1));
+    this.bells(1);
+  },
+  close() { $('giftBag').hidden = true; if (Match.state === 'play') Match.paused = false; HUD.dirty = true; },
+  // take a free item from the bag (from the Shop's buy button)
+  claim(it) {
+    const d = Profile.d; if (!bagFree(it)) return false;
+    if (it.cat === 'outfit') d.bagSkin--; else d.bagTool--;
+    d.owned[it.cat + ':' + it.id] = true; d.eq[it.cat] = it.id; Profile.save(); return true;
+  },
+  // the landing announcement: once per match, when you first touch the ground after the bus
+  told: -1,
+  landed() {
+    if (!GIFT_BAG_MODES.includes(Match.mode)) return;
+    if (this.told === Match.serial) return; this.told = Match.serial;
+    const d = Profile.d, el = $('bagBanner'), have = (d.bagSkin || 0) + (d.bagTool || 0) > 0;
+    $('bbSub').innerHTML = have ? 'You have an unopened bag! Pick your free skin and harvesting tool in the <b>Item Shop</b>.'
+      : 'Hidden in <b>1 in 1,000 Battle Royale chests</b>: open it for <b>1 free Shop skin</b> + <b>1 free harvesting tool</b>.';
+    clearTimeout(this._t); const serial = Match.serial;
+    this._t = setTimeout(() => {   // after the landing messages (First to land!, +XP) have cleared
+      if (Match.state !== 'play' || Match.serial !== serial) return;
+      el.classList.remove('go'); void el.offsetWidth; el.hidden = false; el.classList.add('go'); this.bells(0.8);
+      this._t = setTimeout(() => { el.hidden = true; el.classList.remove('go'); }, 7000);
+    }, 2600);
+  },
+  hide() { clearTimeout(this._t); const el = $('bagBanner'); if (el) { el.hidden = true; el.classList.remove('go'); } },
+};
 
 // Baked from assets/car.glb by tools/convert_car.py (badges removed).
 // Model: "Goodbye And Good Riddance Nissan Car FBX" by PixelGTT, https://sketchfab.com/3d-models/goodbye-and-good-riddance-nissan-car-fbx-ba71611bcba3445db89287411ca85c87
@@ -10709,7 +10867,7 @@ const Match = {
     }
     if (this.mode !== 'rumble' && this.mode !== 'tutorial') for (const v of W.vaults) this.spawnVault(v);
     for (const a of actors) if (!this.build && !a.npc) { a.overMax = 50; a.over = 50; }
-    this.time = 0; this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false;
+    this.time = 0; this.serial = (this.serial || 0) + 1; GiftBag.hide(); this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false;
     Storm.init(this.mode);
     if (this.mode === 'tutorial') Tutorial.setup();
     else if (this.mode === 'playground') Playground.start();
@@ -10732,7 +10890,7 @@ const Match = {
       }
     }
     }
-    this.time = this.time || 0; this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; if (Net.guest) { this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false; }
+    this.time = this.time || 0; this.serial = (this.serial || 0) + 1; GiftBag.hide(); this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; if (Net.guest) { this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false; }
     if (this.mode !== 'rumble' && this.mode !== 'playground') player.shield = 50;   // everyone drops in with half a shield
     LiveEvent.init(this.mode); if (Net.inMatch || this.mode === 'tutorial') LiveEvent.state = 'off'; else Creatures.spawn();
     if (this.mode === 'playground') { LiveEvent.state = 'off'; stormMesh.visible = false; }
@@ -13605,10 +13763,10 @@ const Input = {
   // menus: the D-pad or left stick moves a highlight between buttons, A presses it, B goes back, LB / RB change tab
   padMenu(dt) {
     const pd = this.pad; if (!pd.gp) return;
-    const root = ['settings', 'tutAsk', 'tutEnd', 'skinFind', 'ticket', 'results', 'death', 'pause', 'mpPanel', 'armDlg', 'lobby'].map(id => $(id)).find(el => el && !el.hidden); if (!root) return;
+    const root = ['settings', 'tutAsk', 'tutEnd', 'skinFind', 'giftBag', 'ticket', 'results', 'death', 'pause', 'mpPanel', 'armDlg', 'lobby'].map(id => $(id)).find(el => el && !el.hidden); if (!root) return;
     const els = [...root.querySelectorAll('button, [data-id], [data-mode], [data-isl], [data-f], [data-cat], [data-build], [data-body], input')].filter(el => el.offsetParent !== null && !el.disabled && el.getBoundingClientRect().width > 4);
     if (!els.length) return;
-    if (!pd.focus || !els.includes(pd.focus)) { if (pd.focus) pd.focus.classList.remove('padfocus'); pd.focus = els.find(el => /readyBtn|resumeBtn|rLobbyBtn|specBtn|tkBtn|sfEquip/.test(el.id)) || els[0]; if (pd.on) pd.focus.classList.add('padfocus'); }
+    if (!pd.focus || !els.includes(pd.focus)) { if (pd.focus) pd.focus.classList.remove('padfocus'); pd.focus = els.find(el => /readyBtn|resumeBtn|rLobbyBtn|specBtn|tkBtn|gbBtn|sfEquip/.test(el.id)) || els[0]; if (pd.on) pd.focus.classList.add('padfocus'); }
     let dx = 0, dy = 0; pd.navT -= dt;
     for (const i of pd.hit) { if (i === 12) dy = -1; if (i === 13) dy = 1; if (i === 14) dx = -1; if (i === 15) dx = 1; }
     if (!dx && !dy && pd.navT <= 0 && Math.hypot(pd.mx, pd.mz) > 0.6) { if (Math.abs(pd.mx) > Math.abs(pd.mz)) dx = Math.sign(pd.mx); else dy = -Math.sign(pd.mz); }
@@ -14953,7 +15111,7 @@ const Players = {
 // the move each skin shows off with when you equip it (or try it on) in the lobby
 // The Item Shop only sells these (while they're on sale: the Christmas ones leave after the Christmas Takeover).
 // Everything else stays with the players who own it. Battle Pass holders pick their free skin from these too.
-const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
+const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'pickaxe:treeaxe', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)
@@ -15280,6 +15438,7 @@ const Lobby = {
   },
   buy(cat, id) {
     const it = cosById(cat, id), d = Profile.d, msg = $('shopMsg'), price = itemPrice(it); Sfx.init();
+    if (GiftBag.claim(it)) { Sfx.chest(); msg.textContent = it.name + ' is yours free from Santa\'s Gift Bag, and equipped.'; this.refresh(); return; }
     if (passFree(it)) { Profile.claimPassSkin(it); Sfx.chest(); msg.textContent = it.name + ' is yours for free with the Battle Pass, and equipped.'; this.refresh(); return; }
     if (Profile.unlocked(it)) { d.eq[cat] = id; Profile.save(); msg.textContent = it.name + ' equipped.' + (cat === 'car' ? ' Get into any car to drive it.' : ''); this.refresh(); return; }
     if (it.limitedSeason != null && Season.id() > it.limitedSeason) { msg.textContent = it.name + ' was only available in ' + Season.name(it.limitedSeason) + '.'; return; }
@@ -15320,6 +15479,7 @@ const Lobby = {
     if (!it.unlock) feats.push('Included with every account');
     if (Profile.ticket() && !Profile.owns(it) && it.unlock) feats.unshift('Included with your Music Concert Ticket until ' + Season.name() + ' ends');
     if (passFree(it)) feats.unshift('Free with your Battle Pass: one skin each season');
+    if (bagFree(it)) feats.unshift('Free from your Santa\'s Gift Bag');
     feats.push('Cosmetic only, no gameplay advantage');
     $('shopFeats').innerHTML = feats.map(f => '<li>' + esc(f) + '</li>').join('');
     const pr = $('shopPrice').parentElement; pr.classList.toggle('owned', own);
@@ -15327,6 +15487,7 @@ const Lobby = {
     const btn = $('buyBtn'); btn.textContent = own ? (eq ? 'Equipped' : 'Equip') : 'Buy for ' + price.toLocaleString();
     btn.className = 'buy' + (own && eq ? ' owned' : own ? ' equip' : ''); btn.disabled = own && eq;
     if (passFree(it)) { pr.classList.remove('owned'); pr.innerHTML = '<b id="shopPrice">FREE</b>'; btn.textContent = 'Claim free · Battle Pass'; btn.className = 'buy equip'; btn.disabled = false; }
+    if (bagFree(it)) { pr.classList.remove('owned'); pr.innerHTML = '<b id="shopPrice">FREE</b>'; btn.textContent = 'Take free · Gift Bag'; btn.className = 'buy equip'; btn.disabled = false; }
     const coded = !own && Object.values(SKIN_CODES).includes(sel.cat + ':' + sel.id); $('codeBox').hidden = false; $('codeLink').textContent = coded ? 'Have a code for this skin?' : 'Have a code? Redeem it';   // (always there: codes also give FortBux)
   },
   lockerView() {
@@ -15406,7 +15567,7 @@ const Lobby = {
         .sort((a, b) => (featured(b) && this.shopFilter === 'all') - (featured(a) && this.shopFilter === 'all') || order.indexOf(a.cat) - order.indexOf(b.cat) || a.r - b.r || a.name.localeCompare(b.name));
       $('shopGrid').innerHTML = (this.shopFilter === 'xmas' ? XmasLobby.shopHead() : '') + list.map(c => {
         const own = Profile.unlocked(c), eq = d.eq[c.cat] === c.id, on = this.shopSel.cat === c.cat && this.shopSel.id === c.id, rc = c.premium ? '#ffd23a' : RARITY[c.r].css;
-        const foot = passFree(c) ? '<span class="scard-foot free">FREE · Pass</span>' : eq ? '<span class="scard-foot eq">Equipped</span>' : own ? '<span class="scard-foot owned">Owned</span>' : `<span class="scard-foot"><i class="coin"></i>${itemPrice(c).toLocaleString()}</span>`;
+        const foot = bagFree(c) ? '<span class="scard-foot free">FREE · Gift Bag</span>' : passFree(c) ? '<span class="scard-foot free">FREE · Pass</span>' : eq ? '<span class="scard-foot eq">Equipped</span>' : own ? '<span class="scard-foot owned">Owned</span>' : `<span class="scard-foot"><i class="coin"></i>${itemPrice(c).toLocaleString()}</span>`;
         const cat = COS_CATS.find(x => x[0] === c.cat)[1];
         return `<button class="scard ${on ? 'on' : ''}${c.xmas ? ' xm' : ''}" data-cat="${c.cat}" data-id="${c.id}" style="--rc:${rc}">${c.premium ? '<span class="prem">PREMIUM</span>' : ''}${c.xmas ? '<span class="xm-lim">LIMITED</span>' : ''}<span class="scard-art">${this.shopIcon(c.cat, c)}</span><span class="scard-body"><b>${esc(c.name)}</b><span>${c.premium ? 'Premium' : RARITY[c.r].name} · ${cat}</span></span>${foot}</button>`;
       }).join('');
@@ -15836,6 +15997,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T18:10Z', kind: 'large', title: "Santa's Gift Bag and Santa's Tree Axe", notes: [
+    'El Grinch now has an unlock code: type it under Have a code? in the Item Shop.',
+    "New: Santa's Gift Bag. 1 in every 1,000 chests you open in Battle Royale (Solo, Duos, Trios or Squads) holds one. Each bag gives you one free skin and one free harvesting tool from the Item Shop: pick them in the Shop with the Take free button.",
+    'A big banner tells you about it each time you land in a Battle Royale match, and reminds you if you have a bag waiting.',
+    "New in the Item Shop: Santa's Tree Axe, a harvesting tool with a red axe head, a shiny silver blade, a wooden handle, a red-and-white wrapped grip and a gold end. 800 FortBux.",
+  ] },
   { date: '2026-12-10T17:39Z', kind: 'small', title: 'New Med-Kit, no more confetti or Music Concert Ticket', notes: [
     'The Med-Kit has a new look: a white hinged case with a red cross on the front and yellow hinges along the top.',
     'Opening a chest no longer sprays confetti. You still hear it pop open.',
@@ -16277,6 +16444,7 @@ function boot() {
   $('resumeBtn').addEventListener('click', () => togglePause());
   $('pgBackBtn').addEventListener('click', () => { togglePause(); Playground.home(player); });
   $('tkBtn').addEventListener('click', () => Ticket.close());
+  $('gbBtn').addEventListener('click', () => GiftBag.close()); $('gbBag').innerHTML = BAG_SVG; $('bbBag').innerHTML = BAG_SVG;
   $('sfEquip').addEventListener('click', () => ChestSkin.close(true)); $('sfBtn').addEventListener('click', () => ChestSkin.close(false));
   $('quitBtn').addEventListener('click', () => { Match.paused = false; $('pause').hidden = true; if (!Match.hasWinner) { Match.recount(); if (player && player.alive && Match.mode !== 'rumble' && !player.placement) player.placement = Math.max(2, Match.teamsAlive); Match.result = { win: false, left: true }; } Match.showResults(); });
   $('specBtn').addEventListener('click', () => { $('death').hidden = true; });
@@ -16379,7 +16547,7 @@ const Guard = {
 function step(now) {
   let dt = Math.min(0.05, Math.max(0.0005, (now - lastFrame) / 1000)); lastFrame = now;
   Input.pollPad();
-  if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('skinFind').hidden || !$('tutEnd').hidden) Input.padMenu(dt);
+  if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('giftBag').hidden || !$('skinFind').hidden || !$('tutEnd').hidden) Input.padMenu(dt);
   LobbyMusic.sync();
   if (Match.state === 'lobby' || Match.state === 'loading') { Guard.run('armory', () => Armory.tick(dt)); Guard.run('gift hour', () => GiftHour.lobby()); Lobby.render(dt); return; }
   if (Match.paused && !Net.inMatch) { renderer.render(scene, camera); return; }   // a shared match keeps running while you are in the menu

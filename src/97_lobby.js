@@ -4,7 +4,7 @@
 // the move each skin shows off with when you equip it (or try it on) in the lobby
 // The Item Shop only sells these (while they're on sale: the Christmas ones leave after the Christmas Takeover).
 // Everything else stays with the players who own it. Battle Pass holders pick their free skin from these too.
-const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
+const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'pickaxe:treeaxe', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)
@@ -331,6 +331,7 @@ const Lobby = {
   },
   buy(cat, id) {
     const it = cosById(cat, id), d = Profile.d, msg = $('shopMsg'), price = itemPrice(it); Sfx.init();
+    if (GiftBag.claim(it)) { Sfx.chest(); msg.textContent = it.name + ' is yours free from Santa\'s Gift Bag, and equipped.'; this.refresh(); return; }
     if (passFree(it)) { Profile.claimPassSkin(it); Sfx.chest(); msg.textContent = it.name + ' is yours for free with the Battle Pass, and equipped.'; this.refresh(); return; }
     if (Profile.unlocked(it)) { d.eq[cat] = id; Profile.save(); msg.textContent = it.name + ' equipped.' + (cat === 'car' ? ' Get into any car to drive it.' : ''); this.refresh(); return; }
     if (it.limitedSeason != null && Season.id() > it.limitedSeason) { msg.textContent = it.name + ' was only available in ' + Season.name(it.limitedSeason) + '.'; return; }
@@ -371,6 +372,7 @@ const Lobby = {
     if (!it.unlock) feats.push('Included with every account');
     if (Profile.ticket() && !Profile.owns(it) && it.unlock) feats.unshift('Included with your Music Concert Ticket until ' + Season.name() + ' ends');
     if (passFree(it)) feats.unshift('Free with your Battle Pass: one skin each season');
+    if (bagFree(it)) feats.unshift('Free from your Santa\'s Gift Bag');
     feats.push('Cosmetic only, no gameplay advantage');
     $('shopFeats').innerHTML = feats.map(f => '<li>' + esc(f) + '</li>').join('');
     const pr = $('shopPrice').parentElement; pr.classList.toggle('owned', own);
@@ -378,6 +380,7 @@ const Lobby = {
     const btn = $('buyBtn'); btn.textContent = own ? (eq ? 'Equipped' : 'Equip') : 'Buy for ' + price.toLocaleString();
     btn.className = 'buy' + (own && eq ? ' owned' : own ? ' equip' : ''); btn.disabled = own && eq;
     if (passFree(it)) { pr.classList.remove('owned'); pr.innerHTML = '<b id="shopPrice">FREE</b>'; btn.textContent = 'Claim free · Battle Pass'; btn.className = 'buy equip'; btn.disabled = false; }
+    if (bagFree(it)) { pr.classList.remove('owned'); pr.innerHTML = '<b id="shopPrice">FREE</b>'; btn.textContent = 'Take free · Gift Bag'; btn.className = 'buy equip'; btn.disabled = false; }
     const coded = !own && Object.values(SKIN_CODES).includes(sel.cat + ':' + sel.id); $('codeBox').hidden = false; $('codeLink').textContent = coded ? 'Have a code for this skin?' : 'Have a code? Redeem it';   // (always there: codes also give FortBux)
   },
   lockerView() {
@@ -457,7 +460,7 @@ const Lobby = {
         .sort((a, b) => (featured(b) && this.shopFilter === 'all') - (featured(a) && this.shopFilter === 'all') || order.indexOf(a.cat) - order.indexOf(b.cat) || a.r - b.r || a.name.localeCompare(b.name));
       $('shopGrid').innerHTML = (this.shopFilter === 'xmas' ? XmasLobby.shopHead() : '') + list.map(c => {
         const own = Profile.unlocked(c), eq = d.eq[c.cat] === c.id, on = this.shopSel.cat === c.cat && this.shopSel.id === c.id, rc = c.premium ? '#ffd23a' : RARITY[c.r].css;
-        const foot = passFree(c) ? '<span class="scard-foot free">FREE · Pass</span>' : eq ? '<span class="scard-foot eq">Equipped</span>' : own ? '<span class="scard-foot owned">Owned</span>' : `<span class="scard-foot"><i class="coin"></i>${itemPrice(c).toLocaleString()}</span>`;
+        const foot = bagFree(c) ? '<span class="scard-foot free">FREE · Gift Bag</span>' : passFree(c) ? '<span class="scard-foot free">FREE · Pass</span>' : eq ? '<span class="scard-foot eq">Equipped</span>' : own ? '<span class="scard-foot owned">Owned</span>' : `<span class="scard-foot"><i class="coin"></i>${itemPrice(c).toLocaleString()}</span>`;
         const cat = COS_CATS.find(x => x[0] === c.cat)[1];
         return `<button class="scard ${on ? 'on' : ''}${c.xmas ? ' xm' : ''}" data-cat="${c.cat}" data-id="${c.id}" style="--rc:${rc}">${c.premium ? '<span class="prem">PREMIUM</span>' : ''}${c.xmas ? '<span class="xm-lim">LIMITED</span>' : ''}<span class="scard-art">${this.shopIcon(c.cat, c)}</span><span class="scard-body"><b>${esc(c.name)}</b><span>${c.premium ? 'Premium' : RARITY[c.r].name} · ${cat}</span></span>${foot}</button>`;
       }).join('');

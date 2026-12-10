@@ -615,6 +615,7 @@ function pickModel(id, parent) {
   });
   parent.add(m);
   if (id === 'candycane') parent.add(CandyCane.mesh());   // the candy cane itself (src/34f_candycane.js)
+  if (id === 'treeaxe') parent.add(TreeAxe.mesh());   // Santa's Tree Axe: the uploaded hatchet (src/34j_treeaxe.js)
 }
 // Tube between two points (for glider frames)
 function tubeGeo(a, b, r) {

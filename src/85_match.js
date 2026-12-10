@@ -234,7 +234,7 @@ const Match = {
     }
     if (this.mode !== 'rumble' && this.mode !== 'tutorial') for (const v of W.vaults) this.spawnVault(v);
     for (const a of actors) if (!this.build && !a.npc) { a.overMax = 50; a.over = 50; }
-    this.time = 0; this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false;
+    this.time = 0; this.serial = (this.serial || 0) + 1; GiftBag.hide(); this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false;
     Storm.init(this.mode);
     if (this.mode === 'tutorial') Tutorial.setup();
     else if (this.mode === 'playground') Playground.start();
@@ -257,7 +257,7 @@ const Match = {
       }
     }
     }
-    this.time = this.time || 0; this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; if (Net.guest) { this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false; }
+    this.time = this.time || 0; this.serial = (this.serial || 0) + 1; GiftBag.hide(); this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; if (Net.guest) { this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false; }
     if (this.mode !== 'rumble' && this.mode !== 'playground') player.shield = 50;   // everyone drops in with half a shield
     LiveEvent.init(this.mode); if (Net.inMatch || this.mode === 'tutorial') LiveEvent.state = 'off'; else Creatures.spawn();
     if (this.mode === 'playground') { LiveEvent.state = 'off'; stormMesh.visible = false; }
