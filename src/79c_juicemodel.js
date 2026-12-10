@@ -62,7 +62,7 @@ const JuiceModel = {
     for (let i = 0; i < N; i++) { _jzM.copy(this.inv[i]).invert().decompose(_jzV, _jzQ, _jzS); P.push(_jzV.clone()); Q.push(_jzQ.clone()); }
     let top = 0; for (const p of P) top = Math.max(top, p.y);
     this.k = this.height / Math.max(0.5, top);
-    const B0 = P.map(p => p.clone());   // as made, before turning
+    const B0 = P.map(p => p.clone()), Q0 = Q.map(q => q.clone());   // as made, before turning
     for (const p of P) p.multiplyScalar(this.k);
     // the normal body at rest (the shape every animation is measured from)
     const T = CharModel.restRig('average'); T.root.updateMatrixWorld(true);
@@ -77,6 +77,12 @@ const JuiceModel = {
       const a = _jzV.subVectors(P[idx[al[0]]], P[i]).normalize(), b = _jzV2.subVectors(gP[al[1]], gP[gn]).normalize();
       const s = _jzQ.setFromUnitVectors(a, b);
       for (const d of below(i)) { if (d !== i) P[d].sub(P[i]).applyQuaternion(s).add(P[i]); Q[d].premultiply(s); }
+    }
+    // a body whose toe bones sit higher or lower in the boot than the normal body's would have its boots tipped toes-up by
+    // that lining up: it keeps its feet (and toes) turned as they were made, flat on the ground, in the same place on the leg
+    if (this.ownFeet) for (const n of ['LeftFoot', 'RightFoot']) {
+      const i = idx[n]; if (i == null) continue; const c = Q0[i].clone().multiply(Q[i].clone().invert());
+      for (const d of below(i)) { if (d !== i) P[d].sub(P[i]).applyQuaternion(c).add(P[i]); Q[d].premultiply(c); }
     }
     this.P = P; this.Q = Q;
     // what each bone keeps: mapped bones keep their turn relative to the normal bone, the others keep their place on the parent

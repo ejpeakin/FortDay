@@ -13,6 +13,7 @@ const ElfModel = Object.assign(Object.create(JuiceModel), {
   // their spine bones run dead straight up the middle of the body, so bending them to the normal body's curved spine at
   // rest hunched them forward and tipped the head: the back and neck keep their own shape, only the arms and legs are lined up
   ownSpine: ['Spine', 'Spine1', 'Spine2', 'Neck'],
+  ownFeet: true,   // their boots keep the angle they were made with (lined up to the normal feet, the toes pointed up)
   wanted(R) { return !R.lite && R.outfitId === 'santaslave'; },
   variant() { return ''; },
   // the backpack hangs on the hidden normal body's back, which is taller than the elf (his head sits 20 cm lower): move it
@@ -36,7 +37,7 @@ const SantaModel = Object.assign(Object.create(ElfModel), {
 // gives it one with the same bone names (left is +x), paints his green fur and gives him a face (assets/grinch.glb).
 // He is narrow at the shoulders and round below, so the backpack sits lower and closer in.
 const GrinchModel = Object.assign(Object.create(ElfModel), {
-  state: 'idle', geos: [], key: 'grinchBody', url: 'assets/grinch.glb', height: 1.92, label: 'El Grinch', map: null, alias: null, packScale: 0.85, packBack: -0.05, packDown: 0.1,
+  state: 'idle', geos: [], key: 'grinchBody', url: 'assets/grinch.glb', height: 1.92, label: 'El Grinch', map: null, alias: null, ownFeet: false, packScale: 0.85, packBack: -0.05, packDown: 0.1,
   wanted(R) { return !R.lite && R.outfitId === 'grinch'; },
   geosFor(v) { return this._withTuft || (this._withTuft = this.geos.concat([this.tuft()])); },
   // the wispy green curl of hair on top of his head: a thick stem out of the scalp that thins to a point and hooks over to

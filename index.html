@@ -1663,7 +1663,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1210-2018';
+const BUILD_ID = '1210-2054';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -9874,7 +9874,7 @@ const JuiceModel = {
     for (let i = 0; i < N; i++) { _jzM.copy(this.inv[i]).invert().decompose(_jzV, _jzQ, _jzS); P.push(_jzV.clone()); Q.push(_jzQ.clone()); }
     let top = 0; for (const p of P) top = Math.max(top, p.y);
     this.k = this.height / Math.max(0.5, top);
-    const B0 = P.map(p => p.clone());   // as made, before turning
+    const B0 = P.map(p => p.clone()), Q0 = Q.map(q => q.clone());   // as made, before turning
     for (const p of P) p.multiplyScalar(this.k);
     // the normal body at rest (the shape every animation is measured from)
     const T = CharModel.restRig('average'); T.root.updateMatrixWorld(true);
@@ -9889,6 +9889,12 @@ const JuiceModel = {
       const a = _jzV.subVectors(P[idx[al[0]]], P[i]).normalize(), b = _jzV2.subVectors(gP[al[1]], gP[gn]).normalize();
       const s = _jzQ.setFromUnitVectors(a, b);
       for (const d of below(i)) { if (d !== i) P[d].sub(P[i]).applyQuaternion(s).add(P[i]); Q[d].premultiply(s); }
+    }
+    // a body whose toe bones sit higher or lower in the boot than the normal body's would have its boots tipped toes-up by
+    // that lining up: it keeps its feet (and toes) turned as they were made, flat on the ground, in the same place on the leg
+    if (this.ownFeet) for (const n of ['LeftFoot', 'RightFoot']) {
+      const i = idx[n]; if (i == null) continue; const c = Q0[i].clone().multiply(Q[i].clone().invert());
+      for (const d of below(i)) { if (d !== i) P[d].sub(P[i]).applyQuaternion(c).add(P[i]); Q[d].premultiply(c); }
     }
     this.P = P; this.Q = Q;
     // what each bone keeps: mapped bones keep their turn relative to the normal bone, the others keep their place on the parent
@@ -10274,6 +10280,7 @@ const ElfModel = Object.assign(Object.create(JuiceModel), {
   // their spine bones run dead straight up the middle of the body, so bending them to the normal body's curved spine at
   // rest hunched them forward and tipped the head: the back and neck keep their own shape, only the arms and legs are lined up
   ownSpine: ['Spine', 'Spine1', 'Spine2', 'Neck'],
+  ownFeet: true,   // their boots keep the angle they were made with (lined up to the normal feet, the toes pointed up)
   wanted(R) { return !R.lite && R.outfitId === 'santaslave'; },
   variant() { return ''; },
   // the backpack hangs on the hidden normal body's back, which is taller than the elf (his head sits 20 cm lower): move it
@@ -10297,7 +10304,7 @@ const SantaModel = Object.assign(Object.create(ElfModel), {
 // gives it one with the same bone names (left is +x), paints his green fur and gives him a face (assets/grinch.glb).
 // He is narrow at the shoulders and round below, so the backpack sits lower and closer in.
 const GrinchModel = Object.assign(Object.create(ElfModel), {
-  state: 'idle', geos: [], key: 'grinchBody', url: 'assets/grinch.glb', height: 1.92, label: 'El Grinch', map: null, alias: null, packScale: 0.85, packBack: -0.05, packDown: 0.1,
+  state: 'idle', geos: [], key: 'grinchBody', url: 'assets/grinch.glb', height: 1.92, label: 'El Grinch', map: null, alias: null, ownFeet: false, packScale: 0.85, packBack: -0.05, packDown: 0.1,
   wanted(R) { return !R.lite && R.outfitId === 'grinch'; },
   geosFor(v) { return this._withTuft || (this._withTuft = this.geos.concat([this.tuft()])); },
   // the wispy green curl of hair on top of his head: a thick stem out of the scalp that thins to a point and hooks over to
@@ -16457,6 +16464,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T20:56Z', kind: 'fix', title: "Santa's and Santa's Slave's boots stand flat", notes: [
+    "Santa's and Santa's Slave's boots no longer tip up at the toes: they stand flat on the ground, and stay that way while they run.",
+  ] },
   { date: '2026-12-10T20:21Z', kind: 'large', title: 'Meet the Barter Bot, a Rookie Boost, and fewer chests', notes: [
     'New: the Barter Bot, a trading robot standing in the exact middle of the island in Battle Royale (Solo, Duos, Trios and Squads). His name floats over his head.',
     'Walk up to him and press E (X on a controller) to trade. Swap ammo for an SMG, a rifle or a pump, heavy ammo and metal for a sniper, rockets and brick for an RPG, wood for Shield Potions or ammo, brick for a Med-Kit, metal to make the weapon you hold one rarity better, or sell him the weapon you hold for ammo and metal.',

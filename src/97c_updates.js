@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T20:56Z', kind: 'fix', title: "Santa's and Santa's Slave's boots stand flat", notes: [
+    "Santa's and Santa's Slave's boots no longer tip up at the toes: they stand flat on the ground, and stay that way while they run.",
+  ] },
   { date: '2026-12-10T20:21Z', kind: 'large', title: 'Meet the Barter Bot, a Rookie Boost, and fewer chests', notes: [
     'New: the Barter Bot, a trading robot standing in the exact middle of the island in Battle Royale (Solo, Duos, Trios and Squads). His name floats over his head.',
     'Walk up to him and press E (X on a controller) to trade. Swap ammo for an SMG, a rifle or a pump, heavy ammo and metal for a sniper, rockets and brick for an RPG, wood for Shield Potions or ammo, brick for a Med-Kit, metal to make the weapon you hold one rarity better, or sell him the weapon you hold for ammo and metal.',
