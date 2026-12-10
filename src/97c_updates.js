@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T19:17Z', kind: 'small', title: "El Grinch's hair and frown, and a drone that builds your skin", notes: [
+    'El Grinch now has his wispy green curl of hair on top of his head. It moves with him.',
+    'El Grinch now frowns instead of grinning.',
+    "When you pick a skin in the lobby, the drone from eliminations flies over the stage, shines its beam down with three glowing rings, and builds your character up out of little blue blocks from the feet up. Then there's a flash, your new skin stands there, and the drone flies off.",
+  ] },
   { date: '2026-12-10T18:57Z', kind: 'small', title: 'No katanas in Battle Royale, a new Gift Bag find, and long jumps online', notes: [
     'The Japanese Katana no longer turns up in chests in Battle Royale (Solo, Duos, Trios and Squads). You can still find it in Storm Rumble and grab it in Playground.',
     "Finding Santa's Gift Bag now plays right over the game, with no background and no pause: a gold flash, a band of light with lightning at the sides, the sack drops in and pops its presents out, and big gold letters say YOU FOUND SANTA'S GIFT BAG. It fades away on its own.",

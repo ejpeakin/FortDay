@@ -38,4 +38,36 @@ const SantaModel = Object.assign(Object.create(ElfModel), {
 const GrinchModel = Object.assign(Object.create(ElfModel), {
   state: 'idle', geos: [], key: 'grinchBody', url: 'assets/grinch.glb', height: 1.92, label: 'El Grinch', map: null, alias: null, packScale: 0.85, packBack: -0.05, packDown: 0.1,
   wanted(R) { return !R.lite && R.outfitId === 'grinch'; },
+  geosFor(v) { return this._withTuft || (this._withTuft = this.geos.concat([this.tuft()])); },
+  // the wispy green curl of hair on top of his head: a thick stem out of the scalp that thins to a point and hooks over to
+  // one side, with two finer wisps beside it, the same green as his fur at the root and lighter at the tips. It is skinned
+  // to his head bone, so it nods, turns and dances with his head.
+  tuft() {
+    const pos = [], nor = [], col = [], ind = [], hb = this.idx.Head || 0;
+    const B = new THREE.Vector3(0, 1.606, -0.152), root = new THREE.Color(0x5e9a26), tip = new THREE.Color(0xb4e070), c = new THREE.Color();
+    const strand = (pts, r0, r1, flare) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2]).add(B))), seg = 36, rad = 8;
+      const g = new THREE.TubeGeometry(curve, seg, 1, rad, false), gp = g.attributes.position, gn = g.attributes.normal, base = pos.length / 3, P = new THREE.Vector3();
+      for (let i = 0; i < gp.count; i++) {
+        const u = Math.floor(i / (rad + 1)) / seg; curve.getPointAt(u, P);
+        const r = r1 + (r0 - r1) * Math.pow(1 - u, 1.4) + flare * Math.pow(Math.max(0, 1 - u * 5), 2);   // thick at the root, a point at the tip
+        pos.push(P.x + (gp.getX(i) - P.x) * r, P.y + (gp.getY(i) - P.y) * r, P.z + (gp.getZ(i) - P.z) * r);
+        nor.push(gn.getX(i), gn.getY(i), gn.getZ(i));
+        c.copy(root).lerp(tip, Math.min(1, u * 1.25)); col.push(c.r, c.g, c.b);
+      }
+      const gi = g.index; for (let i = 0; i < gi.count; i++) ind.push(base + gi.getX(i));
+      g.dispose();
+    };
+    strand([[0, -0.012, 0], [0.004, 0.05, 0.002], [-0.004, 0.1, 0], [0.012, 0.145, -0.004], [0.045, 0.168, -0.006], [0.072, 0.158, -0.004], [0.078, 0.132, 0]], 0.02, 0.003, 0.016);   // the main curl
+    strand([[-0.004, -0.008, 0.004], [-0.012, 0.05, 0.006], [-0.026, 0.098, 0.004], [-0.022, 0.135, 0], [-0.004, 0.152, -0.002]], 0.008, 0.0015, 0.006);   // a wisp to the left
+    strand([[0.006, -0.008, -0.006], [0.018, 0.04, -0.008], [0.03, 0.078, -0.01], [0.05, 0.1, -0.008]], 0.007, 0.0015, 0.005);   // a short one to the right
+    const g = new THREE.BufferGeometry(), n = pos.length / 3;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(ind);
+    const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { si[i * 4] = hb; sw[i * 4] = 1; }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    return g;
+  },
 });

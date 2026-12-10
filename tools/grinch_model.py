@@ -10,7 +10,7 @@ Head, LeftArm, LeftForeArm, LeftHand, LeftUpLeg, LeftLeg, LeftFoot, ...; left is
 body bends smoothly along its spine), so it is posed from the normal body every frame like Santa (src/79g_elfmodel.js).
 
 It also paints him (green fur, a lighter muzzle, darker hands and feet) and gives him a face, which the model has none
-of: yellow eyes with red irises under heavy, sly green lids, dark brows, and a wide grin. Colours are per corner, so the
+of: yellow eyes with red irises under heavy, sly green lids, dark brows, and a grumpy frown. Colours are per corner, so the
 file has no texture. The pieces are thinned from 19,000 triangles to about 9,000.
 """
 import json, struct, sys
@@ -179,17 +179,18 @@ for X in (1, -1):
     C[lid] = LID; P[lid] = c + rel[lid] * 1.1
     emit_face(P, N, I, C)
 
-# the grin: a wide dark crescent across the muzzle, its corners curling up into the cheeks
+# the frown: a dark arch across the muzzle, high in the middle with its corners pulled down toward the chin, and a
+# glimpse of his bottom teeth in the middle
 MOUTH, TEETH = lin(0x2a0a08), lin(0xe6dfbe)
 nx, P, N, C = 26, [], [], []
 for k in range(nx + 1):
-    t = -1 + 2 * k / nx; x = 0.092 * t
-    top = 1.405 + 0.034 * t ** 2 + 0.006 * t ** 4; th = 0.011 * (1 - t ** 2) ** 0.7 + 0.0018
+    t = -1 + 2 * k / nx; x = 0.078 * t
+    top = 1.432 - 0.03 * t ** 2 - 0.008 * t ** 4; th = 0.009 * (1 - t ** 2) ** 0.7 + 0.0022
     for kk, yy in enumerate((top, top - th * 0.35, top - th)):
         h = hit(x, yy)
         if h is None: h = hit(x * 0.97, yy)
         sp, sn = h; P.append(sp + sn * 0.0016); N.append(sn)
-        C.append(TEETH if (kk == 0 and abs(t) < 0.75) else MOUTH)
+        C.append(TEETH if (kk == 2 and abs(t) < 0.45) else MOUTH)
 P, N, C = np.array(P), np.array(N), np.array(C)
 I = []
 for k in range(nx):

@@ -172,33 +172,80 @@ const Lobby = {
     const eq = this.viewEq(); this.rigKey = JSON.stringify(eq); if (this.rig) this.scene.remove(this.rig.root); this.rig = makeRig(eq); this.scene.add(this.rig.root);
     const prev = this._outfit; this._outfit = eq.outfit; if (prev && prev !== eq.outfit) this.showOff(eq.outfit);
   },
-  // a new skin on: a spin with a hop, a ring and a column of light in its rarity colour (no emote: the skin just stands there after)
+  // a new skin on: the elimination drone flies in over the stage, shines its beam down with three glowing rings around it,
+  // and builds the character up out of little blue blocks, feet first. A flash, the skin stands there, and the drone
+  // flies off. (It is the drone that breaks players up into blocks when they are eliminated, working the other way round.)
   showOff(id) {
-    const it = cosById('outfit', id), col = (RARITY[it.r] || RARITY[0]).hex;
-    this.show = { t: 0, yaw0: this.fake.yaw };
-    if (this.showFx) { this.scene.remove(this.showFx); this.showFx = null; }
-    if (!Perf.on) {
-      const g = new THREE.Group(), add = m => { g.add(m); return m; };
-      add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, depthWrite: false }))).rotation.x = Math.PI / 2;
-      add(new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 6, 32, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }))).position.y = 3;
-      const N = 60, pos = new Float32Array(N * 3), vel = []; for (let i = 0; i < N; i++) { const a = Math.random() * TAU, r = 0.4 + Math.random() * 0.8; pos.set([Math.cos(a) * r, 0.2 + Math.random() * 0.6, Math.sin(a) * r], i * 3); vel.push([Math.cos(a) * (1 + Math.random() * 2), 2 + Math.random() * 3.5, Math.sin(a) * (1 + Math.random() * 2)]); }
-      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const pts = add(new THREE.Points(pg, new THREE.PointsMaterial({ color: col, size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); pts.userData.vel = vel;
-      g.position.y = 0.02; this.scene.add(g); this.showFx = g;
+    this.showEnd();
+    if (!ElimFX.cubeGeo) ElimFX.init();
+    const S = this.show = { t: 0, yaw0: this.fake.yaw, reveal: 1.85, pts: null, side: Math.random() < 0.5 ? -1 : 1 };
+    const g = S.g = new THREE.Group(); this.scene.add(g);
+    S.drone = ElimFX.makeDrone(); scene.remove(S.drone); g.add(S.drone);
+    const glow = (o) => new THREE.MeshBasicMaterial(Object.assign({ color: 0x7fd4ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }, o));
+    S.core = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 10, 1, true), glow({ color: 0xdff4ff })); g.add(S.core);
+    S.cone = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1, 28, 1, true), glow({ side: THREE.DoubleSide, color: 0x3fa8ff })); g.add(S.cone);
+    S.rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.022, 8, 48), glow({ color: 0xcfeeff })); r.rotation.x = Math.PI / 2; g.add(r); return r; });
+    S.pool = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), glow({ color: 0x4fb8ff })); S.pool.rotation.x = -Math.PI / 2; S.pool.position.y = 0.03; g.add(S.pool);
+    Sfx.init(); Sfx.tone(320, 0.6, 'sawtooth', 0.025, 260); Sfx.tone(1400, 0.2, 'sine', 0.04, 500, 0.55);   // the drone comes in, and its beam switches on
+  },
+  showEnd() {
+    const S = this.show; this.show = null; if (!S || !S.g) return;
+    this.scene.remove(S.g); S.g.traverse(o => { if (o.geometry && o.geometry !== ElimFX.droneGeo && o.geometry !== ElimFX.rotorGeo && o.geometry !== ElimFX.cubeGeo) o.geometry.dispose(); if (o.material && o.material !== ElimFX.droneMat && o.material !== ElimFX.ledMat && o.material !== ElimFX.rotorMat) o.material.dispose(); });
+  },
+  // where the blocks go: points over the skin's body as it stands now (bottom first)
+  showPoints(n) {
+    const R = this.rig, out = [], v = new THREE.Vector3(); R.root.updateMatrixWorld(true);
+    for (const m of [R.shirt, R.mesh]) {
+      if (!m || !m.isSkinnedMesh) continue; m.skeleton.update();
+      const cnt = m.geometry.attributes.position.count, k = m === R.shirt ? Math.round(n * 0.6) : n - out.length;
+      for (let i = 0; i < k; i++) { m.boneTransform(Math.floor(Math.random() * cnt), v); v.applyMatrix4(m.matrixWorld); out.push(v.clone()); }
     }
-    Sfx.init(); [523, 659, 784, 1047].forEach((f, i) => Sfx.tone(f, 0.16, 'triangle', 0.07, 0, i * 0.07));
+    if (!out.length) for (let i = 0; i < n; i++) { const u = Math.random() * TAU, y = Math.random() * 1.85; out.push(new THREE.Vector3(Math.cos(u) * 0.22, y, Math.sin(u) * 0.14)); }
+    return out.sort((a, b) => a.y - b.y);
   },
   showTick(dt, f) {
-    const S = this.show; if (!S) return; S.t += dt; const t = S.t;
-    if (t < 0.9) { const k = t / 0.9, e = 1 - Math.pow(1 - k, 3); f.yaw = S.yaw0 + e * TAU; f.pos.y += Math.sin(k * Math.PI) * 0.35; }   // spin and hop
-    else if (t > 1.7) this.show = null;   // once the light has faded
-    const g = this.showFx; if (g) {
-      const k = Math.min(1, t / 1.1), ring = g.children[0], beam = g.children[1], pts = g.children[2];
-      ring.scale.setScalar(0.6 + k * 1.8); ring.material.opacity = 1 - k; beam.material.opacity = 0.35 * (1 - k); beam.scale.set(1 - k * 0.5, 1, 1 - k * 0.5);
-      const p = pts.geometry.attributes.position, v = pts.userData.vel; for (let i = 0; i < v.length; i++) { v[i][1] -= 6 * dt; p.array[i * 3] += v[i][0] * dt; p.array[i * 3 + 1] = Math.max(0.02, p.array[i * 3 + 1] + v[i][1] * dt); p.array[i * 3 + 2] += v[i][2] * dt; }
-      p.needsUpdate = true; pts.material.opacity = 1 - Math.min(1, t / 1.6);
-      if (t > 1.7) { this.scene.remove(g); this.showFx = null; }
+    const S = this.show; if (!S) return; S.t += dt; const T = S.t, g = S.g, d = S.drone;
+    f.yaw = S.yaw0;   // (stands still while it is built)
+    const hover = 2.6, hx = 0, hz = 0;
+    for (const r of d.userData.rotors) r.rotation.y += dt * 60;
+    if (T < 0.6) { const k = T / 0.6, e = 1 - (1 - k) * (1 - k); d.position.set(lerp(S.side * 5, hx, e), lerp(hover + 5, hover, e), lerp(-2, hz, e)); d.rotation.set(0.25 * (1 - e), S.side * (1 - e) * 0.8, -0.3 * S.side * (1 - e)); }
+    else if (T < 2.15) { d.position.set(hx, hover + Math.sin(T * 6) * 0.04, hz); d.rotation.set(0, d.rotation.y + dt * 0.8, 0); }
+    else { const k = (T - 2.15) / 0.8; d.position.set(hx - S.side * k * k * 6, hover + k * k * 9, hz); d.rotation.set(-0.3 * k, d.rotation.y, 0.25 * S.side * k); }
+    // the beam and its rings: on as the drone stops, off once the skin stands there
+    const beam = T < 0.5 ? 0 : T < 0.75 ? (T - 0.5) / 0.25 : T < S.reveal ? 1 : Math.max(0, 1 - (T - S.reveal) / 0.45);
+    const top = d.position.y - 0.14;
+    S.core.position.set(d.position.x, top / 2, d.position.z); S.core.scale.set(1, top, 1); S.core.material.opacity = 0.85 * beam;
+    S.cone.position.copy(S.core.position); S.cone.scale.set(1, top, 1); S.cone.material.opacity = 0.16 * beam;
+    S.pool.material.opacity = 0.45 * beam;
+    S.rings.forEach((r, i) => { const y = 0.35 + ((T * 0.55 + i / 3) % 1) * 1.75; r.position.set(d.position.x, y, d.position.z); r.scale.setScalar(0.85 + 0.25 * Math.sin(y * 1.8)); r.material.opacity = beam * (0.9 - 0.4 * Math.abs(y - 1.1)); });
+    // the blocks: they stream down the beam and settle over the body from the feet up
+    if (!S.pts && T >= 0.62) {
+      S.pts = this.showPoints(150);
+      const m = S.cubes = new THREE.InstancedMesh(ElimFX.cubeGeo, ElimFX.cubeMat.clone(), S.pts.length); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m);
+      S.bits = S.pts.map((p, i) => ({ p, at: 0.7 + (i / S.pts.length) * 0.95, sz: 0.055 + Math.random() * 0.05, r: Math.random() * TAU, ox: (Math.random() - 0.5) * 0.4, oz: (Math.random() - 0.5) * 0.4 }));
     }
+    if (S.cubes) {
+      const M = _efM, Q = _efQ, E = _efE, P = _efP, Sc = _efS, out = T > S.reveal ? Math.min(1, (T - S.reveal) / 0.4) : 0;
+      S.bits.forEach((b, i) => {
+        const k = Math.max(0, Math.min(1, (T - b.at) / 0.32)), e = k * k * (3 - 2 * k);
+        if (k <= 0) Sc.setScalar(1e-4), P.set(0, -5, 0);
+        else {
+          const sx = d.position.x + b.ox * 0.3, sy = top - 0.05, sz = d.position.z + b.oz * 0.3;
+          P.set(lerp(sx, b.p.x, e) + b.ox * Math.sin(e * Math.PI) * 0.6, lerp(sy, b.p.y, e), lerp(sz, b.p.z, e) + b.oz * Math.sin(e * Math.PI) * 0.6);
+          Sc.setScalar(b.sz * (0.5 + 0.5 * e) * (1 - out) + 1e-4);
+        }
+        E.set(b.r + (1 - e) * 6, b.r * 0.7 + (1 - e) * 4, 0); Q.setFromEuler(E); M.compose(P, Q, Sc); S.cubes.setMatrixAt(i, M);
+      });
+      S.cubes.instanceMatrix.needsUpdate = true; S.cubes.material.opacity = 1 - out;
+      if (!S.tick) S.tick = 0; while (S.tick < S.bits.length && T > S.bits[S.tick].at + 0.3) { if (S.tick % 18 === 0) Sfx.tone(900 + S.tick * 6, 0.05, 'square', 0.018); S.tick++; }
+    }
+    // the flash as the skin appears
+    if (!S.flashed && T >= S.reveal) {
+      S.flashed = true; S.flash = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); S.flash.position.set(0, 1.0, 0); g.add(S.flash);
+      Sfx.tone(600, 0.3, 'triangle', 0.08, 900); [523, 659, 784, 1047].forEach((fq, i) => Sfx.tone(fq, 0.16, 'triangle', 0.06, 0, 0.05 + i * 0.07));
+    }
+    if (S.flash) { const k = Math.min(1, (T - S.reveal) / 0.35); S.flash.scale.setScalar(0.4 + k * 1.4); S.flash.material.opacity = 0.7 * (1 - k); S.flash.visible = k < 1; }
+    if (T > 3.0) this.showEnd();
   },
   render(dt) {
     if (Perf.on && !Opening.on) { this.acc = (this.acc || 0) + dt; if (this.acc < 1 / 30) return; dt = this.acc; this.acc = 0; }   // Performance Mode: the lobby draws at 30 fps
@@ -208,13 +255,13 @@ const Lobby = {
     f.yaw = cat === 'backpack' ? Math.PI + Math.sin(this.t * 0.6) * 0.5 : Math.sin(this.t * 0.4) * 0.45 - 0.2;
     if (cat === 'emote') { if (!f.emote) f.emoteT = 0; f.emote = veq.emote; f.emoteT += dt; } else f.emote = null;
     f.pos.set(0, cat === 'glider' ? 0.6 + Math.sin(this.t * 1.5) * 0.1 : 0, 0);
-    if (this.show && cat !== 'emote' && cat !== 'glider') this.showTick(dt, f); else if (this.show) { this.show = null; }
+    if (this.show && cat !== 'emote' && cat !== 'glider') this.showTick(dt, f); else if (this.show) this.showEnd();
     animateRig(this.rig, f, dt, this.t);
     const showCar = cat === 'car';
     const which = this.tab === 'shop' ? sel.id : this.tab === 'locker' && this.lockSel && this.lockSel.cat === 'car' ? this.lockSel.id : Profile.d.eq.car;
     const xc = showCar && XMAS_CARS[which] ? this.xcar(which) : null;   // the Christmas cars load the first time they are shown
     if (this.xcars) for (const id in this.xcars) this.xcars[id].visible = this.xcars[id] === xc;
-    this.car.visible = showCar && which === 'midnight'; this.limo.visible = showCar && which === 'limo'; this.street.visible = showCar && !xc && which !== 'midnight' && which !== 'limo'; this.rig.root.visible = !showCar;
+    this.car.visible = showCar && which === 'midnight'; this.limo.visible = showCar && which === 'limo'; this.street.visible = showCar && !xc && which !== 'midnight' && which !== 'limo'; this.rig.root.visible = !showCar && !(this.show && this.show.t < this.show.reveal);   // (hidden while the drone builds it)
     if (showCar) {
       const m = which === 'midnight' ? this.car : which === 'limo' ? this.limo : xc || this.street; m.rotation.y += dt * 0.45; for (const w of m.userData.wheels) w.rotation.set(0, w.userData.front ? Math.sin(this.t * 0.8) * 0.3 : 0, 0, 'YXZ');
       if (which === 'sleigh' && XMAS_CARS.sleigh.state === 'ready') sleighDust(this.dust || (this.dust = makeMagicDust(this.scene, 320)), m, 45, dt, 3);   // its magic dust, as it turns
