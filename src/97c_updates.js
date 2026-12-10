@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T16:39Z', kind: 'small', title: 'New look for the Mini Shield Vial', notes: [
+    'The small shield potion is now a little glass jar of light blue shield with a light blue screw lid, in your hand, on the floor and in your inventory.',
+    'It is smaller than the big Shield Potion, so the two are easy to tell apart.',
+  ] },
   { date: '2026-12-10T16:10Z', kind: 'small', title: 'Snowplow in the Shop, and a new Shield Potion', notes: [
     'The Snowplow Pickup is now a regular car in the Item Shop for 2,000 FortBux, all year round. It no longer comes with El Grinch.',
     'If you already own El Grinch, you keep the Snowplow Pickup for free.',
