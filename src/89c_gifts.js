@@ -7,6 +7,14 @@
 //  Supabase), never a guest's typed name. Called from CloudSave.signedIn (src/89b_cloudsave.js).
 // =====================================================================
 const GIFT_ALL_NAMES = ['darthmayo'], GIFT_COINS = 1000000;
+// The owner's account (the database says who: owners and am_owner in supabase/schema.sql, the account with the Players
+// tab) never runs out of FortBux: whenever it drops below half of OWNER_BUX it is filled back up. Called by Lobby.refresh,
+// which runs after every purchase, and once the owner signs in. A guest or any other account is never touched.
+const OWNER_BUX = 10000000;
+function ownerBux() {
+  const d = Profile.d; if (!Players.owner || !Social.user || (d.coins || 0) >= OWNER_BUX / 2) return false;
+  d.coins = OWNER_BUX; Profile.save(); HUD.dirty = true; return true;
+}
 const Gifts = {
   apply(username) {
     if (!username || !GIFT_ALL_NAMES.includes(String(username).toLowerCase())) return false;

@@ -468,6 +468,7 @@ const Lobby = {
   },
   refresh() {
     const d = Profile.d;
+    ownerBux();
     Net.render(); $('buildTag').textContent = 'build ' + BUILD_ID;
     { const newish = !d.tutDone && (d.matches || 0) < 3;
       $('tutBtn').hidden = !!d.tutDone; $('tutBadge').hidden = !newish; $('tutBtn').classList.toggle('new', newish); $('tutBtn').classList.toggle('small', !newish); }

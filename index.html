@@ -1689,7 +1689,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1210-2125';
+const BUILD_ID = '1210-2128';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -14008,6 +14008,14 @@ setInterval(() => CloudSave.tick(), 60000);
 //  Supabase), never a guest's typed name. Called from CloudSave.signedIn (src/89b_cloudsave.js).
 // =====================================================================
 const GIFT_ALL_NAMES = ['darthmayo'], GIFT_COINS = 1000000;
+// The owner's account (the database says who: owners and am_owner in supabase/schema.sql, the account with the Players
+// tab) never runs out of FortBux: whenever it drops below half of OWNER_BUX it is filled back up. Called by Lobby.refresh,
+// which runs after every purchase, and once the owner signs in. A guest or any other account is never touched.
+const OWNER_BUX = 10000000;
+function ownerBux() {
+  const d = Profile.d; if (!Players.owner || !Social.user || (d.coins || 0) >= OWNER_BUX / 2) return false;
+  d.coins = OWNER_BUX; Profile.save(); HUD.dirty = true; return true;
+}
 const Gifts = {
   apply(username) {
     if (!username || !GIFT_ALL_NAMES.includes(String(username).toLowerCase())) return false;
@@ -16092,6 +16100,7 @@ const Lobby = {
   },
   refresh() {
     const d = Profile.d;
+    ownerBux();
     Net.render(); $('buildTag').textContent = 'build ' + BUILD_ID;
     { const newish = !d.tutDone && (d.matches || 0) < 3;
       $('tutBtn').hidden = !!d.tutDone; $('tutBadge').hidden = !newish; $('tutBtn').classList.toggle('new', newish); $('tutBtn').classList.toggle('small', !newish); }
