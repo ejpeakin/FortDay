@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T17:39Z', kind: 'small', title: 'New Med-Kit, no more confetti or Music Concert Ticket', notes: [
+    'The Med-Kit has a new look: a white hinged case with a red cross on the front and yellow hinges along the top.',
+    'Opening a chest no longer sprays confetti. You still hear it pop open.',
+    'The Music Concert Ticket no longer turns up in chests. If you already found one this season, you keep it until the season ends.',
+  ] },
   { date: '2026-12-10T17:16Z', kind: 'small', title: 'Golden mist around chests', notes: [
     'Chests no longer shine a beam of light up into the sky, and neither does loot lying on the floor.',
     'Instead, unopened chests are wrapped in a soft golden mist that drifts around them, so you can still spot them nearby.',

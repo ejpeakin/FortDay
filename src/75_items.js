@@ -216,14 +216,13 @@ function openChest(c, a) {
   if (c.opened) return;
   if (Net.guest && !Net.applying) {   // the host opens it, so everyone sees the same loot
     if (c.asked > Match.time) return; c.asked = Match.time + 1.5; a.chests++; Net.emit({ k: 'chest', x: c.x, z: c.z });
-    if (a === player && !Profile.ticket() && (Math.random() < TICKET_CHANCE || window.__forceTicket)) Ticket.found(c);
     if (a === player) ChestSkin.roll(c);
     return;
   }
   c.opened = true; c.claim = null; if (!Net.applying) a.chests++;
   chestPop(c);
   if (Net.hosting) Net.emit({ k: 'chest', x: c.x, z: c.z, by: a.id });
-  if (Net.guest) { if (Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 110) { FX.burst(c.x, c.y + 0.8, c.z, c.kind === 'exotic' ? 0x2fe0d0 : 0xffd84a, 16, 3, 0.8, 0.12, -1); if (Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest(); } return; }
+  if (Net.guest) { if (Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 110) { if (Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest(); } return; }
   const items = chestLoot(c.kind);
   if (c.katana) { c.katana = false; items.unshift(makeWeapon('katana', 4)); }   // one of this match's five Japanese Katanas
   const near = player && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 110;
@@ -232,10 +231,9 @@ function openChest(c, a) {
     const per = 5;
     items.forEach((it, i) => { const row = Math.floor(i / per), inRow = Math.min(per, items.length - row * per), sp = (i % per - (inRow - 1) / 2) * 0.75, fd = 1.3 + row * 0.8; const x = c.x + fx * fd + fz * sp, z = c.z + fz * fd - fx * sp; Pickups.spawn(it, x, Math.max(c.y, groundAt(x, z, c.y + 0.6)), z); });
   } else botGive(a, items, near ? { x: c.x, y: c.y, z: c.z } : null);
-  if (near) { FX.burst(c.x, c.y + 0.8, c.z, c.kind === 'exotic' ? 0x2fe0d0 : 0xffd84a, 16, 3, 0.8, 0.12, -1); if (Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest(); XmasWorld.opened(c); }
+  if (near && Sfx.vol(c.x, c.y, c.z) > 0.3) Sfx.chest();   // no confetti burst any more, just the sound
   if (a === player) HUD.dirty = true;
-  // Music Concert Ticket: one per season, a tiny chance in any chest you open
-  if (a === player && !Profile.ticket() && (Math.random() < TICKET_CHANCE || window.__forceTicket)) Ticket.found(c);
+  // (the Music Concert Ticket no longer turns up in chests; anyone who found one keeps it until the season ends)
   // Play Carti: a 1 in 1,000 chest find, once per player
   if (a === player) ChestSkin.roll(c);
 }
