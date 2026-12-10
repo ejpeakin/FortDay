@@ -2,10 +2,60 @@
 //  Loot: floor pickups, chests, inventory rules, interaction, vehicles
 // =====================================================================
 const _pkCache = {};
+// Light, Medium and Shells ammo on the floor: little shiny rounds standing up, turned from the outlines of the
+// uploaded models (Part Studio 1: a rifle bullet; Part Studio 1 (1): a 12-gauge shotgun shell). Rockets are the uploaded
+// RPG-7 Rocket itself (src/75c_rpgrocket.js). Heavy ammo keeps its box.
+// Outlines are [radius, height] with the round's length as 1; each part has its own material.
+const AMMO_SHAPES = {
+  bullet: [   // rim and extractor groove, straight case, then the pointed projectile from 64.5% up
+    { m: 'brass', pts: [[0, 0], [0.1576, 0], [0.1677, 0.0101], [0.1481, 0.0731], [0.1672, 0.1004], [0.1625, 0.645], [0, 0.645]] },
+    { m: 'tip', pts: [[0.1513, 0.645], [0.1513, 0.68], [0.1454, 0.7491], [0.1351, 0.808], [0.1225, 0.8552], [0.1093, 0.8915], [0.0966, 0.9188], [0.0849, 0.9394],
+      [0.0741, 0.9549], [0.0644, 0.9663], [0.0514, 0.9788], [0.0365, 0.9896], [0.0234, 0.9956], [0.0115, 0.999], [0, 1]] },
+  ],
+  shell: [    // brass head with its rim, then the plastic hull up to the crimped top
+    { m: 'brass', pts: [[0, 0], [0.2381, 0], [0.2381, 0.0238], [0.2214, 0.0238], [0.2214, 0.1905], [0, 0.1905]] },
+    { m: 'tip', pts: [[0.2143, 0.1905], [0.2143, 0.9524], [0.1905, 1], [0.06, 0.99], [0, 0.985]] },
+  ],
+};
+const BULLET_LOOK = {
+  light: { shape: 'bullet', h: 0.3, fat: 1.15, tip: 0xc9d2da, spots: [[-0.07, 0, 0.03], [0.07, 0, 0.04], [0, 0, -0.07]], lie: [0.02, 0.1, 0.4] },
+  medium: { shape: 'bullet', h: 0.44, fat: 1, tip: 0xd07a3c, spots: [[-0.065, 0, 0], [0.065, 0, 0.01]], lie: [0, -0.12, 1.3] },
+  shells: { shape: 'shell', h: 0.3, fat: 1, tip: 0xc8262a, spots: [[-0.075, 0, 0.02], [0.075, 0, 0.03], [0, 0, -0.08]], lie: [0.03, 0.13, 0.5] },
+  rockets: { shape: 'rocket', h: 0.78, fat: 1.5, spots: [[-0.1, 0, 0]], lie: [0.08, 0.16, 0.25] },
+};
+// the RPG rocket's paint by height (0 tail .. 1 tip): dark motor and fins, a shiny gold ring, olive warhead, steel fuse
+function rpgRocketGeo() {
+  const D = RPG_ROCKET_DATA, bin = s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
+  const P = new Int16Array(bin(D.p)), N = new Int8Array(bin(D.n)), I = new Uint16Array(bin(D.i)), n = P.length / 3;
+  const pos = new Float32Array(P.length), nor = new Float32Array(N.length), col = new Float32Array(P.length), c = new THREE.Color();
+  for (let k = 0; k < n; k++) {
+    for (let a = 0; a < 3; a++) { pos[k * 3 + a] = P[k * 3 + a] / D.s; nor[k * 3 + a] = N[k * 3 + a] / 127; }
+    const y = pos[k * 3 + 1]; c.setHex(y > 0.735 ? 0xb9bec3 : y > 0.354 ? 0x5e6e33 : y > 0.325 ? 0xe0a72e : 0x34373a);
+    col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
+}
+let _ammoGeo = null;
+function bulletModel(ammo) {
+  const L = BULLET_LOOK[ammo];
+  if (!_ammoGeo) {
+    _ammoGeo = { brass: new THREE.MeshPhongMaterial({ color: 0xe0a72e, specular: 0xfff2c4, shininess: 90, emissive: 0x3a2400 }), tips: {} };
+    for (const k in AMMO_SHAPES) _ammoGeo[k] = AMMO_SHAPES[k].map(p => ({ m: p.m, geo: new THREE.LatheGeometry(p.pts.map(([r, y]) => new THREE.Vector2(r, y)), 12) }));
+    _ammoGeo.rocket = [{ m: 'rocket', geo: rpgRocketGeo() }]; _ammoGeo.rocketM = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xfff2c4, shininess: 80, side: THREE.DoubleSide });
+  }
+  const G = _ammoGeo, tipM = G.tips[ammo] || (G.tips[ammo] = new THREE.MeshPhongMaterial({ color: L.tip || 0xffffff, specular: 0xffffff, shininess: 70, emissive: 0x1a1008 }));
+  const round = () => { const r = new THREE.Group(); for (const p of G[L.shape]) r.add(new THREE.Mesh(p.geo, p.m === 'brass' ? G.brass : p.m === 'rocket' ? G.rocketM : tipM)); r.scale.set(L.h * L.fat, L.h, L.h * L.fat); return r; };
+  const g = new THREE.Group(), rad = L.shape === 'rocket' ? 0.062 : Math.max(...AMMO_SHAPES[L.shape][0].pts.map(q => q[0]));
+  for (const [x, y, z] of L.spots) { const r = round(); r.position.set(x, y, z); g.add(r); }   // standing up
+  const r = round(); r.rotation.z = Math.PI / 2; r.rotation.y = L.lie[2]; r.position.set(L.lie[0], rad * L.h * L.fat, L.lie[1]); g.add(r);   // and one lying on its side
+  return g;
+}
 function pickupModel(it) {
   let key, build;
   if (it.kind === 'weapon') { key = 'w' + it.wid + it.rarity; build = () => { const g = gunModel(it, 0x2c2c33, true); g.scale.setScalar(1.25); return g; }; }
   else if (it.kind === 'heal') { key = 'h' + it.hid; build = () => { const g = heldModel(it.hid); g.scale.setScalar(1.7); return g; }; }
+  else if (it.kind === 'ammo' && BULLET_LOOK[it.ammo]) { key = 'a' + it.ammo; build = () => bulletModel(it.ammo); }
   else if (it.kind === 'ammo') { key = 'a' + it.ammo; build = () => { const g = new THREE.Group(); const m = new THREE.Mesh(GEO.unit, lam(AMMO[it.ammo].color)); m.scale.set(0.42, 0.26, 0.3); g.add(m); const s = new THREE.Mesh(GEO.unit, lam(0x2a2a30)); s.scale.set(0.44, 0.06, 0.32); s.position.y = 0.1; g.add(s); return g; }; }
   else if (it.kind === 'tag') { key = 'tag'; build = () => {
     const g = new THREE.Group(), card = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.06), new THREE.MeshBasicMaterial({ color: 0x3ff0d0 })); card.position.y = 0.25; g.add(card);

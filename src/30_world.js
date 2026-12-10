@@ -652,7 +652,12 @@ function scatterChests(R) {
     addChest(R() < 0.72 ? 'chest' : 'ammo', x, h, z, R() * TAU, null); W.spots.push({ type: 'loot', x, z, r: 1.6 }); made++;
   }
 }
-function addChest(kind, x, y, z, rot, path, noBot) {
+// 15% fewer chests (from 10 December 2026): a chest's spot decides if it stays, so every player in a shared match
+// builds the same island, and the island's own random numbers are left as they were
+const CHEST_CUT = 0.15;
+function chestCut(x, z) { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h) < CHEST_CUT; }
+function addChest(kind, x, y, z, rot, path, noBot, keep) {
+  if (kind === 'chest' && !keep && chestCut(x, z)) return null;
   const mesh = chestMesh(kind); mesh.position.set(x, y, z); mesh.rotation.y = rot || 0; W.group.add(mesh);
   const c = { kind, x, y, z, rot, path: path ? path.slice() : [], noBot: !!noBot, opened: false, mesh, claim: null, fails: 0 }; if (CUR_BLD) CUR_BLD.chests.push(c);
   W.chests.push(c); return c;

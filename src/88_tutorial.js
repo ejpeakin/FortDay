@@ -94,7 +94,7 @@ const Tutorial = {
     { title: 'Put the build tools away', text: T => T.pad() ? 'Press <kbd>B</kbd> again to leave build mode.' : 'Press ' + T.k('build') + ' or ' + T.k('slot1') + ' to leave build mode.',
       check() { return !Build.active; } },
     { title: 'Open the chest', text: T => 'A chest just appeared in front of you. Walk up to it and press ' + (T.pad() ? '<kbd>X</kbd>' : T.k('use')) + ' to open it.',
-      begin(T) { const c = T.ahead(9, 0, T.clearYaw([9])); T.data.chest = addChest('chest', c.x, c.y, c.z, player.yaw + Math.PI, null, true); FX.burst(c.x, c.y + 1, c.z, 0xffd84a, 20, 4, 0.8, 0.12, -1); },
+      begin(T) { const c = T.ahead(9, 0, T.clearYaw([9])); T.data.chest = addChest('chest', c.x, c.y, c.z, player.yaw + Math.PI, null, true, true); FX.burst(c.x, c.y + 1, c.z, 0xffd84a, 20, 4, 0.8, 0.12, -1); },
       check(T) { return T.data.chest.opened; } },
     { title: 'Pick up a weapon', text: T => 'Loot spilled out of the chest. Walk over the ammo to grab it, and press ' + (T.pad() ? '<kbd>X</kbd>' : T.k('use')) + ' on the weapon to pick it up.',
       check() { return player.inv.some(it => it && it.kind === 'weapon'); } },

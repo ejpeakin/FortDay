@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T15:57Z', kind: 'small', title: 'Fewer chests, and real-looking ammo on the floor', notes: [
+    'Every match now has about 15% fewer chests (about 215 instead of 253).',
+    'Ammo on the floor is no longer a little box. Light ammo is a few small shiny gold rounds with silver tips, Medium ammo is taller gold rounds with copper tips, Shells are red shotgun shells with gold heads, and Rockets are an RPG rocket. They float standing up and slowly turn. Heavy ammo keeps its box.',
+  ] },
   { date: '2026-12-10T15:35Z', kind: 'small', title: 'Emotes taken out of the game', notes: [
     'Emotes are gone: the B key, the controller\'s d-pad down and the Emote tab in the Locker no longer do anything or show up, winners no longer dance, and the tutorial ends without one.',
     'Battle Pass levels 5, 7, 16 and 28 used to give emotes. They still pay their FortBux like every level.',
