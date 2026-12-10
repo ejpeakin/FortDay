@@ -343,6 +343,7 @@ create table if not exists public.gifts (
   created_at timestamptz not null default now(),
   claimed_at timestamptz
 );
+alter table public.gifts add column if not exists kind text not null default 'gift';   -- 'gift' from an admin, 'purchase' for FortBux bought with money
 create index if not exists gifts_to on public.gifts (to_id) where claimed_at is null;
 alter table public.gifts enable row level security;   -- no policies: only the functions below read and write it
 
@@ -373,11 +374,39 @@ create or replace function public.claim_gifts() returns json
 language plpgsql security definer set search_path = public as $$
 declare out json;
 begin
-  with g as (update gifts set claimed_at = now() where to_id = auth.uid() and claimed_at is null returning id, from_id, items, label, created_at)
-  select coalesce(json_agg(json_build_object('items', g.items, 'label', g.label, 'from', p.username) order by g.created_at), '[]'::json) into out
+  with g as (update gifts set claimed_at = now() where to_id = auth.uid() and claimed_at is null returning id, from_id, items, label, kind, created_at)
+  select coalesce(json_agg(json_build_object('items', g.items, 'label', g.label, 'from', p.username, 'kind', g.kind) order by g.created_at), '[]'::json) into out
   from g join profiles p on p.id = g.from_id;
   return out;
 end $$;
+
+-- ---------------------------------------------------------------- FortBux bought with real money
+-- Stripe tells the `stripe` function (supabase/functions/stripe) about each finished checkout. The function checks
+-- Stripe's signature and calls credit_purchase with the service role key, which only it has: no player can call it.
+-- Each checkout is recorded once (Stripe can send the same one again), and its FortBux wait as a 'purchase' gift
+-- until the player's game collects them with claim_gifts.
+create table if not exists public.purchases (
+  session_id text primary key,     -- Stripe's checkout session id
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  bux int not null,
+  amount int not null,             -- what they paid, in cents
+  currency text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.purchases enable row level security;   -- no policies: only credit_purchase writes it
+
+create or replace function public.credit_purchase(p_session text, p_user uuid, p_bux int, p_amount int, p_currency text) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_bux < 1 or p_bux > 100000 then raise exception 'Not a FortBux pack'; end if;
+  if not exists (select 1 from profiles where id = p_user) then return json_build_object('ok', false, 'msg', 'no such player'); end if;
+  insert into purchases (session_id, user_id, bux, amount, currency) values (p_session, p_user, p_bux, p_amount, p_currency) on conflict (session_id) do nothing;
+  if not found then return json_build_object('ok', true, 'again', true); end if;   -- already credited
+  insert into gifts (from_id, to_id, items, label, kind) values (p_user, p_user, jsonb_build_array('bux:' || p_bux), to_char(p_bux, 'FM999,999') || ' FortBux', 'purchase');
+  return json_build_object('ok', true);
+end $$;
+revoke execute on function public.credit_purchase(text, uuid, int, int, text) from public, anon, authenticated;
+grant execute on function public.credit_purchase(text, uuid, int, int, text) to service_role;
 
 -- ---------------------------------------------------------------- who may call what
 revoke execute on function public.handle_new_user() from public, anon, authenticated;

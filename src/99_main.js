@@ -11,7 +11,7 @@ function boot() {
   try { CharModel.load(); } catch (e) { console.warn(e); }
   HUD.init();
   Input.init(); Settings.init(); Tutorial.init(); Inv.init(); InvPanel.init(); Trader.init();
-  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('admin', () => Admin.init()); Guard.run('dev', () => Dev.init());
+  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('admin', () => Admin.init()); Guard.run('fortbux', () => BuxShop.init()); Guard.run('dev', () => Dev.init());
   // back from the $1 checkout: ?bp=CODE in the address unlocks the Battle Pass, then the code is removed from the address
   (async () => {
     let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }

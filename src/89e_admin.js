@@ -44,6 +44,11 @@ const Admin = {
     if (error || !Array.isArray(data) || !data.length) return;
     const d = Profile.d;
     for (const g of data) {
+      if (g.kind === 'purchase') {   // FortBux bought with real money (src/89f_buxshop.js); only these can carry FortBux
+        let b = 0; for (const k of g.items || []) { const m = /^bux:(\d{1,6})$/.exec(k); if (m) b += +m[1]; }
+        if (b > 0) { d.coins += b; BuxShop.arrived(b); }
+        continue;
+      }
       let n = 0;
       const give = key => { const [cat, id] = String(key).split(':'); if (COS[cat] && COS[cat].some(c => c.id === id) && !d.owned[cat + ':' + id]) { d.owned[cat + ':' + id] = true; n++; } };
       for (const k of g.items || []) { if (k === '*') { for (const [cat] of COS_CATS) for (const c of COS[cat]) give(cat + ':' + c.id); } else give(k); }

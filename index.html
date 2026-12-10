@@ -175,6 +175,25 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 .shop-head h2{font-size:20px}
 .shop-bal{display:flex;align-items:center;gap:7px;font-weight:700;color:#ffe9a6;background:rgba(255,214,90,.08);border:1px solid rgba(255,214,90,.3);border-radius:999px;padding:5px 12px;font-size:14px}
 .shop-bal span{color:var(--mute);font-weight:600;font-size:12px}
+.shop-head .shop-bal{margin-left:auto}
+.bux-btn{border:0;border-radius:999px;padding:7px 14px;font:800 13px var(--f-body);color:#3a2600;background:linear-gradient(180deg,#ffe27a,#ffb52e);box-shadow:0 2px 0 #b8770f;cursor:pointer;white-space:nowrap}
+.bux-btn:hover{filter:brightness(1.08)}
+.bux-btn[aria-expanded="true"]{background:linear-gradient(180deg,#fff1b8,#ffd36a)}
+.bux-box{margin:10px 0 4px;padding:12px;border-radius:12px;background:rgba(255,214,90,.06);border:1px solid rgba(255,214,90,.28)}
+.bux-packs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bux-pack{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 8px 10px;border-radius:12px;border:1px solid rgba(255,214,90,.35);background:linear-gradient(180deg,rgba(255,214,90,.14),rgba(255,214,90,.04));color:var(--ink);cursor:pointer;font-family:var(--f-body)}
+.bux-pack:hover{border-color:#ffd65a;transform:translateY(-1px)}
+.bux-pack.best{border-color:#ffd65a;box-shadow:0 0 18px rgba(255,214,90,.25)}
+.bux-pack em{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font:800 10.5px var(--f-body);font-style:normal;text-transform:uppercase;letter-spacing:.04em;background:#ffd65a;color:#3a2600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.bux-pack .coin.big{transform:scale(1.6);margin:6px 0 8px}
+.bux-pack b{font-size:20px;color:#ffe9a6}
+.bux-pack span{font-size:11.5px;color:var(--mute);font-weight:600}
+.bux-pack u{text-decoration:none;margin-top:6px;font-weight:800;font-size:14px;background:#2fc8ff;color:#06223a;border-radius:8px;padding:5px 14px}
+.bux-msg{margin:10px 0 0;font-size:13px;font-weight:600;color:#ffe9a6;min-height:0}
+.bux-msg:empty{display:none}
+.bux-msg.bad{color:#ffb0b0}
+.bux-fine{margin:8px 0 0;font-size:11.5px;color:var(--mute);line-height:1.4}
+@media (max-width:640px){.bux-packs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .shop-filters{display:flex;flex-wrap:wrap;gap:6px}
 .shop-filters button{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--mute)}
 .shop-filters button i{font-style:normal;font-size:11px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.1);border-radius:999px;padding:0 6px;font-variant-numeric:tabular-nums}
@@ -1320,6 +1339,13 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <div class="shop-head">
         <h2>Item Shop</h2>
         <span class="shop-bal"><i class="coin"></i><b id="shopBal" class="num">0</b><span>FortBux</span></span>
+        <button class="bux-btn" id="buxBtn" type="button" aria-expanded="false" aria-controls="buxBox">Get FortBux</button>
+      </div>
+      <!-- FortBux packs bought with real money (src/89f_buxshop.js) -->
+      <div class="bux-box" id="buxBox" hidden>
+        <div class="bux-packs" id="buxPacks"></div>
+        <p class="bux-msg" id="buxMsg" role="status"></p>
+        <p class="bux-fine">Paid securely through Stripe. You need to be signed in, so the FortBux go to your account. Ask a parent or guardian before you buy. FortBux are for FortDay only and cannot be refunded or swapped for money.</p>
       </div>
       <div class="shop-filters" id="shopFilters" role="tablist" aria-label="Item categories"></div>
       <article class="shop-detail" id="shopDetail">
@@ -1663,7 +1689,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1210-2054';
+const BUILD_ID = '1210-2125';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -14126,6 +14152,11 @@ const Admin = {
     if (error || !Array.isArray(data) || !data.length) return;
     const d = Profile.d;
     for (const g of data) {
+      if (g.kind === 'purchase') {   // FortBux bought with real money (src/89f_buxshop.js); only these can carry FortBux
+        let b = 0; for (const k of g.items || []) { const m = /^bux:(\d{1,6})$/.exec(k); if (m) b += +m[1]; }
+        if (b > 0) { d.coins += b; BuxShop.arrived(b); }
+        continue;
+      }
       let n = 0;
       const give = key => { const [cat, id] = String(key).split(':'); if (COS[cat] && COS[cat].some(c => c.id === id) && !d.owned[cat + ':' + id]) { d.owned[cat + ':' + id] = true; n++; } };
       for (const k of g.items || []) { if (k === '*') { for (const [cat] of COS_CATS) for (const c of COS[cat]) give(cat + ':' + c.id); } else give(k); }
@@ -14150,6 +14181,72 @@ const Admin = {
   },
   say(t, bad) { this.msg = t; this.bad = !!bad; const el = $('admMsg'); if (el) { el.textContent = t; el.classList.toggle('bad', !!bad); } },
   render() { const me = Social.me && Social.me.username; $('admWho').innerHTML = me ? 'Signed in as ' + esc(me) + this.tag(me) : ''; },
+};
+
+// =====================================================================
+//  Buying FortBux with real money, from the Shop's "Get FortBux" button.
+//  Each pack is a Stripe Payment Link. The page sends the buyer there with their account id (client_reference_id),
+//  and nothing here gives any FortBux: once the payment goes through, Stripe tells the Supabase function
+//  supabase/functions/stripe (which checks Stripe's signature), that records the order once and leaves the FortBux
+//  waiting as a "purchase" gift for that account, and the game collects it with the other gifts (Admin.claim in
+//  src/89e_admin.js). So a link or a made-up address can never hand out free FortBux.
+//  Setup for the humans: "Selling FortBux" in supabase/SETUP.md. Until a pack's `url` is filled in, its button says
+//  buying is not switched on yet.
+//  The function knows the packs by their price, so keep `cents` here the same as PACKS in supabase/functions/stripe.
+// =====================================================================
+const BUX_PACKS = [
+  { bux: 1000, usd: '$0.99', cents: 99, url: '' },
+  { bux: 2800, usd: '$2.49', cents: 249, url: '' },
+  { bux: 5000, usd: '$4.99', cents: 499, url: '' },
+  { bux: 13500, usd: '$9.99', cents: 999, url: '', best: true },
+];
+const BuxShop = {
+  open: false, waitT: null,
+  init() {
+    $('buxBtn').addEventListener('click', () => { Sfx.init(); this.open = !this.open; this.say(''); this.render(); });
+    $('buxPacks').addEventListener('click', e => { const b = e.target.closest('[data-pack]'); if (b) this.buy(BUX_PACKS[+b.dataset.pack]); });
+    this.render();
+    this.back();
+  },
+  render() {
+    $('buxBox').hidden = !this.open; $('buxBtn').setAttribute('aria-expanded', this.open);
+    if (!this.open) return;
+    $('buxPacks').innerHTML = BUX_PACKS.map((p, i) =>
+      '<button class="bux-pack' + (p.best ? ' best' : '') + '" data-pack="' + i + '" type="button">' + (p.best ? '<em>Best value</em>' : '') +
+      '<i class="coin big"></i><b class="num">' + p.bux.toLocaleString() + '</b><span>' + COIN + '</span><u>' + p.usd + '</u></button>').join('');
+  },
+  say(t, bad) { const m = $('buxMsg'); m.textContent = t; m.classList.toggle('bad', !!bad); },
+  buy(p) {
+    if (!p) return;
+    if (!p.url) return this.say('Buying FortBux is not switched on yet. Check back soon!', true);
+    if (!Social.sb) return this.say('Buying FortBux needs FortDay accounts, which are not switched on here.', true);
+    if (!Social.user) { this.say('Sign in first, so your FortBux go to your account.', true); Social.open(); return; }
+    let u; try { u = new URL(p.url); u.searchParams.set('client_reference_id', Social.user.id); } catch (e) { return this.say('That pack’s checkout link is broken. Tell the FortDay team.', true); }
+    const w = window.open(u.toString(), '_blank');
+    if (w) w.opener = null; else location.href = u.toString();   // a blocked pop-up: go there in this tab instead
+    this.say('Finish paying on the secure Stripe page. Your FortBux arrive here a few seconds after, while you stay signed in.');
+    this.watch();
+  },
+  // look for the FortBux every few seconds for a while after a checkout opens (they arrive as a gift)
+  watch() {
+    clearInterval(this.waitT); let n = 0;
+    this.waitT = setInterval(() => { if (++n > 60) clearInterval(this.waitT); if (Social.user && Match.state === 'lobby') Admin.claim(); }, 6000);
+  },
+  // back from the checkout page: ?fortbux=thanks (Stripe's "after payment" link)
+  back() {
+    let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    if (q.get('fortbux') !== 'thanks') return;
+    q.delete('fortbux'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) { /* sandboxed */ }
+    Lobby.tab = 'shop'; this.open = true; Lobby.refresh(); this.render();
+    this.say('Thanks for your purchase! Your FortBux arrive in a few seconds once you are signed in.');
+    this.watch();
+  },
+  // a paid pack arrived (from Admin.claim)
+  arrived(n) {
+    clearInterval(this.waitT); Sfx.chest();
+    Social.note('Your ' + n.toLocaleString() + ' ' + COIN + ' arrived. Thanks for supporting FortDay!');
+    if (this.open) this.say('+' + n.toLocaleString() + ' ' + COIN + ' added. Thank you!');
+  },
 };
 
 // =====================================================================
@@ -16464,6 +16561,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T21:28Z', kind: 'small', title: 'Get FortBux in the Shop', notes: [
+    'New: a Get FortBux button at the top of the Shop, with four packs: 1,000 FortBux for $0.99, 2,800 for $2.49, 5,000 for $4.99 and 13,500 for $9.99 (best value).',
+    'You pay on Stripe\'s secure checkout page while signed in to your FortDay account, and the FortBux land in your account a few seconds later. Ask a parent or guardian before you buy.',
+    'Buying is not switched on quite yet: the packs say so until it is.',
+  ] },
   { date: '2026-12-10T20:56Z', kind: 'fix', title: "Santa's and Santa's Slave's boots stand flat", notes: [
     "Santa's and Santa's Slave's boots no longer tip up at the toes: they stand flat on the ground, and stay that way while they run.",
   ] },
@@ -16924,7 +17026,7 @@ function boot() {
   try { CharModel.load(); } catch (e) { console.warn(e); }
   HUD.init();
   Input.init(); Settings.init(); Tutorial.init(); Inv.init(); InvPanel.init(); Trader.init();
-  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('admin', () => Admin.init()); Guard.run('dev', () => Dev.init());
+  Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('admin', () => Admin.init()); Guard.run('fortbux', () => BuxShop.init()); Guard.run('dev', () => Dev.init());
   // back from the $1 checkout: ?bp=CODE in the address unlocks the Battle Pass, then the code is removed from the address
   (async () => {
     let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }

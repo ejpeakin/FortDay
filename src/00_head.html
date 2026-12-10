@@ -171,6 +171,25 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 .shop-head h2{font-size:20px}
 .shop-bal{display:flex;align-items:center;gap:7px;font-weight:700;color:#ffe9a6;background:rgba(255,214,90,.08);border:1px solid rgba(255,214,90,.3);border-radius:999px;padding:5px 12px;font-size:14px}
 .shop-bal span{color:var(--mute);font-weight:600;font-size:12px}
+.shop-head .shop-bal{margin-left:auto}
+.bux-btn{border:0;border-radius:999px;padding:7px 14px;font:800 13px var(--f-body);color:#3a2600;background:linear-gradient(180deg,#ffe27a,#ffb52e);box-shadow:0 2px 0 #b8770f;cursor:pointer;white-space:nowrap}
+.bux-btn:hover{filter:brightness(1.08)}
+.bux-btn[aria-expanded="true"]{background:linear-gradient(180deg,#fff1b8,#ffd36a)}
+.bux-box{margin:10px 0 4px;padding:12px;border-radius:12px;background:rgba(255,214,90,.06);border:1px solid rgba(255,214,90,.28)}
+.bux-packs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bux-pack{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 8px 10px;border-radius:12px;border:1px solid rgba(255,214,90,.35);background:linear-gradient(180deg,rgba(255,214,90,.14),rgba(255,214,90,.04));color:var(--ink);cursor:pointer;font-family:var(--f-body)}
+.bux-pack:hover{border-color:#ffd65a;transform:translateY(-1px)}
+.bux-pack.best{border-color:#ffd65a;box-shadow:0 0 18px rgba(255,214,90,.25)}
+.bux-pack em{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font:800 10.5px var(--f-body);font-style:normal;text-transform:uppercase;letter-spacing:.04em;background:#ffd65a;color:#3a2600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.bux-pack .coin.big{transform:scale(1.6);margin:6px 0 8px}
+.bux-pack b{font-size:20px;color:#ffe9a6}
+.bux-pack span{font-size:11.5px;color:var(--mute);font-weight:600}
+.bux-pack u{text-decoration:none;margin-top:6px;font-weight:800;font-size:14px;background:#2fc8ff;color:#06223a;border-radius:8px;padding:5px 14px}
+.bux-msg{margin:10px 0 0;font-size:13px;font-weight:600;color:#ffe9a6;min-height:0}
+.bux-msg:empty{display:none}
+.bux-msg.bad{color:#ffb0b0}
+.bux-fine{margin:8px 0 0;font-size:11.5px;color:var(--mute);line-height:1.4}
+@media (max-width:640px){.bux-packs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .shop-filters{display:flex;flex-wrap:wrap;gap:6px}
 .shop-filters button{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--mute)}
 .shop-filters button i{font-style:normal;font-size:11px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.1);border-radius:999px;padding:0 6px;font-variant-numeric:tabular-nums}

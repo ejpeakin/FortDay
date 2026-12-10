@@ -130,6 +130,63 @@ Codes can be asked for once a minute. Supabase's rate limit from step b also cou
 
 ---
 
+## Selling FortBux
+
+Players can buy FortBux packs from the Shop's **Get FortBux** button: 1,000 for $0.99, 2,800 for $2.49, 5,000 for $4.99 and 13,500 for $9.99. They pay on Stripe's own checkout page. The money goes to the Stripe account, and the FortBux reach the player's account by themselves. Until the links in step 5 are filled in, the packs show but say buying is not switched on yet.
+
+The game never adds bought FortBux itself. Stripe tells the `stripe` function about every finished payment, the function checks it really came from Stripe, and the database records each payment once. So nobody can get free FortBux by copying a link.
+
+### a. Make a Stripe account
+
+The account must belong to an adult (18 or older), such as a parent or guardian, because the money is paid out to their bank. Sign up at stripe.com. Everything below can be tried in Stripe's **Test mode** first (the toggle at the top of the Stripe dashboard), where no real money moves.
+
+### b. Update the database
+
+Run all of [`supabase/schema.sql`](schema.sql) again in **SQL Editor**. It adds the `purchases` table and the `credit_purchase` function, and is safe to run again.
+
+### c. Add the `stripe` function in Supabase
+
+1. Open **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Name it exactly `stripe`.
+3. Replace the example code with everything in [`supabase/functions/stripe/index.ts`](functions/stripe/index.ts), and press **Deploy**.
+4. In the function's **Details**, turn **Verify JWT** **off** and save. Stripe can't sign in to Supabase. The function checks Stripe's own signature instead.
+
+(Command line: `supabase functions deploy stripe --no-verify-jwt`.)
+
+### d. Tell Stripe about the function
+
+1. In Stripe: **Developers** → **Webhooks** → **Add endpoint**.
+2. Endpoint URL: `https://fhpeyudbmhegwudjkygv.supabase.co/functions/v1/stripe`
+3. Events: `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+4. After saving, reveal the **Signing secret** (starts `whsec_`). In Supabase open **Edge Functions** → **Secrets** and add `STRIPE_WEBHOOK_SECRET` = that secret.
+
+Never put the signing secret or a Stripe secret key (`sk_…`) in the game's code: `index.html` is public.
+
+### e. Make the four Payment Links
+
+In Stripe: **Payment Links** → **New**. Make one link per pack, each with a one-time price in US dollars that is **exactly** this, because the function knows the pack by its price:
+
+| Product name | Price |
+|---|---|
+| 1,000 FortBux | $0.99 |
+| 2,800 FortBux | $2.49 |
+| 5,000 FortBux | $4.99 |
+| 13,500 FortBux | $9.99 |
+
+On each link, open **After payment** → **Don't show confirmation page** and send the buyer to `https://ejpeakin.github.io/FortDay/?fortbux=thanks`. Leave quantity changes and promotion codes off.
+
+Then put the four link addresses (`https://buy.stripe.com/…`) into the `url` of each pack in `BUX_PACKS` at the top of `src/89f_buxshop.js` (or give them to Claude), rebuild, and push.
+
+### f. Try it, then go live
+
+With test-mode links and the test webhook secret, sign in to FortDay, press **Get FortBux**, pick a pack and pay with Stripe's test card `4242 4242 4242 4242` (any future date, any CVC). The FortBux should appear within a few seconds. In Stripe, **Webhooks** shows each delivery and what the function answered. In Supabase, **Edge Functions → stripe → Logs** shows the same from the other side.
+
+To take real money, switch Stripe to live mode, add the webhook (step d) and the four links (step e) again there, put the live signing secret in `STRIPE_WEBHOOK_SECRET`, and the live link addresses in `BUX_PACKS`.
+
+Refunds are done in Stripe. They don't take FortBux back from the player.
+
+---
+
 ## If something doesn't work
 
 | What happens | What to check |
@@ -142,11 +199,13 @@ Codes can be asked for once a minute. Supabase's rate limit from step b also cou
 | Friend request or invite email doesn't arrive (with emails on) | **Edge Functions → notify → Logs**. Check both secrets from step d are there and spelled exactly right. The pop-up in the game still works without the email. |
 | "Could not reach the account service" | Check the Project URL in `src/89_social.js`. A free Supabase project pauses after a week with nobody using it; open the dashboard and press **Restore**. |
 | Confirmation link opens the wrong page | Step c. |
+| Someone paid for FortBux but didn't get them | They have to be signed in to the same account and open the lobby. In Stripe → **Webhooks**, check the delivery got a 200. A 400 means `STRIPE_WEBHOOK_SECRET` doesn't match this webhook's signing secret. A 401 means **Verify JWT** is still on. "credited: false" means the price isn't one of the four exactly. The `purchases` table lists every payment that was credited. |
 
 ## How it fits together
 
 - **`supabase/schema.sql`**: the tables (player names, friend requests, party invites) and the rules for who can see and change what. Players only ever see player names. Every change goes through functions that check who is asking.
 - **`supabase/functions/notify/index.ts`** (only used once emails are on): sends an email when someone gets a friend request or party invite. It sends at most one email per request, at most 20 an hour from any one player, and none to players who turned emails off.
+- **`supabase/functions/stripe/index.ts`**: hears from Stripe when a FortBux pack is paid for, checks it really came from Stripe, and has the database give that player their FortBux (once per payment).
 - **`src/89_social.js`**: the Friends card, the pop-ups, and the live updates. If a friend is online they hear about a request or invite instantly. A party invite carries your room code, and **Join** joins that room. `SOCIAL.emails` switches the email parts on and off.
 
 Without email confirmation, someone could sign up with an email address that isn't theirs. Nothing is ever sent to it, but that address can't be used for another account. Turning emails on (with **Confirm email**) stops this.

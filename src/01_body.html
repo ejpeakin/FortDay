@@ -177,6 +177,13 @@
       <div class="shop-head">
         <h2>Item Shop</h2>
         <span class="shop-bal"><i class="coin"></i><b id="shopBal" class="num">0</b><span>FortBux</span></span>
+        <button class="bux-btn" id="buxBtn" type="button" aria-expanded="false" aria-controls="buxBox">Get FortBux</button>
+      </div>
+      <!-- FortBux packs bought with real money (src/89f_buxshop.js) -->
+      <div class="bux-box" id="buxBox" hidden>
+        <div class="bux-packs" id="buxPacks"></div>
+        <p class="bux-msg" id="buxMsg" role="status"></p>
+        <p class="bux-fine">Paid securely through Stripe. You need to be signed in, so the FortBux go to your account. Ask a parent or guardian before you buy. FortBux are for FortDay only and cannot be refunded or swapped for money.</p>
       </div>
       <div class="shop-filters" id="shopFilters" role="tablist" aria-label="Item categories"></div>
       <article class="shop-detail" id="shopDetail">

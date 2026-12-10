@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T21:28Z', kind: 'small', title: 'Get FortBux in the Shop', notes: [
+    'New: a Get FortBux button at the top of the Shop, with four packs: 1,000 FortBux for $0.99, 2,800 for $2.49, 5,000 for $4.99 and 13,500 for $9.99 (best value).',
+    'You pay on Stripe\'s secure checkout page while signed in to your FortDay account, and the FortBux land in your account a few seconds later. Ask a parent or guardian before you buy.',
+    'Buying is not switched on quite yet: the packs say so until it is.',
+  ] },
   { date: '2026-12-10T20:56Z', kind: 'fix', title: "Santa's and Santa's Slave's boots stand flat", notes: [
     "Santa's and Santa's Slave's boots no longer tip up at the toes: they stand flat on the ground, and stay that way while they run.",
   ] },
