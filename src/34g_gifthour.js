@@ -1,14 +1,15 @@
 // =====================================================================
-//  Gift Hour: for the first GIFT_HOUR.minutes minutes of every hour (on the player's clock), Santa flies over the
+//  Gift Hour: in Battle Royale (GIFT_HOUR_MODES), for the first GIFT_HOUR.minutes minutes of every hour (player clock), Santa flies over the
 //  island in his sleigh, pulled by four reindeer, and drops FortBux coins. Each coin is worth 1 FortBux to whoever
-//  walks into it. Once a coin lands it only stays for 5 seconds (it blinks at the end), then it's gone.
+//  walks into it. Once a coin lands it stays for 10 seconds (it blinks at the end), then it's gone.
 //  Every player sees Santa pass over their own spot, about once a minute while Gift Hour lasts.
 //  Models (src/77h_gifthour_data.js, packed by tools/gifthour_model.py): the uploaded sleigh, "Reindeer 3D" by
 //  soufiane oujihi and "Interesting Coin" by Jihambru (both CC BY 4.0, credited in Settings). Santa himself is the
 //  Santa skin's body (src/79g_elfmodel.js), standing in the sleigh.
 //  Add ?gift=1 to the page address to make it Gift Hour all the time (for testing), ?gift=0 to turn it off.
 // =====================================================================
-const GIFT_HOUR = { minutes: 5, every: 60, speed: 30, height: 38, half: 260, dropNear: 85, dropGap: 0.11, life: 5, coinSize: 0.6, reach: 1.8, max: 240 };
+const GIFT_HOUR = { minutes: 5, every: 60, speed: 30, height: 38, half: 260, dropNear: 85, dropGap: 0.11, life: 10, coinSize: 0.6, reach: 1.8, max: 240 };
+const GIFT_HOUR_MODES = ['solo', 'duos', 'trios', 'squads'];   // Gift Hour happens in Battle Royale only
 const GiftHour = {
   geo: null, mats: null, root: null, sleigh: null, coins: [], inst: null, timer: 8, pass: null, got: 0, unsaved: 0, saveT: 0, hourShown: -1, lobbyShown: -1,
   // it is Gift Hour right now
@@ -65,10 +66,10 @@ const GiftHour = {
   update(dt) {
     if (!player || Match.state !== 'play') return;
     if (this.root && this.root.parent !== W.group) this.reset();   // a new match
-    const on = this.live();
+    const on = this.live() && GIFT_HOUR_MODES.includes(Match.mode);
     if (on && this.hourShown !== this.hourId() && player.alive) {
       this.hourShown = this.hourId(); this.timer = Math.min(this.timer, 6);
-      HUD.banner('GIFT HOUR!', 'Santa is flying over dropping FortBux. Grab the coins before they vanish!', 4); this.bells(0.9);
+      this.splash(); this.bells(0.9);
       if (typeof SantaModel !== 'undefined' && SantaModel.state === 'idle') SantaModel.load();
     }
     if (on && !this.pass && player.alive && (player.state === 'ground' || player.state === 'glide')) {
@@ -94,6 +95,7 @@ const GiftHour = {
   },
   // a pass: from far on one side, straight over the player, to far on the other side
   start() {
+    this.alert();
     const r = this.scene(); if (!this.sleigh) { this.sleigh = this.makeSleigh(); r.add(this.sleigh); }
     const a = Math.random() * TAU, dx = Math.cos(a), dz = Math.sin(a), H = GIFT_HOUR.half;
     const cx = player.pos.x + (Math.random() - 0.5) * 16, cz = player.pos.z + (Math.random() - 0.5) * 16;
@@ -135,7 +137,7 @@ const GiftHour = {
       }
       // walking into a coin picks it up (falling or on the ground)
       if (player.alive && Math.abs(c.x - P.x) < L.reach && Math.abs(c.z - P.z) < L.reach && Math.hypot(c.x - P.x, c.z - P.z) < L.reach && c.y > P.y - 0.6 && c.y < P.y + 2.6) { this.collect(c); continue; }
-      if (c.landed >= 0 && now - c.landed > L.life) continue;   // 5 seconds on the ground: gone
+      if (c.landed >= 0 && now - c.landed > L.life) continue;   // 10 seconds on the ground: gone
       c.spin += dt * 4; this.coins[n++] = c;
     }
     this.coins.length = n;
@@ -150,24 +152,39 @@ const GiftHour = {
     this.inst.count = k; this.inst.instanceMatrix.needsUpdate = true;
   },
   collect(c) {
-    Profile.d.coins += 1; this.got += 1; this.unsaved += 1; if (this.saveT <= 0) this.saveT = 3;
+    Profile.d.coins += 1; this.got += 1; this._pop = 0.35; this.unsaved += 1; if (this.saveT <= 0) this.saveT = 3;
     Sfx.tone(1318, 0.07, 'square', 0.05); Sfx.tone(1976, 0.12, 'square', 0.05, 0, 0.06);
   },
   bells(vol) { [2093, 2637, 2349, 2794].forEach((f, i) => Sfx.tone(f, 0.12, 'triangle', 0.05 * vol, 0, i * 0.08)); },
-  // a small counter at the top while Gift Hour lasts
+  // seconds left in this Gift Hour (null when it is forced on for testing)
+  left() { if (this._ov != null) return null; const d = new Date(); return Math.max(0, GIFT_HOUR.minutes * 60 - (d.getMinutes() * 60 + d.getSeconds())); },
+  // the big splash when Gift Hour starts in a match (waits for Santa's Gift Bag banner to finish)
+  splash() {
+    const el = $('ghSplash'); if (!el) return;
+    const bag = $('bagBanner'); if (bag && !bag.hidden) { setTimeout(() => this.splash(), 1500); return; }
+    el.classList.remove('go'); void el.offsetWidth; el.hidden = false; el.classList.add('go');
+    clearTimeout(this._sT); this._sT = setTimeout(() => { el.hidden = true; el.classList.remove('go'); }, 6000);
+  },
+  // Santa's sleigh is on its way over you
+  alert() { if (player && player.alive) HUD.banner('Santa incoming!', 'Look up: FortBux are about to rain down', 2.4); },
+  // the live bar at the top while Gift Hour lasts, a gold glow round the screen, and a pop when you grab a coin
   hud(hide) {
-    let el = this._el;
-    if (!el) { el = this._el = document.createElement('div'); el.id = 'giftHud'; el.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none;padding:5px 14px;border-radius:999px;background:rgba(120,10,20,.82);border:1px solid rgba(255,215,120,.7);color:#ffe9a8;font:800 14px var(--f-body,system-ui);letter-spacing:.04em;text-shadow:0 1px 2px #000;display:none'; document.body.appendChild(el); }
-    const show = !hide && Match.state === 'play' && (this.live() || this.coins.length > 0);
-    el.style.display = show ? 'block' : 'none';
-    if (show) { const t = 'GIFT HOUR · +' + this.got + ' FortBux'; if (el.textContent !== t) el.textContent = t; }
+    const el = $('giftHud'), glow = $('ghGlow'); if (!el) return;
+    const show = !hide && Match.state === 'play' && ((this.live() && GIFT_HOUR_MODES.includes(Match.mode)) || this.coins.length > 0);
+    if (el.hidden === show) el.hidden = !show;
+    if (glow && glow.hidden === show) glow.hidden = !show;
+    if (!show) { if (this._sT) { clearTimeout(this._sT); this._sT = 0; const s = $('ghSplash'); if (s) { s.hidden = true; s.classList.remove('go'); } } return; }
+    const L = this.left(), t = L == null ? 'LIVE' : !this.live() ? 'ENDED' : Math.floor(L / 60) + ':' + String(L % 60).padStart(2, '0');
+    if (this._tl !== t) { this._tl = t; $('ghTime').textContent = t; $('ghTime').previousElementSibling.hidden = L == null; }
+    const g = '+' + this.got.toLocaleString(); if (this._gl !== g) { this._gl = g; $('ghGot').textContent = g; }
+    if (this._pop > 0) { this._pop -= 1 / 60; el.classList.add('pop'); } else el.classList.remove('pop');
   },
   // in the lobby: say once an hour that Gift Hour is on
   lobby() {
-    if (this._el && this._el.style.display !== 'none') this._el.style.display = 'none';
+    const gh = $('giftHud'); if (gh && !gh.hidden) this.hud(true);
     if (this.root && Match.state === 'lobby') this.reset();
     if (!this.live() || this.lobbyShown === this.hourId() || typeof Social === 'undefined' || !Social.note) return;
-    this.lobbyShown = this.hourId(); Social.note('It\'s Gift Hour! Santa is flying over the island dropping FortBux. Jump into a match and grab the coins.');
+    this.lobbyShown = this.hourId(); Social.note('It\'s Gift Hour! Santa is flying over the island dropping FortBux. Jump into a Battle Royale match and grab the coins.');
   },
 };
 const GIFT_DEER_TURN = 0;   // turns the reindeer model to face +x (forward)

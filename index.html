@@ -280,11 +280,59 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 #sfEquip{color:#fff;background:linear-gradient(180deg,#ff4a3a,#b00e1c);box-shadow:0 6px 0 #5e0710,0 12px 30px rgba(255,40,50,.4)}
 #sfBtn{color:#fff;background:rgba(255,255,255,.14);box-shadow:0 0 0 2px rgba(255,255,255,.4) inset}
 @keyframes tkIn{from{opacity:0}to{opacity:1}}
+/* Gift Hour: the live bar, the gold glow round the screen and the big splash when it starts */
+#ghGlow{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 10px rgba(255,196,40,.35),inset 0 0 0 4px rgba(255,210,74,.45);animation:ghGlow 2.4s ease-in-out infinite alternate}
+#giftHud{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 8px;border-radius:999px;pointer-events:none;white-space:nowrap;color:#fff;
+  background:linear-gradient(90deg,#9d0f1e,#d41f2f 50%,#9d0f1e);box-shadow:0 0 0 3px #ffd24a,0 0 0 5px rgba(90,6,16,.9),0 8px 24px rgba(0,0,0,.45),0 0 26px rgba(255,210,74,.55)}
+#giftHud::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 10px,transparent 10px 20px);pointer-events:none}
+#giftHud.pop{transform:translateX(-50%) scale(1.08);transition:transform .08s}
+.gh-coin{position:relative;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c0,#ffd24a 45%,#c88a10);box-shadow:0 0 0 2px #7a4a00 inset,0 0 10px rgba(255,210,74,.9);animation:ghSpin 1.6s linear infinite}
+.gh-coin::after{content:"$";position:absolute;inset:0;display:grid;place-items:center;font:900 14px var(--f-display);color:#7a4a00}
+.gh-lbl{position:relative;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:20px;letter-spacing:.03em;color:#ffe27a;text-shadow:0 2px 0 #4a040c}
+.gh-time,.gh-got{position:relative;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,.28)}
+.gh-time small[hidden]{display:none}
+.gh-time small,.gh-got small{font-size:11px;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.06em}
+.gh-time b,.gh-got b{font-family:var(--f-display);font-size:16px;color:#ffe27a}
+#ghSplash{position:absolute;left:50%;top:calc(15% + var(--st));z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;width:min(640px,calc(100vw - 24px));padding:20px 24px 18px;border-radius:22px;overflow:hidden;pointer-events:none;text-align:center;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 0%,#e8343f 0%,#a30f1f 55%,#5c0712 100%);box-shadow:0 0 0 4px #ffd24a,0 0 0 8px rgba(90,6,16,.9),0 24px 60px rgba(0,0,0,.6),0 0 60px rgba(255,210,74,.6)}
+#ghSplash.go{animation:ghIn .8s cubic-bezier(.2,1.5,.45,1) both,bbOut .6s ease-in 5.3s forwards}
+.ghs-rays{position:absolute;left:50%;top:55%;width:900px;height:900px;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,rgba(255,226,122,.16) 0 9deg,transparent 9deg 22deg);animation:tkSpin 14s linear infinite}
+.ghs-snow{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 10% 20%,#fff,transparent),radial-gradient(2px 2px at 30% 75%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 30%,#fff,transparent),radial-gradient(2px 2px at 78% 65%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 25%,#fff,transparent),radial-gradient(2px 2px at 45% 90%,#fff,transparent);opacity:.85;animation:bbSnow 2.6s linear infinite}
+.ghs-kick{position:relative;font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#3a1c00;background:#ffd24a;padding:3px 12px;border-radius:999px}
+.ghs-title{position:relative;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(46px,10vw,84px);line-height:.95;letter-spacing:.02em;
+  background:linear-gradient(180deg,#fffbe0 0%,#ffe27a 40%,#ffa51f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #4a040c) drop-shadow(0 0 16px rgba(255,210,74,.6));animation:ghBeat 1s ease-in-out .8s infinite}
+.ghs-sub{position:relative;max-width:480px;font-size:15px;font-weight:600;line-height:1.35;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.ghs-sub b{color:#ffe27a}
+.ghs-coins{position:absolute;inset:0;pointer-events:none}
+.ghs-coins i{position:absolute;top:-30px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6c0,#ffd24a 45%,#c88a10);box-shadow:0 0 0 2px #7a4a00 inset;animation:ghFall 2.2s linear infinite}
+.ghs-coins i:nth-child(1){left:8%;animation-delay:0s}.ghs-coins i:nth-child(2){left:24%;animation-delay:.9s}.ghs-coins i:nth-child(3){left:72%;animation-delay:.4s}.ghs-coins i:nth-child(4){left:88%;animation-delay:1.4s}.ghs-coins i:nth-child(5){left:52%;animation-delay:1.8s}
+@keyframes ghIn{0%{opacity:0;transform:translateX(-50%) scale(.4) rotate(-6deg)}100%{opacity:1;transform:translateX(-50%) scale(1) rotate(0)}}
+@keyframes ghBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes ghFall{from{transform:translateY(0) rotateY(0)}to{transform:translateY(260px) rotateY(720deg)}}
+@keyframes ghSpin{to{transform:rotateY(360deg)}}
+@keyframes ghGlow{from{opacity:.55}to{opacity:1}}
+@media (max-width:760px){#giftHud{top:auto;bottom:calc(150px + var(--sb));gap:7px;padding:4px 12px 4px 6px}.gh-lbl{font-size:16px}.gh-coin{width:20px;height:20px}#ghSplash{top:calc(236px + var(--st));padding:14px 14px 12px}.ghs-sub{font-size:13px}}
 /* Santa's Gift Bag: the reveal when you find one, and the banner when you land */
 #giftBag{position:fixed;inset:0;z-index:61;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#0f6b3a 0%,#06301a 58%,#020d07 100%);animation:tkIn .5s ease-out}
 #giftBag .tk-rays{background:repeating-conic-gradient(from 0deg,rgba(255,210,74,.15) 0 7deg,rgba(255,60,70,.08) 7deg 12deg,transparent 12deg 20deg)}
 #giftBag .tk-kicker{color:#ffd24a}
-.gb-bag{width:min(170px,34vw);aspect-ratio:1;filter:drop-shadow(0 14px 26px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,210,74,.55));animation:gbDrop .9s cubic-bezier(.2,1.6,.4,1) .1s both,gbWobble 2.4s ease-in-out 1s infinite}
+.gb-found{margin:0;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(26px,5.4vw,44px);line-height:1;color:#fff;text-shadow:0 3px 0 #0a3a1f,0 0 18px rgba(255,210,74,.6);animation:gbFound .7s cubic-bezier(.2,1.6,.4,1) .15s both}
+.gb-stage{position:relative;width:min(170px,34vw);aspect-ratio:120/152}
+.gb-bag{position:relative;width:100%;height:100%;transform-origin:50% 95%;filter:drop-shadow(0 14px 26px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,210,74,.55));animation:gbDrop .9s cubic-bezier(.2,1.6,.4,1) .2s both,gbShake .7s ease-in-out 1.1s 2,gbWobble 2.4s ease-in-out 2.6s infinite}
+#gbBag .gbs-gifts{transform-box:fill-box;transform-origin:50% 100%;animation:gbGifts .8s cubic-bezier(.2,1.8,.4,1) 2.4s both}
+#gbBag .gbs-pom{transform-box:view-box;transform-origin:20px 52px;animation:gbSwing 1.2s ease-in-out 1s infinite alternate}
+#gbBag .gbs-pom2{transform-origin:100px 52px;animation-delay:1.3s}
+.gb-burst{position:absolute;left:50%;top:45%;width:260%;aspect-ratio:1;transform:translate(-50%,-50%) scale(0);border-radius:50%;background:radial-gradient(circle,rgba(255,236,150,.95) 0%,rgba(255,210,74,.5) 25%,transparent 60%);animation:gbBurst 1.1s ease-out 2.35s both}
+.gb-spark{position:absolute;left:50%;top:20%;width:0;height:0}
+.gb-spark i{position:absolute;width:10px;height:10px;margin:-5px;background:#ffe27a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:gbSpark 1.1s ease-out 2.4s both}
+.gb-spark i:nth-child(1){--dx:-90px;--dy:-60px}.gb-spark i:nth-child(2){--dx:90px;--dy:-70px}.gb-spark i:nth-child(3){--dx:-120px;--dy:10px}.gb-spark i:nth-child(4){--dx:120px;--dy:0}
+.gb-spark i:nth-child(5){--dx:-50px;--dy:-110px}.gb-spark i:nth-child(6){--dx:55px;--dy:-115px}.gb-spark i:nth-child(7){--dx:0;--dy:-130px;background:#fff}.gb-spark i:nth-child(8){--dx:-140px;--dy:-40px;background:#fff}
+@keyframes gbFound{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes gbShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) scale(1.03)}45%{transform:rotate(8deg)}70%{transform:rotate(-5deg) scale(1.05,.96)}}
+@keyframes gbGifts{0%{transform:translateY(22px) scale(.85)}60%{transform:translateY(-14px) scale(1.08)}100%{transform:none}}
+@keyframes gbSwing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes gbBurst{0%{transform:translate(-50%,-50%) scale(0);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@keyframes gbSpark{0%{opacity:1;transform:translate(0,0) scale(.4) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(180deg)}}
 .gb-bag svg,.bb-bag svg{width:100%;height:100%;display:block}
 .gb-card{background:linear-gradient(115deg,#ff6a6f 0%,#d6182a 45%,#8e0a18 100%);color:#fff;box-shadow:0 0 0 3px #ffd24a inset,0 0 0 6px rgba(255,255,255,.18) inset,0 30px 80px rgba(0,0,0,.6)}
 .gb-card .tk-main{text-align:center;align-items:center}
@@ -294,7 +342,7 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
   background:linear-gradient(100deg,#0d5c33 0%,#0a4426 34%,#9d0f1e 66%,#d41f2f 100%);box-shadow:0 0 0 3px #ffd24a,0 0 0 6px rgba(120,10,20,.85),0 18px 50px rgba(0,0,0,.55),0 0 46px rgba(255,210,74,.45)}
 #bagBanner.go{animation:bbIn .75s cubic-bezier(.2,1.5,.45,1) both,bbOut .6s ease-in 6.3s forwards}
 #bagBanner::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 14px,transparent 14px 28px);pointer-events:none}
-.bb-bag{position:relative;flex:none;width:86px;height:86px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,210,74,.7));animation:gbWobble 1.6s ease-in-out .7s infinite}
+.bb-bag{position:relative;flex:none;width:72px;height:91px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)) drop-shadow(0 0 14px rgba(255,210,74,.7));animation:gbWobble 1.6s ease-in-out .7s infinite}
 .bb-txt{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
 .bb-kick{align-self:flex-start;font-size:11.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#3a1c00;background:#ffd24a;padding:2px 9px;border-radius:999px;animation:bbPulse 1s ease-in-out infinite alternate}
 .bb-title{font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(26px,5.2vw,42px);line-height:1;letter-spacing:.02em;
@@ -310,7 +358,7 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 @keyframes gbDrop{from{opacity:0;transform:translateY(-120px) scale(.5) rotate(-20deg)}to{opacity:1;transform:none}}
 @keyframes gbWobble{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(-3px)}}
 @media (max-width:760px){#bagBanner{top:calc(236px + var(--st));width:calc(100vw - 24px)}}
-@media (max-width:560px){#bagBanner{gap:10px;padding:10px 14px 10px 8px}.bb-bag{width:62px;height:62px}.bb-sub{font-size:12.5px}}
+@media (max-width:560px){#bagBanner{gap:10px;padding:10px 14px 10px 8px}.bb-bag{width:52px;height:66px}.bb-sub{font-size:12.5px}}
 @keyframes tkSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @keyframes tkCard{from{opacity:0;transform:scale(.2) rotate(-18deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 @keyframes tkFloat{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-8px) rotate(1.2deg)}}
@@ -1360,6 +1408,9 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <div class="mrow"><span><b id="aliveN">100</b> <span id="aliveLbl">left</span></span><span><b id="elimN">0</b> elims</span></div>
   </div>
   <div id="banner"><div class="bt" id="bannerT"></div><div class="bs" id="bannerS"></div></div>
+  <div id="ghGlow" hidden></div>
+  <div id="giftHud" hidden><i class="gh-coin"></i><b class="gh-lbl">Gift Hour</b><span class="gh-time"><small>ends in</small> <b id="ghTime">5:00</b></span><span class="gh-got"><b id="ghGot">+0</b> <small>FortBux</small></span></div>
+  <div id="ghSplash" hidden><div class="ghs-rays"></div><div class="ghs-snow"></div><span class="ghs-kick">Santa is flying over the island</span><b class="ghs-title">Gift Hour</b><span class="ghs-sub">FortBux coins are falling from the sky. Grab them: each one stays <b>10 seconds</b> on the ground!</span><div class="ghs-coins"><i></i><i></i><i></i><i></i><i></i></div></div>
   <div id="bagBanner" hidden><div class="bb-snow"></div><div class="bb-bag" id="bbBag"></div><div class="bb-txt"><span class="bb-kick">New · 1 in 1,000 chests</span><b class="bb-title">Santa's Gift Bag</b><span class="bb-sub" id="bbSub"></span></div><i class="bb-shine"></i></div>
   <div id="stormTint"></div>
   <div id="crosshair"><i></i><i></i><i></i><i></i><b class="ring"></b></div>
@@ -1545,7 +1596,8 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
   <div class="tk-rays"></div>
   <div class="tk-wrap">
     <p class="tk-kicker">1 in 1,000 chest find</p>
-    <div class="gb-bag" id="gbBag"></div>
+    <h1 class="gb-found">You found Santa's Gift Bag!</h1>
+    <div class="gb-stage"><div class="gb-burst"></div><div class="gb-bag" id="gbBag"></div><div class="gb-spark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="tk-card gb-card">
       <div class="tk-main"><span class="tk-season">Ho ho ho!</span><h2>Santa's Gift Bag</h2><span class="tk-no">1 free Shop skin · 1 free harvesting tool</span></div>
       <i class="tk-shine"></i>
@@ -1573,7 +1625,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1210-1808';
+const BUILD_ID = '1210-1825';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -4811,16 +4863,17 @@ const CandyCane = {
 };
 
 // =====================================================================
-//  Gift Hour: for the first GIFT_HOUR.minutes minutes of every hour (on the player's clock), Santa flies over the
+//  Gift Hour: in Battle Royale (GIFT_HOUR_MODES), for the first GIFT_HOUR.minutes minutes of every hour (player clock), Santa flies over the
 //  island in his sleigh, pulled by four reindeer, and drops FortBux coins. Each coin is worth 1 FortBux to whoever
-//  walks into it. Once a coin lands it only stays for 5 seconds (it blinks at the end), then it's gone.
+//  walks into it. Once a coin lands it stays for 10 seconds (it blinks at the end), then it's gone.
 //  Every player sees Santa pass over their own spot, about once a minute while Gift Hour lasts.
 //  Models (src/77h_gifthour_data.js, packed by tools/gifthour_model.py): the uploaded sleigh, "Reindeer 3D" by
 //  soufiane oujihi and "Interesting Coin" by Jihambru (both CC BY 4.0, credited in Settings). Santa himself is the
 //  Santa skin's body (src/79g_elfmodel.js), standing in the sleigh.
 //  Add ?gift=1 to the page address to make it Gift Hour all the time (for testing), ?gift=0 to turn it off.
 // =====================================================================
-const GIFT_HOUR = { minutes: 5, every: 60, speed: 30, height: 38, half: 260, dropNear: 85, dropGap: 0.11, life: 5, coinSize: 0.6, reach: 1.8, max: 240 };
+const GIFT_HOUR = { minutes: 5, every: 60, speed: 30, height: 38, half: 260, dropNear: 85, dropGap: 0.11, life: 10, coinSize: 0.6, reach: 1.8, max: 240 };
+const GIFT_HOUR_MODES = ['solo', 'duos', 'trios', 'squads'];   // Gift Hour happens in Battle Royale only
 const GiftHour = {
   geo: null, mats: null, root: null, sleigh: null, coins: [], inst: null, timer: 8, pass: null, got: 0, unsaved: 0, saveT: 0, hourShown: -1, lobbyShown: -1,
   // it is Gift Hour right now
@@ -4877,10 +4930,10 @@ const GiftHour = {
   update(dt) {
     if (!player || Match.state !== 'play') return;
     if (this.root && this.root.parent !== W.group) this.reset();   // a new match
-    const on = this.live();
+    const on = this.live() && GIFT_HOUR_MODES.includes(Match.mode);
     if (on && this.hourShown !== this.hourId() && player.alive) {
       this.hourShown = this.hourId(); this.timer = Math.min(this.timer, 6);
-      HUD.banner('GIFT HOUR!', 'Santa is flying over dropping FortBux. Grab the coins before they vanish!', 4); this.bells(0.9);
+      this.splash(); this.bells(0.9);
       if (typeof SantaModel !== 'undefined' && SantaModel.state === 'idle') SantaModel.load();
     }
     if (on && !this.pass && player.alive && (player.state === 'ground' || player.state === 'glide')) {
@@ -4906,6 +4959,7 @@ const GiftHour = {
   },
   // a pass: from far on one side, straight over the player, to far on the other side
   start() {
+    this.alert();
     const r = this.scene(); if (!this.sleigh) { this.sleigh = this.makeSleigh(); r.add(this.sleigh); }
     const a = Math.random() * TAU, dx = Math.cos(a), dz = Math.sin(a), H = GIFT_HOUR.half;
     const cx = player.pos.x + (Math.random() - 0.5) * 16, cz = player.pos.z + (Math.random() - 0.5) * 16;
@@ -4947,7 +5001,7 @@ const GiftHour = {
       }
       // walking into a coin picks it up (falling or on the ground)
       if (player.alive && Math.abs(c.x - P.x) < L.reach && Math.abs(c.z - P.z) < L.reach && Math.hypot(c.x - P.x, c.z - P.z) < L.reach && c.y > P.y - 0.6 && c.y < P.y + 2.6) { this.collect(c); continue; }
-      if (c.landed >= 0 && now - c.landed > L.life) continue;   // 5 seconds on the ground: gone
+      if (c.landed >= 0 && now - c.landed > L.life) continue;   // 10 seconds on the ground: gone
       c.spin += dt * 4; this.coins[n++] = c;
     }
     this.coins.length = n;
@@ -4962,24 +5016,39 @@ const GiftHour = {
     this.inst.count = k; this.inst.instanceMatrix.needsUpdate = true;
   },
   collect(c) {
-    Profile.d.coins += 1; this.got += 1; this.unsaved += 1; if (this.saveT <= 0) this.saveT = 3;
+    Profile.d.coins += 1; this.got += 1; this._pop = 0.35; this.unsaved += 1; if (this.saveT <= 0) this.saveT = 3;
     Sfx.tone(1318, 0.07, 'square', 0.05); Sfx.tone(1976, 0.12, 'square', 0.05, 0, 0.06);
   },
   bells(vol) { [2093, 2637, 2349, 2794].forEach((f, i) => Sfx.tone(f, 0.12, 'triangle', 0.05 * vol, 0, i * 0.08)); },
-  // a small counter at the top while Gift Hour lasts
+  // seconds left in this Gift Hour (null when it is forced on for testing)
+  left() { if (this._ov != null) return null; const d = new Date(); return Math.max(0, GIFT_HOUR.minutes * 60 - (d.getMinutes() * 60 + d.getSeconds())); },
+  // the big splash when Gift Hour starts in a match (waits for Santa's Gift Bag banner to finish)
+  splash() {
+    const el = $('ghSplash'); if (!el) return;
+    const bag = $('bagBanner'); if (bag && !bag.hidden) { setTimeout(() => this.splash(), 1500); return; }
+    el.classList.remove('go'); void el.offsetWidth; el.hidden = false; el.classList.add('go');
+    clearTimeout(this._sT); this._sT = setTimeout(() => { el.hidden = true; el.classList.remove('go'); }, 6000);
+  },
+  // Santa's sleigh is on its way over you
+  alert() { if (player && player.alive) HUD.banner('Santa incoming!', 'Look up: FortBux are about to rain down', 2.4); },
+  // the live bar at the top while Gift Hour lasts, a gold glow round the screen, and a pop when you grab a coin
   hud(hide) {
-    let el = this._el;
-    if (!el) { el = this._el = document.createElement('div'); el.id = 'giftHud'; el.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none;padding:5px 14px;border-radius:999px;background:rgba(120,10,20,.82);border:1px solid rgba(255,215,120,.7);color:#ffe9a8;font:800 14px var(--f-body,system-ui);letter-spacing:.04em;text-shadow:0 1px 2px #000;display:none'; document.body.appendChild(el); }
-    const show = !hide && Match.state === 'play' && (this.live() || this.coins.length > 0);
-    el.style.display = show ? 'block' : 'none';
-    if (show) { const t = 'GIFT HOUR · +' + this.got + ' FortBux'; if (el.textContent !== t) el.textContent = t; }
+    const el = $('giftHud'), glow = $('ghGlow'); if (!el) return;
+    const show = !hide && Match.state === 'play' && ((this.live() && GIFT_HOUR_MODES.includes(Match.mode)) || this.coins.length > 0);
+    if (el.hidden === show) el.hidden = !show;
+    if (glow && glow.hidden === show) glow.hidden = !show;
+    if (!show) { if (this._sT) { clearTimeout(this._sT); this._sT = 0; const s = $('ghSplash'); if (s) { s.hidden = true; s.classList.remove('go'); } } return; }
+    const L = this.left(), t = L == null ? 'LIVE' : !this.live() ? 'ENDED' : Math.floor(L / 60) + ':' + String(L % 60).padStart(2, '0');
+    if (this._tl !== t) { this._tl = t; $('ghTime').textContent = t; $('ghTime').previousElementSibling.hidden = L == null; }
+    const g = '+' + this.got.toLocaleString(); if (this._gl !== g) { this._gl = g; $('ghGot').textContent = g; }
+    if (this._pop > 0) { this._pop -= 1 / 60; el.classList.add('pop'); } else el.classList.remove('pop');
   },
   // in the lobby: say once an hour that Gift Hour is on
   lobby() {
-    if (this._el && this._el.style.display !== 'none') this._el.style.display = 'none';
+    const gh = $('giftHud'); if (gh && !gh.hidden) this.hud(true);
     if (this.root && Match.state === 'lobby') this.reset();
     if (!this.live() || this.lobbyShown === this.hourId() || typeof Social === 'undefined' || !Social.note) return;
-    this.lobbyShown = this.hourId(); Social.note('It\'s Gift Hour! Santa is flying over the island dropping FortBux. Jump into a match and grab the coins.');
+    this.lobbyShown = this.hourId(); Social.note('It\'s Gift Hour! Santa is flying over the island dropping FortBux. Jump into a Battle Royale match and grab the coins.');
   },
 };
 const GIFT_DEER_TURN = 0;   // turns the reindeer model to face +x (forward)
@@ -8239,14 +8308,35 @@ function medkitModel() {
 //  For testing: window.__forceBag = true makes the next chest you open hold one.
 // =====================================================================
 const GIFT_BAG_CHANCE = 1 / 1000, GIFT_BAG_MODES = ['solo', 'duos', 'trios', 'squads'];   // Battle Royale only
-const BAG_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true">'
-  + '<path d="M22 24 C17 14 22 6 27 9 C29 4 35 4 37 9 C42 6 47 14 42 24 Z" fill="#e8343f" stroke="#4a040c" stroke-width="2.4" stroke-linejoin="round"/>'
-  + '<path d="M18 27 C8 40 9 58 32 59 C55 58 56 40 46 27 Z" fill="#d11a2a" stroke="#4a040c" stroke-width="2.6" stroke-linejoin="round"/>'
-  + '<path d="M44 32 C50 42 50 53 40 57 C47 50 47 41 44 32 Z" fill="#8e0a18"/>'
-  + '<path d="M19 24.5 Q32 30 45 24.5 L45 29 Q32 34.5 19 29 Z" fill="#ffd24a" stroke="#7a4a00" stroke-width="1.6"/>'
-  + '<circle cx="32" cy="29.5" r="3.4" fill="#fff3b0" stroke="#7a4a00" stroke-width="1.4"/>'
-  + '<path d="M32 38 l2.6 5.4 5.9.8 -4.3 4.1 1 5.8 -5.2-2.8 -5.2 2.8 1-5.8 -4.3-4.1 5.9-.8z" fill="#ffd24a" stroke="#7a4a00" stroke-width="1.4" stroke-linejoin="round"/>'
-  + '<path d="M24 33 C21 39 21 46 23 51" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2.4" stroke-linecap="round"/></svg>';
+// Santa's sack: red velvet, a fluffy white fur cuff, presents and pine poking out of the top, a red-and-white twisted
+// drawstring with white pompoms. Parts have classes so the reveal can animate them (.gbs-gifts pop up, .gbs-pom swing).
+const BAG_SVG = '<svg viewBox="0 0 120 152" aria-hidden="true">'
+  // presents and pine sprigs poking out of the top
+  + '<g class="gbs-gifts">'
+  + '<path d="M30 30 l-8-10 M30 30 l-12-3 M30 30 l-4-13 M88 28 l9-9 M88 28 l12-2 M88 28 l3-13" stroke="#2f6b34" stroke-width="3.2" stroke-linecap="round"/>'
+  + '<circle cx="22" cy="20" r="2.6" fill="#d11a2a"/><circle cx="99" cy="18" r="2.6" fill="#d11a2a"/><circle cx="93" cy="14" r="2.2" fill="#d11a2a"/>'
+  + '<rect x="36" y="14" width="26" height="22" rx="2" fill="#e0a72e" stroke="#7a4a00" stroke-width="1.6" transform="rotate(-8 49 25)"/>'
+  + '<path d="M46 13 l2 23 M36 24 l26-3" stroke="#c8102e" stroke-width="4" transform="rotate(-8 49 25)"/>'
+  + '<path d="M47 13 c-6-7 -12 0 -3 1 M47 13 c6-7 12 0 3 1" fill="none" stroke="#c8102e" stroke-width="2.6" transform="rotate(-8 49 25)"/>'
+  + '<rect x="58" y="10" width="26" height="26" rx="2" fill="#b3122a" stroke="#4a040c" stroke-width="1.6" transform="rotate(6 71 23)"/>'
+  + '<path d="M71 10 v26 M58 23 h26" stroke="#ffd24a" stroke-width="3.2" transform="rotate(6 71 23)"/>'
+  + '<circle cx="77" cy="18" r="1.4" fill="#fff"/><circle cx="64" cy="30" r="1.4" fill="#fff"/></g>'
+  // the red velvet sack, with soft folds and a sheen
+  + '<path d="M22 46 C8 78 2 118 10 140 C30 152 90 152 110 140 C118 118 112 78 98 46 Z" fill="#c4121f" stroke="#5a0610" stroke-width="2.6" stroke-linejoin="round"/>'
+  + '<path d="M40 54 C33 84 32 116 36 146 M62 54 C60 90 62 120 64 149 M84 54 C89 86 92 116 94 144" fill="none" stroke="#8e0a18" stroke-width="3" stroke-linecap="round" opacity=".75"/>'
+  + '<path d="M28 60 C20 86 18 110 22 132" fill="none" stroke="#ff6b6b" stroke-width="5" stroke-linecap="round" opacity=".55"/>'
+  + '<path d="M50 62 C46 88 46 112 49 134" fill="none" stroke="#ff8a8a" stroke-width="3" stroke-linecap="round" opacity=".35"/>'
+  // the fluffy white fur cuff
+  + '<path d="M14 40 q6-8 13-3 q6-7 13-1 q7-6 14 0 q7-6 14 0 q7-6 14 0 q7-5 13 1 q7-4 12 4 q5 7 0 13 q-6 6-13 2 q-6 6-14 1 q-7 5-14 0 q-7 5-14 0 q-7 5-14 0 q-7 5-13-1 q-8 3-12-5 q-3-6 1-11 Z" fill="#fbfbf8" stroke="#bcc3cc" stroke-width="1.6" stroke-linejoin="round"/>'
+  + '<path d="M22 46 q8 3 16 0 M50 44 q8 3 16 0 M78 45 q8 3 16 0" fill="none" stroke="#d9dee4" stroke-width="2" stroke-linecap="round"/>'
+  // the twisted red-and-white drawstring with white pompoms
+  + '<g class="gbs-pom"><path d="M20 52 C16 64 14 72 14 80" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+  + '<path d="M20 52 C16 64 14 72 14 80" fill="none" stroke="#d11a2a" stroke-width="4" stroke-dasharray="3 3" stroke-linecap="butt"/>'
+  + '<circle cx="14" cy="84" r="6" fill="#fbfbf8" stroke="#bcc3cc" stroke-width="1.4"/></g>'
+  + '<g class="gbs-pom gbs-pom2"><path d="M100 52 C104 64 106 74 106 84" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+  + '<path d="M100 52 C104 64 106 74 106 84" fill="none" stroke="#d11a2a" stroke-width="4" stroke-dasharray="3 3" stroke-linecap="butt"/>'
+  + '<circle cx="106" cy="88" r="6" fill="#fbfbf8" stroke="#bcc3cc" stroke-width="1.4"/></g>'
+  + '</svg>';
 // the shop gives this item free from a gift bag you hold
 function bagFree(c) {
   const d = Profile.d; if (!c || !shopSells(c) || Profile.unlocked(c)) return false;
@@ -8258,7 +8348,7 @@ const GiftBag = {
     if (!(Math.random() < GIFT_BAG_CHANCE || window.__forceBag)) return;
     window.__forceBag = false;
     const d = Profile.d; d.bagSkin = (d.bagSkin || 0) + 1; d.bagTool = (d.bagTool || 0) + 1; d.bagsFound = (d.bagsFound || 0) + 1; Profile.save();
-    HUD.banner('Something is jingling inside...', '', 1.2); this.bells(0.5);
+    HUD.banner('Something is jingling inside...', '', 1.2);   // then the reveal: "You found Santa's Gift Bag!" this.bells(0.5);
     setTimeout(() => this.show(), 800);
   },
   bells(v) { try { Sfx.init(); [1568, 1760, 2093, 1760, 2349].forEach((f, i) => Sfx.tone(f, 0.18, 'triangle', 0.05 * v, 0, i * 0.07)); } catch (e) { /* no sound */ } },
@@ -15997,6 +16087,13 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T18:27Z', kind: 'small', title: 'A bigger, brighter Gift Hour, and a new look for the Gift Bag', notes: [
+    'Gift Hour coins now stay on the ground for 10 seconds before they disappear (it was 5).',
+    'Gift Hour is now only in Battle Royale (Solo, Duos, Trios and Squads).',
+    'When Gift Hour starts you get a big Gift Hour splash, a gold glow round the screen and a live bar at the top with the time left and the FortBux you have grabbed. A Santa incoming! alert tells you when the sleigh is about to fly over you.',
+    "Santa's Gift Bag is now a red velvet sack with a fluffy white top, presents poking out and a striped cord with pompoms.",
+    "Finding one now shows You found Santa's Gift Bag!: the sack drops in, shakes, and the presents pop out with a burst of sparkles.",
+  ] },
   { date: '2026-12-10T18:10Z', kind: 'large', title: "Santa's Gift Bag and Santa's Tree Axe", notes: [
     'El Grinch now has an unlock code: type it under Have a code? in the Item Shop.',
     "New: Santa's Gift Bag. 1 in every 1,000 chests you open in Battle Royale (Solo, Duos, Trios or Squads) holds one. Each bag gives you one free skin and one free harvesting tool from the Item Shop: pick them in the Shop with the Take free button.",

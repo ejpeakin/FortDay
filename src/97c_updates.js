@@ -19,6 +19,13 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T18:27Z', kind: 'small', title: 'A bigger, brighter Gift Hour, and a new look for the Gift Bag', notes: [
+    'Gift Hour coins now stay on the ground for 10 seconds before they disappear (it was 5).',
+    'Gift Hour is now only in Battle Royale (Solo, Duos, Trios and Squads).',
+    'When Gift Hour starts you get a big Gift Hour splash, a gold glow round the screen and a live bar at the top with the time left and the FortBux you have grabbed. A Santa incoming! alert tells you when the sleigh is about to fly over you.',
+    "Santa's Gift Bag is now a red velvet sack with a fluffy white top, presents poking out and a striped cord with pompoms.",
+    "Finding one now shows You found Santa's Gift Bag!: the sack drops in, shakes, and the presents pop out with a burst of sparkles.",
+  ] },
   { date: '2026-12-10T18:10Z', kind: 'large', title: "Santa's Gift Bag and Santa's Tree Axe", notes: [
     'El Grinch now has an unlock code: type it under Have a code? in the Item Shop.',
     "New: Santa's Gift Bag. 1 in every 1,000 chests you open in Battle Royale (Solo, Duos, Trios or Squads) holds one. Each bag gives you one free skin and one free harvesting tool from the Item Shop: pick them in the Shop with the Take free button.",
