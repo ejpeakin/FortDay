@@ -26,7 +26,7 @@ const Input = {
   // menus: the D-pad or left stick moves a highlight between buttons, A presses it, B goes back, LB / RB change tab
   padMenu(dt) {
     const pd = this.pad; if (!pd.gp) return;
-    const root = ['settings', 'tutAsk', 'tutEnd', 'skinFind', 'ticket', 'results', 'death', 'pause', 'mpPanel', 'armDlg', 'lobby'].map(id => $(id)).find(el => el && !el.hidden); if (!root) return;
+    const root = ['settings', 'tradePanel', 'tutAsk', 'tutEnd', 'skinFind', 'ticket', 'results', 'death', 'pause', 'mpPanel', 'armDlg', 'lobby'].map(id => $(id)).find(el => el && !el.hidden); if (!root) return;
     const els = [...root.querySelectorAll('button, [data-id], [data-mode], [data-isl], [data-f], [data-cat], [data-build], [data-body], input')].filter(el => el.offsetParent !== null && !el.disabled && el.getBoundingClientRect().width > 4);
     if (!els.length) return;
     if (!pd.focus || !els.includes(pd.focus)) { if (pd.focus) pd.focus.classList.remove('padfocus'); pd.focus = els.find(el => /readyBtn|resumeBtn|rLobbyBtn|specBtn|tkBtn|sfEquip/.test(el.id)) || els[0]; if (pd.on) pd.focus.classList.add('padfocus'); }
@@ -43,6 +43,7 @@ const Input = {
       else if (i === 9 && root.id === 'pause') togglePause();
       else if (i === 1 && root.id === 'settings') Settings.close();
       else if (i === 1 && root.id === 'armDlg') Armory.close();
+      else if (i === 1 && root.id === 'tradePanel') Trader.close();
       else if (i === 1) { if (root.id === 'pause') togglePause(); else if (root.id === 'death') $('specBtn').click(); else if (root.id === 'lobby') { const t = root.querySelector('#tabs [data-tab="play"], #tabs button'); if (t) t.click(); } }
       else if ((i === 4 || i === 5) && root.id === 'lobby') { const tabs = [...$('tabs').querySelectorAll('button:not([hidden])')], cur = tabs.findIndex(t => t.classList.contains('on')), n = tabs[(Math.max(0, cur) + (i === 5 ? 1 : tabs.length - 1)) % tabs.length]; if (n) n.click(); }
     }
@@ -57,6 +58,7 @@ const Input = {
       this.keys[e.code] = true;
       if (Keys.bound(e.code) || ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (e.code === 'Escape' && Inv.on) { Inv.close(); return; }
+      if (e.code === 'Escape' && Trader.on) { Trader.close(); return; }
       if (e.code === 'Escape' && !this.coarse && !this.locked) togglePause();
     });
     addEventListener('keyup', e => { this.keys[e.code] = false; });
@@ -65,6 +67,7 @@ const Input = {
     cv.addEventListener('mousedown', e => {
       this.padOff();
       if (Inv.on) { Inv.close(); return; }   // clicking the world closes the inventory instead of firing
+      if (Trader.on) { Trader.close(); return; }   // (and the Barter Bot's trades)
       if (Match.state !== 'play' || Match.paused) return;
       Sfx.init();
       if (!this.locked && !this.coarse) this.requestLock();
@@ -78,8 +81,8 @@ const Input = {
     cv.addEventListener('wheel', e => { if (Match.state === 'play') { this.wheel += Math.sign(e.deltaY); e.preventDefault(); } }, { passive: false });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === cv;
-      $('clickHint').hidden = this.locked || this.coarse || this.touch.on || Match.state !== 'play' || Match.paused || !$('death').hidden || !$('tutEnd').hidden || Victory.on || Match.ending || Chat.on || Inv.on;
-      if (!this.locked && Match.state === 'play' && !Match.paused && !this.coarse && !this.touch.on && $('death').hidden && $('results').hidden && $('tutEnd').hidden && !Inv.on && !Match.ending && !Chat.on) togglePause(true);
+      $('clickHint').hidden = this.locked || this.coarse || this.touch.on || Match.state !== 'play' || Match.paused || !$('death').hidden || !$('tutEnd').hidden || Victory.on || Match.ending || Chat.on || Inv.on || Trader.on;
+      if (!this.locked && Match.state === 'play' && !Match.paused && !this.coarse && !this.touch.on && $('death').hidden && $('results').hidden && $('tutEnd').hidden && !Inv.on && !Trader.on && !Match.ending && !Chat.on) togglePause(true);
     });
     document.addEventListener('pointerlockerror', () => { this.free = true; $('clickHint').hidden = true; });
     this.initTouch();
@@ -90,7 +93,7 @@ const Input = {
     if (this.coarse || this.touch.on || this.pad.on) return;
     const cv = $('fdView');
     try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { this.free = true; }); } catch (e) { this.free = true; }
-    setTimeout(() => { if (!this.locked && Match.state === 'play' && !Match.paused && !this.free && $('tutEnd').hidden && !Victory.on && !Inv.on) $('clickHint').hidden = false; }, 400);
+    setTimeout(() => { if (!this.locked && Match.state === 'play' && !Match.paused && !this.free && $('tutEnd').hidden && !Victory.on && !Inv.on && !Trader.on) $('clickHint').hidden = false; }, 400);
   },
   initTouch() {
     const t = this.touch, ui = $('touchUI'), stick = $('stick'), knob = stick.querySelector('i');
@@ -402,7 +405,7 @@ function updatePlayer(dt) {
   }
   if (P.has('KeyR')) startReload(a);
   if (P.has('KeyH')) VoidG.ability(a);
-  if (P.has('KeyE')) Interact.use();
+  if (P.has('KeyE')) { if (Trader.on) Trader.close(); else Interact.use(); }
   if (P.has('KeyZ')) setBuildPiece('wall');
   if (P.has('KeyX')) setBuildPiece('ramp');
   if (P.has('KeyC')) setBuildPiece('floor');

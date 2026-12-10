@@ -259,10 +259,16 @@ function switchSlot(a, s) {
 
 // ---------------------------------------------------------------- damage + eliminations
 const BOT_DMG_TO_PLAYERS = 0.495;   // (0.55 until 9 December 2026, then 10% less)
+// Rookie Boost: a new player's first 20 matches against bots (not online with other people, not Ranked) are easier.
+// The bots on the other teams are clumsier and aim worse (src/85_match.js), hit you 35% softer, and your shots hit them
+// 20% harder. It is shown at the start of each of those matches and switches itself off after match 20.
+const ROOKIE_MATCHES = 20;
+function rookieBoost(M) { return !Net.inMatch && !M.ranked && ['solo', 'duos', 'trios', 'squads', 'rumble'].includes(M.mode) && (Profile.d.matches || 0) < ROOKIE_MATCHES; }
 function damageActor(t, dmg, src, o = {}) {
   if (!t.alive || t.invuln > 0 || Match.state !== 'play') return 0;
   if (src && src !== t && src.team === t.team) return 0;
   if (src && src.ai && !t.ai && !o.raw) dmg *= src.boss ? 0.8 : BOT_DMG_TO_PLAYERS;   // bots hit real players softer, so fights last longer
+  if (Match.rookie && !o.raw) { if (t === player && src && src.ai && src.team !== player.team) dmg *= 0.65; else if (src === player && t.ai && !t.npc) dmg *= 1.2; }   // Rookie Boost (see above)
   if (t.shroudT > 0 && !o.raw && !(Net.inMatch && t.remote && !Net.applying)) dmg *= VOID_SHROUD_CUT;   // Shadow Shroud: half damage (their own game halves it online)
   dmg = Math.max(1, Math.round(dmg));
   if (Net.inMatch && t.remote && !Net.applying) {   // someone else's character: their own game decides what the hit does

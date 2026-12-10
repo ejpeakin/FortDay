@@ -245,7 +245,7 @@ const Net = {
   hostStart() {
     const r1 = v => Math.round(v * 10) / 10;
     this.ids.clear(); for (const a of actors) this.ids.set(a.id, a);
-    const roster = actors.map(a => [a.id, a === player ? (Profile.d.name || 'Host').slice(0, 16) : a.name, a.team, (a.npc ? 1 : 0) | (a.boss ? 2 : 0) | (a === player || a.human ? 4 : 0), a.scale, a.maxHp, a === player ? this.lookFromEq(Profile.d.eq) : a.look, a.state, r1(a.pos.x), r1(a.pos.y), r1(a.pos.z)]);
+    const roster = actors.map(a => [a.id, a === player ? (Profile.d.name || 'Host').slice(0, 16) : a.name, a.team, (a.npc ? 1 : 0) | (a.boss ? 2 : 0) | (a === player || a.human ? 4 : 0) | (a.trader ? 8 : 0), a.scale, a.maxHp, a === player ? this.lookFromEq(Profile.d.eq) : a.look, a.state, r1(a.pos.x), r1(a.pos.y), r1(a.pos.z)]);
     const pk = Pickups.list.filter(p => p.alive).map(p => [p.id, p.item, r1(p.x), r1(p.y), r1(p.z)]);
     const base = { k: 'start', cfg: { theme: Match.theme, mode: Match.mode, build: Match.build }, ex: Match.exotics || [], roster, pk, storm: this.stormState(), time: Match.time,
       bus: { x: Bus.start.x, y: Bus.start.y, z: Bus.start.z, dx: Bus.dir.x, dz: Bus.dir.z, dur: Bus.dur, t: Bus.t, on: Bus.active } };
@@ -255,11 +255,11 @@ const Net = {
     const d = this.startData, M = Match; this.ids.clear(); this.humans.clear(); let ri = 0, maxId = 0;
     for (const [id, name, team, fl, scale, maxHp, look, st, x, y, z] of d.roster) {
       nextId = id; const mine = id === d.you;
-      const a = newActor({ name: mine ? 'You' : String(name).slice(0, 24), team, npc: !!(fl & 1), boss: !!(fl & 2), scale: +scale || 1, hp: maxHp, maxHp, look: look || {}, state: st === 'ground' || st === 'sky' ? st : 'bus' });
+      const a = newActor({ name: mine ? 'You' : String(name).slice(0, 24), team, npc: !!(fl & 1), boss: !!(fl & 2), trader: !!(fl & 8), scale: +scale || 1, hp: maxHp, maxHp, look: look || {}, state: st === 'ground' || st === 'sky' ? st : 'bus' });
       a.pos.set(x, y, z);
       if (fl & 4) a.friend = true;   // a player from the room, not a bot
       if (mine) { a.isPlayer = true; player = a; }
-      else { a.remote = true; a.ri = ri++; BotRig.setLook(a.ri, a.look); a.net = { x, y, z, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, t: 0, fresh: true, ic: 0 }; }
+      else { a.remote = true; if (!a.trader) { a.ri = ri++; BotRig.setLook(a.ri, a.look); } a.net = { x, y, z, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, t: 0, fresh: true, ic: 0 }; }
       actors.push(a); this.ids.set(id, a); maxId = Math.max(maxId, id);
     }
     nextId = maxId + 1;

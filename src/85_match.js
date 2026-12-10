@@ -194,7 +194,8 @@ const Match = {
   state: 'lobby', mode: 'solo', build: true, ranked: false, theme: 'greenvale', time: 0, aliveCount: 0, teamsAlive: 0,
   score: [0, 0], ending: false, endT: 0, spectate: null, paused: false, result: null, deathShown: false, hasWinner: false,
   start(o) {
-    Object.assign(this, o); if (this.mode !== 'tutorial' && this.mode !== 'playground') { MapRotation.began(); Track.matches++; CloudSave.logPlay('match'); }   // the 30-day island timer starts with a player's first match
+    Object.assign(this, o); this.rookie = rookieBoost(this);
+    if (this.mode !== 'tutorial' && this.mode !== 'playground') { MapRotation.began(); Track.matches++; CloudSave.logPlay('match'); }   // the 30-day island timer starts with a player's first match
     this.state = 'loading'; $('loading').hidden = false; $('lobby').hidden = true; $('ldFill').style.width = '15%';
     $('ldMsg').textContent = 'Raising ' + THEMES[this.theme].name + '…';
     Sfx.init();
@@ -230,9 +231,11 @@ const Match = {
       const b = newActor({ name: botName(), team, ri: i - 1, look: randomLook() });
       initBotAI(b, clamp(rnd(0.15, 0.85) + (this.ranked ? 0.18 : 0), 0, 1));
       if (isTeamMode(this.mode) && team === 0) b.leader = player;
+      else if (this.rookie) { b.ai.skill = rnd(0.05, 0.4); b.ai.err = (0.032 + (1 - b.ai.skill) * 0.06) * 1.7; }   // Rookie Boost: clumsier, worse-aiming opponents
       BotRig.setLook(b.ri, b.look); actors.push(b);
     }
     if (this.mode !== 'rumble' && this.mode !== 'tutorial') for (const v of W.vaults) this.spawnVault(v);
+    Guard.run('barter bot', () => Trader.spawn());   // the trading robot in the middle of the island (src/80b_trader.js)
     for (const a of actors) if (!this.build && !a.npc) { a.overMax = 50; a.over = 50; }
     this.time = 0; this.serial = (this.serial || 0) + 1; GiftBag.hide(); this.firstLander = null; this.sharkKills = 0; this.birdKills = 0; this.score = [0, 0]; this.ending = false; this.spectate = null; this.paused = false; this.result = null; this.deathShown = false; this.hasWinner = false;
     Storm.init(this.mode);
@@ -268,6 +271,7 @@ const Match = {
     this.state = 'play'; Net.building = false;
     if (Net.hosting) Net.hostStart(); else if (Net.guest) Net.flush();
     $('loading').hidden = true; HUD.startMatch();
+    if (this.rookie) { const left = ROOKIE_MATCHES - (Profile.d.matches || 0); setTimeout(() => { if (Match.state === 'play') HUD.toast('Rookie Boost on: easier opponents · ' + left + ' boosted match' + (left === 1 ? '' : 'es') + ' left', true); }, 5000); }
     Input.requestLock();
     if (this.mode === 'tutorial') { /* the step box explains everything */ }
     else if (this.mode === 'playground') HUD.banner('Playground', 'Grab any weapon, build with unlimited materials, and 1v1 friends in the arena', 5);
@@ -337,6 +341,7 @@ const Match = {
   teamAlive(t) { return actors.some(a => a.alive && !a.npc && a.team === t); },
   onElim(t, src, o = {}) {
     if (this.mode === 'tutorial') return;   // targets only; the tutorial puts you back on your feet itself
+    if (t.trader) { Trader.died(t); return; }
     if (t.npc) { if (t.boss) HUD.banner(t.name + ' has fallen', (t.look && t.look.maria ? 'Her' : t.look && t.look.vaerius ? 'His' : 'Its') + ' Mythic weapon is on the floor of the ' + (t.look && t.look.vaerius ? 'castle' : 'vault'), 4); return; }
     if (this.mode === 'playground') { Playground.onElim(t, src); return; }   // back in 3 seconds, no winner
     if (this.mode === 'rumble') {

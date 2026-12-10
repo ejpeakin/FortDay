@@ -285,11 +285,13 @@ const Interact = {
     for (const c of W.chests) { if (c.opened || c.falling) continue; const s = score(c.x, c.y, c.z, 2.8); if (s >= 0 && s < bs) { bs = s; best = { kind: 'chest', obj: c }; } }
     if (Playground.on) { const pg = Playground.near(score); if (pg && pg.s < bs) { bs = pg.s; best = pg.b; } }   // the Playground's weapon stands
     if (Reboot.on && a.tags && a.tags.length) for (const tw of Reboot.towers) { const s = score(tw.x, tw.y + 0.4, tw.z, 3.8); if (s >= 0 && s < bs) { bs = s; best = { kind: 'tower', obj: tw }; } }
+    { const t = Trader.near(a); if (t) { const s = score(t.pos.x, t.pos.y, t.pos.z, 3.4); if (s >= 0 && s < bs) { bs = s; best = { kind: 'trade', obj: t }; } } }   // the Barter Bot (src/80b_trader.js)
     for (const v of Vehicles.list) { if (v.wrecked || v.driver) continue; const s = score(v.x, v.y, v.z, 3.4 * CAR_K); if (s >= 0 && s + 0.8 < bs) { bs = s + 0.8; best = { kind: 'car', obj: v }; } }
     if (best) {
       if (best.kind === 'pickup') { const it = best.obj.item; const full = it.kind === 'weapon' && a.inv.slice(1).every(Boolean); best.label = (full ? 'Swap for ' : 'Pick up ') + itemName(it); best.color = RARITY[itemRarity(it)].css; }
       else if (best.kind === 'tower') { const tw = best.obj; best.label = tw.cd > 0 ? 'Comeback Tower recharging \u00b7 ' + Math.ceil(tw.cd) + 's' : 'Bring back ' + a.tags.map(g => Reboot.nameOf(g)).join(' and '); best.color = tw.cd > 0 ? '#ff8a94' : '#3ff0d0'; }
       else if (best.kind === 'pg') { /* label and colour set by the Playground */ }
+      else if (best.kind === 'trade') { best.label = 'Trade with ' + TRADER_NAME; best.color = '#7ff6ff'; }
       else if (best.kind === 'chest') { best.label = 'Open ' + { chest: 'Chest', ammo: 'Ammo Box', exotic: 'Exotic Crate', supply: 'Supply Drop' }[best.obj.kind]; best.color = best.obj.kind === 'exotic' ? RARITY[6].css : '#ffd84a'; }
       else { const ec = equippedCar(); best.label = ec && (best.obj.mesh.userData.kind || (best.obj.mesh.userData.premium ? 'midnight' : 'street')) !== ec ? 'Drive as ' + cosById('car', ec).name : 'Drive car'; best.color = ec ? '#ffe066' : '#9fd0ff'; }
     }
@@ -300,6 +302,7 @@ const Interact = {
     if (b.kind === 'exit') Vehicles.exit(player, false);
     else if (b.kind === 'pickup') playerTakePickup(b.obj);
     else if (b.kind === 'pg') Playground.take(b.obj);
+    else if (b.kind === 'trade') Trader.open();
     else if (b.kind === 'chest') { player.channel = { t: b.obj.kind === 'ammo' ? 0.25 : 0.45, dur: b.obj.kind === 'ammo' ? 0.25 : 0.45, label: 'Opening', obj: b.obj }; }
     else if (b.kind === 'car') Vehicles.enter(player, b.obj);
     else if (b.kind === 'tower' && b.obj.cd <= 0) player.channel = { t: REBOOT_TIME, dur: REBOOT_TIME, label: 'Bringing back ' + player.tags.map(g => Reboot.nameOf(g)).join(' and '), obj: b.obj, tower: true };

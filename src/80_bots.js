@@ -48,6 +48,7 @@ function zonePoint(frac) {
 }
 function botAlert(t, src) {
   if (!t.ai || !src || !src.alive) return; const ai = t.ai;
+  if (t.trader) { Trader.hurt(t, src); return; }   // the Barter Bot hunts whoever hurt him (src/80b_trader.js)
   if (t.npc && ai.home && src.pos.distanceTo(ai.home) > 70) return;
   if (!ai.target || ai.target === src || !ai.target.alive || Math.random() < 0.5) { ai.target = src; ai.lastSeen = Match.time; ai.seen.copy(src.pos); ai.react = Math.min(ai.react, 0.25); ai.t = Math.min(ai.t, 0.08); }
 }
@@ -168,11 +169,12 @@ function updateBot(a, dt) {
 function lookAround(a, dt) { const ai = a.ai; if (Math.random() < dt * 0.22) ai.wantYaw = a.yaw + rnd(-1.1, 1.1); ai.wantPitch = 0; }   // (a calm look around now and then)
 function botDecide(a) {
   const ai = a.ai, now = Match.time;
+  if (a.trader) { Trader.decide(a); return; }
   if (ai.target && (!ai.target.alive || ai.target.state === 'bus' || ai.target.state === 'sky')) ai.target = null;
   const range = a.npc ? 48 : (botHasType(a, 'sniper') ? 100 : 60);
   let best = null, bd = range * range;
   for (const o of actors) {
-    if (o === a || !o.alive || o.team === a.team || o.state === 'bus' || o.state === 'sky' || o.vehicle) continue;
+    if (o === a || !o.alive || o.team === a.team || o.state === 'bus' || o.state === 'sky' || o.vehicle || o.trader) continue;   // (nobody picks a fight with the Barter Bot)
     const d2 = o.pos.distanceToSquared(a.pos); if (d2 < bd) { bd = d2; best = o; }
   }
   if (best) {
@@ -211,7 +213,7 @@ function botDecide(a) {
   }
   if (!ai.target) {
     for (const o of actors) {
-      if (o === a || !o.alive || o.team === a.team || now - o.lastShotT > 1.5) continue;
+      if (o === a || !o.alive || o.team === a.team || o.trader || now - o.lastShotT > 1.5) continue;
       if (o.pos.distanceToSquared(a.pos) < 85 * 85) { ai.investigate = { x: o.pos.x + rnd(-6, 6), y: 0, z: o.pos.z + rnd(-6, 6) }; ai.mode = 'investigate'; return; }
     }
   }
@@ -264,11 +266,11 @@ function botFight(a, dt) {
   if (!visible) {
     { const r = moveTo(a, ai.seen, dt, true); if (r === 'arrived' || r === 'stuck') ai.target = null; }
     ai.wantYaw = Math.atan2(ax - ex, az - ez);
-    if (now - a.lastDmgT > 2 && (a.shield < 50 || a.hp < 50) && hasHeal(a, 'any') > 0) { ai.mode = 'heal'; ai.target = null; }
+    if (!a.trader && now - a.lastDmgT > 2 && (a.shield < 50 || a.hp < 50) && hasHeal(a, 'any') > 0) { ai.mode = 'heal'; ai.target = null; }
     return;
   }
   const type = it && it.kind === 'weapon' ? WEAPONS[it.wid].type : 'melee';
-  const pref = a.npc ? 18 : (PREF_RANGE[type] || 3);
+  const pref = a.trader ? 9 : a.npc ? 18 : (PREF_RANGE[type] || 3);
   // strafing: a longer run one way, then (mostly) the other, easing from one to the other instead of flicking
   ai.strafeT -= dt; ai.flipCD -= dt; if (ai.strafeT <= 0) { ai.strafe = Math.random() < 0.65 ? -ai.strafe : ai.strafe; ai.strafeT = 1.4 + Math.random() * 1.8; }
   if (a.blocked && ai.flipCD <= 0) { ai.strafe = -ai.strafe; ai.flipCD = 1.2; ai.strafeT = Math.max(ai.strafeT, 1.2); }
@@ -277,7 +279,7 @@ function botFight(a, dt) {
   const w = Math.atan2(dx, dz), sm = a.npc && a.boss ? 0.3 : 0.85;
   const mx = Math.sin(w) * mf + Math.cos(w) * ai.strafeV * sm, mz = Math.cos(w) * mf - Math.sin(w) * ai.strafeV * sm;
   inp.f = mx * Math.sin(a.yaw) + mz * Math.cos(a.yaw); inp.r = -mx * Math.cos(a.yaw) + mz * Math.sin(a.yaw);
-  if (a.npc && ai.home && Math.hypot(a.pos.x - ai.home.x, a.pos.z - ai.home.z) > 14) { const hw = Math.atan2(ai.home.x - a.pos.x, ai.home.z - a.pos.z); inp.f = Math.cos(hw - a.yaw); inp.r = -Math.sin(hw - a.yaw); }
+  if (a.npc && !a.trader && ai.home && Math.hypot(a.pos.x - ai.home.x, a.pos.z - ai.home.z) > 14) { const hw = Math.atan2(ai.home.x - a.pos.x, ai.home.z - a.pos.z); inp.f = Math.cos(hw - a.yaw); inp.r = -Math.sin(hw - a.yaw); }
   if (!a.npc && Math.random() < dt * (now - a.lastDmgT < 1.5 ? 0.14 : 0.03)) inp.jump = true;   // (about every 30 s, every 7 s or so while being hit)
   ai.react -= dt;
   if (it && it.kind === 'weapon') {

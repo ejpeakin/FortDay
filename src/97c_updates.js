@@ -19,6 +19,13 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-10T20:21Z', kind: 'large', title: 'Meet the Barter Bot, a Rookie Boost, and fewer chests', notes: [
+    'New: the Barter Bot, a trading robot standing in the exact middle of the island in Battle Royale (Solo, Duos, Trios and Squads). His name floats over his head.',
+    'Walk up to him and press E (X on a controller) to trade. Swap ammo for an SMG, a rifle or a pump, heavy ammo and metal for a sniper, rockets and brick for an RPG, wood for Shield Potions or ammo, brick for a Med-Kit, metal to make the weapon you hold one rarity better, or sell him the weapon you hold for ammo and metal.',
+    'He never hurts anyone, and the bots leave him alone. But hurt him and his eyes turn red: he has twice a player\'s health and hunts you all over the island with his SMG, which never runs out of ammo, until you are eliminated or he is. Take him down and he drops his stock.',
+    'About 20% fewer chests on the island.',
+    'New players get a Rookie Boost for their first 20 matches against bots: the other teams\' bots are clumsier and aim worse, hit you 35% softer, and your shots hit them 20% harder. It doesn\'t apply online with other people or in Ranked.',
+  ] },
   { date: '2026-12-10T19:17Z', kind: 'small', title: "El Grinch's hair and frown, and a drone that builds your skin", notes: [
     'El Grinch now has his wispy green curl of hair on top of his head. It moves with him.',
     'El Grinch now frowns instead of grinning.',

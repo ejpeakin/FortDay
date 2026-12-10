@@ -10,7 +10,7 @@ function boot() {
   try { Creatures.load(); } catch (e) { console.warn(e); }
   try { CharModel.load(); } catch (e) { console.warn(e); }
   HUD.init();
-  Input.init(); Settings.init(); Tutorial.init(); Inv.init(); InvPanel.init();
+  Input.init(); Settings.init(); Tutorial.init(); Inv.init(); InvPanel.init(); Trader.init();
   Lobby.init(); Guard.run('armory', () => Armory.init()); Track.init(); Players.init(); Victory.init(); LobbyMusic.init(); Chat.init(); Voice.init(); Social.init(); Guard.run('admin', () => Admin.init()); Guard.run('dev', () => Dev.init());
   // back from the $1 checkout: ?bp=CODE in the address unlocks the Battle Pass, then the code is removed from the address
   (async () => {
@@ -128,7 +128,7 @@ const Guard = {
 function step(now) {
   let dt = Math.min(0.05, Math.max(0.0005, (now - lastFrame) / 1000)); lastFrame = now;
   Input.pollPad();
-  if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('skinFind').hidden || !$('tutEnd').hidden) Input.padMenu(dt);
+  if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('skinFind').hidden || !$('tutEnd').hidden || !$('tradePanel').hidden) Input.padMenu(dt);
   LobbyMusic.sync();
   if (Match.state === 'lobby' || Match.state === 'loading') { Guard.run('armory', () => Armory.tick(dt)); Guard.run('gift hour', () => GiftHour.lobby()); Lobby.render(dt); return; }
   if (Match.paused && !Net.inMatch) { renderer.render(scene, camera); return; }   // a shared match keeps running while you are in the menu
@@ -150,6 +150,7 @@ function step(now) {
     Guard.run('gift hour', () => GiftHour.update(dt));   // Santa's sleigh drops FortBux coins (src/34g_gifthour.js)
     Guard.run('dev', () => Dev.tick());
     Guard.run('interact', () => Interact.find());
+    Guard.run('barter bot', () => Trader.tick(dt));   // the trading robot (src/80b_trader.js)
   }
   Guard.run('loot', () => Pickups.update(dt)); Guard.run('builds', () => Build.update(dt)); Guard.run('effects', () => FX.update(dt)); Guard.run('houses', () => Houses.update(dt)); Guard.run('breaks', () => flushStaticBreaks());
   Guard.run('camera', () => Cam.update(dt)); Guard.run('view', () => View.update());
