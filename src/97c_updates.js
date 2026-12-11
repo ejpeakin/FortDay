@@ -19,6 +19,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T16:34Z', kind: 'fix', title: 'Online play works on school Wi-Fi', notes: [
+    'School networks block the service that links players together, so making a room or joining one failed there. Now, when that happens, the game switches to a backup link by itself and the room works anyway.',
+    'Party invites from the Friends list work on school Wi-Fi again too, since they make a room first.',
+    'Friends at home and friends at school can play in the same room: each player uses whichever link works for them.',
+    'Voice chat still needs a direct link, so it may stay quiet on a school network.',
+  ] },
   { date: '2026-12-11T02:29Z', kind: 'small', title: 'Cel-shaded characters in Performance Mode too', notes: [
     'The cel-shaded look (flat bands of light and a dark outline) now stays on when Performance Mode is on, so every player sees characters the same way.',
   ] },

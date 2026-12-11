@@ -1689,7 +1689,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1211-0226';
+const BUILD_ID = '1211-1630';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -12798,8 +12798,71 @@ const NET_PUBLIC_TURN = [
   { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' },
 ];
 const P2P_CHUNK = 15000;   // characters per data-channel message: every browser accepts this size
+// Backup link through the game's Supabase project (the same one as accounts). School networks block the PeerJS service
+// and links straight between browsers, but not Supabase, so when PeerJS can't make or reach a room, the room's messages
+// go through a Supabase Realtime channel instead. Each browser sends at most 8 bundles a second, to stay well inside
+// Supabase's free limits. The host keeps both doors open: friends who can link directly still do.
+const SB_FLUSH = 125, SB_LOST = 90000, SB_BUNDLE = 120000;
+const SBNet = {
+  ch: null, live: false, key: '', role: '', q: [], conns: new Map(), t: 0, sent: 0, last: 0,
+  ok() { return typeof Social !== 'undefined' && !!Social.sb; },
+  // the account library loads in the background: give it a few seconds if it's on its way
+  wait() {
+    if (this.ok() || typeof Social === 'undefined' || !Social.configured) return Promise.resolve();
+    return new Promise(res => { const t0 = performance.now(), go = () => { if (this.ok() || performance.now() - t0 > 6000) res(); else setTimeout(go, 200); }; go(); });
+  },
+  open(code, role, ready, fail) {
+    this.close();
+    this.key = role === 'host' ? 'h' : 'g' + Math.random().toString(36).slice(2, 10); this.role = role;
+    const ch = Social.sb.channel('fdroom-' + code.toLowerCase(), { config: { broadcast: { self: false } } }); this.ch = ch;
+    ch.on('broadcast', { event: 'm' }, e => { if (this.ch === ch) this.recv(e.payload); });
+    let done = false;
+    ch.subscribe(s => {
+      if (this.ch !== ch) return;
+      if (s === 'SUBSCRIBED') { this.live = true; if (!done) { done = true; ready(); } }
+      else if (!done && (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT')) { done = true; this.close(); fail(); }
+    });
+    this.t = setInterval(() => this.tick(), SB_FLUSH);
+  },
+  // a stand-in for a PeerJS connection, so the room code treats both kinds of player the same way
+  conn(k) {
+    const S = this, c = { sb: true, peer: 'sb-' + k, open: true, seen: performance.now(), h: {},
+      on(ev, f) { this.h[ev] = f; },
+      fire(ev, a) { const f = this.h[ev]; if (f) try { f(a); } catch (e) { console.error(e); } },
+      send(s) { if (this.open && S.ch) S.q.push([k, s]); },
+      close() { if (!this.open) return; this.open = false; if (S.conns.get(k) === this) S.conns.delete(k); this.fire('close'); } };
+    this.conns.set(k, c); return c;
+  },
+  recv(p) {
+    if (!p || typeof p.f !== 'string' || !Array.isArray(p.m) || p.f === this.key) return;
+    if (this.role === 'host' ? p.f === 'h' : p.f !== 'h') return;   // guests only listen to the host
+    let c = this.conns.get(p.f);
+    if (!c) { if (this.role !== 'host' || !p.m.length) return; c = this.conn(p.f); P2P.accept(c); }
+    c.seen = performance.now();
+    for (const it of p.m) if (Array.isArray(it) && it[0] === this.key && typeof it[1] === 'string') { c.fire('data', it[1]); if (!c.open) break; }
+  },
+  tick() {
+    if (!this.ch || !this.live) return;
+    const now = performance.now(), froze = now - this.last > 2000; this.last = now;
+    // gone quiet for 90 s: closed the tab or lost the network. Time this page itself was frozen (building the island
+    // on a slow computer) doesn't count: the others' messages were waiting, not missing.
+    for (const c of [...this.conns.values()]) { if (froze) c.seen = Math.max(c.seen, now - 5000); else if (now - c.seen > SB_LOST) c.close(); }
+    if (!this.q.length && now - this.sent < 3000) return;   // (an empty bundle every 3 s says "still here")
+    const m = this.q.splice(0); this.sent = now; let b = [], n = 0;
+    const out = () => { this.ch.send({ type: 'broadcast', event: 'm', payload: { f: this.key, m: b } }).catch(() => {}); b = []; n = 0; };
+    for (const it of m) { if (n + it[1].length > SB_BUNDLE && b.length) out(); b.push(it); n += it[1].length + 12; }
+    out();
+  },
+  close() {
+    clearInterval(this.t); this.t = 0; const ch = this.ch; this.ch = null; this.live = false; this.q = [];
+    for (const c of this.conns.values()) c.open = false; this.conns.clear();
+    if (ch) try { Social.sb.removeChannel(ch); } catch (e) { /* already gone */ }
+  },
+  // send what's waiting (a goodbye), then close
+  flushClose(ms) { this.tick(); const ch = this.ch; setTimeout(() => { if (this.ch === ch) this.close(); }, ms); },
+};
 const P2P = {
-  peer: null, conn: null, hosting: false, room: null, nextId: 2, parts: new Map(), joinT: 0,
+  peer: null, conn: null, hosting: false, room: null, nextId: 2, parts: new Map(), joinT: 0, tok: null,
   ok() { return typeof Peer === 'function'; },
   turn: null,
   opts() { return Net.peerOpts || { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }].concat(this.turn || NET_TURN.servers || [], NET_PUBLIC_TURN) } }; },
@@ -12819,7 +12882,7 @@ const P2P = {
     return name;
   },
   clean(v, n) { return String(v == null ? '' : v).replace(/[^\w \-'.!]/g, '').trim().slice(0, n); },
-  reset() { const p = this.peer; this.peer = null; this.conn = null; this.hosting = false; this.room = null; this.parts.clear(); clearTimeout(this.joinT); if (p) try { p.destroy(); } catch (e) { /* already gone */ } },
+  reset() { const p = this.peer; this.peer = null; this.conn = null; this.hosting = false; this.room = null; this.tok = null; this.parts.clear(); clearTimeout(this.joinT); SBNet.close(); if (p) try { p.destroy(); } catch (e) { /* already gone */ } },
   why(e) {
     const t = e && e.type;
     if (t === 'peer-unavailable') return 'No room with that code. Check the letters and try again.';
@@ -12846,16 +12909,29 @@ const P2P = {
     try { return JSON.parse(raw); } catch (e) { return null; }
   },
   // ---- host: this browser is the room
+  // The room opens as soon as either door is ready: the PeerJS service, or the Supabase backup link (see SBNet).
   host(me, tries = 0) {
     this.reset(); let code = ''; for (let i = 0; i < 4; i++) code += 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)];
+    const tok = this.tok = {}; let doors = 0, why = '';
+    const open = () => { if (this.tok !== tok || this.room) return; clearTimeout(this.joinT); this.hosting = true; this.nextId = 2; this.room = { code, host: 1, members: new Map([[1, { id: 1, conn: null, name: me.name, eq: me.eq }]]) }; this.tell(); };
+    const shut = msg => { if (this.tok !== tok || this.room) return; why = why || msg; if (--doors <= 0) { this.reset(); Net.dropRoom(why); } };
+    // no answer at all (a network may block both): say so instead of "Connecting…" forever
+    this.joinT = setTimeout(() => { if (this.tok === tok && !this.room) { this.reset(); Net.dropRoom('Could not reach the online play service. Check your connection and try again.'); } }, 15000);
+    if (SBNet.ok()) { doors++; SBNet.open(code, 'host', open, () => shut('Could not reach the online play service. Check your connection and try again.')); }
+    if (!this.ok()) { if (!doors) { this.reset(); Net.dropRoom('The online play library did not load. Check your connection and reload the page.'); } return; }
+    doors++;
     const peer = new Peer(this.pid(code), this.opts()); this.peer = peer;
-    // no answer from the broker (it can be busy, or a network may block it): say so instead of "Connecting…" forever
-    this.joinT = setTimeout(() => { if (this.peer === peer && !this.room) { this.reset(); Net.dropRoom('Could not reach the online play service. Check your connection and try again.'); } }, 15000);
+    const drop = () => { if (this.peer === peer) { this.peer = null; try { peer.destroy(); } catch (e) { /* gone */ } } };
     // 'open' fires again after a reconnect to the broker (it drops now and then): the room and its players carry on as they are
-    peer.on('open', () => { if (this.peer !== peer || this.room) return; clearTimeout(this.joinT); this.hosting = true; this.nextId = 2; this.room = { code, host: 1, members: new Map([[1, { id: 1, conn: null, name: me.name, eq: me.eq }]]) }; this.tell(); });
+    peer.on('open', () => { if (this.peer === peer) open(); });
     peer.on('connection', conn => this.accept(conn));
     peer.on('disconnected', () => { if (this.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) { /* players already linked stay linked */ } });
-    peer.on('error', e => { if (this.peer !== peer) return; if (e.type === 'unavailable-id' && tries < 6) { this.host(me, tries + 1); return; } if (!this.room) { this.reset(); Net.dropRoom(this.why(e)); } });
+    peer.on('error', e => {
+      if (this.peer !== peer) return;
+      if (e.type === 'unavailable-id' && !this.room && !SBNet.ch && tries < 6) { this.host(me, tries + 1); return; }   // that code is taken: pick another
+      if (e.type === 'unavailable-id' || (!this.room && e.type !== 'peer-unavailable')) { drop(); shut(this.why(e)); }   // PeerJS is out: the Supabase door carries on alone
+      else if (this.room && SBNet.ch && e.type !== 'peer-unavailable' && ![...this.room.members.values()].some(m => m.conn && !m.conn.sb)) drop();   // blocked here: stop retrying it
+    });
   },
   accept(conn) {
     conn.on('data', raw => { const m = this.got(conn, raw); if (m) try { this.fromGuest(conn, m); } catch (e) { console.error(e); } });
@@ -12887,30 +12963,53 @@ const P2P = {
     this.tell();
   },
   // ---- guest: link to the host's browser
+  // A direct link first (no limits, quickest); if it can't be made in a few seconds, the Supabase backup link.
   join(code, me) {
     this.reset();
-    const peer = new Peer(undefined, this.opts()); this.peer = peer;
-    const giveUp = msg => { if (this.peer !== peer) return; this.reset(); Net.dropRoom(msg); };
-    this.joinT = setTimeout(() => { if (Net.state !== 'room') giveUp('Could not connect to that room. The host may have left, or this network blocks online play.'); }, 20000);
-    peer.on('open', () => {
-      if (this.peer !== peer || this.conn) return;   // a reconnect to the broker: the link to the host is still there
-      const conn = peer.connect(this.pid(code), { reliable: true, serialization: 'raw' }); this.conn = conn;
+    const tok = this.tok = {};
+    const giveUp = msg => { if (this.tok !== tok) return; this.reset(); Net.dropRoom(msg); };
+    const wire = conn => {
+      this.conn = conn;
       conn.on('open', () => this.put(conn, JSON.stringify({ t: 'join', name: me.name, eq: me.eq })));
       conn.on('data', raw => { const m = this.got(conn, raw); if (!m) return; if (m.t === 'room') clearTimeout(this.joinT); try { Net.onServer(m); } catch (e) { console.error(e); } });
-      conn.on('close', () => { if (this.conn !== conn) return; giveUp(Net.state === 'room' ? 'Lost the connection to the room.' : 'Could not connect to that room.'); });
+      conn.on('close', () => { if (this.conn !== conn) return; if (Net.state === 'off') { this.reset(); return; }   // already told why (the host left)
+        giveUp(Net.state === 'room' ? 'Lost the connection to the room.' : 'Could not connect to that room.'); });
       conn.on('error', () => {});
+    };
+    let backup = false;
+    const viaSB = () => {
+      if (this.tok !== tok || backup || Net.state === 'room') return; backup = true;
+      if (!SBNet.ok()) { giveUp('Could not connect to that room. The host may have left, or this network blocks online play.'); return; }
+      const p = this.peer; this.peer = null; this.conn = null; if (p) try { p.destroy(); } catch (e) { /* gone */ }
+      clearTimeout(this.joinT);
+      this.joinT = setTimeout(() => { if (Net.state !== 'room') giveUp('Could not reach the online play service. Check your connection and try again.'); }, 15000);
+      SBNet.open(code, 'guest', () => {
+        if (this.tok !== tok) return; const c = SBNet.conn('h'); wire(c); c.fire('open');
+        clearTimeout(this.joinT); this.joinT = setTimeout(() => { if (Net.state !== 'room') giveUp('No room with that code. Check the letters and try again.'); }, 10000);   // a host answers in well under a second
+      }, () => giveUp('Could not reach the online play service. Check your connection and try again.'));
+    };
+    if (!this.ok()) { viaSB(); return; }
+    const peer = new Peer(undefined, this.opts()); this.peer = peer;
+    this.joinT = setTimeout(() => { if (Net.state === 'room') return; if (SBNet.ok()) viaSB(); else giveUp('Could not connect to that room. The host may have left, or this network blocks online play.'); }, SBNet.ok() ? 7000 : 20000);
+    peer.on('open', () => {
+      if (this.peer !== peer || this.conn) return;   // a reconnect to the broker: the link to the host is still there
+      wire(peer.connect(this.pid(code), { reliable: true, serialization: 'raw' }));
     });
-    peer.on('error', e => { if (e.type === 'peer-unavailable' || !this.conn || !this.conn.open) giveUp(this.why(e)); });
+    peer.on('error', e => {
+      if (this.peer !== peer || Net.state === 'room') return;
+      if (SBNet.ok()) viaSB();   // no such PeerJS room (the host may be on the backup link only), or PeerJS is blocked here
+      else if (e.type === 'peer-unavailable' || !this.conn || !this.conn.open) giveUp(this.why(e));
+    });
   },
   // ---- what Net sends goes through here
   send(o) {
     if (this.hosting) {
       if (o.t === 'x') this.relay(1, o.to, o.d);
       else if (o.t === 'me') { const mm = this.room && this.room.members.get(1); if (mm) { mm.name = this.uniq(this.room, 1, this.clean(o.name, 16) || 'Host'); mm.eq = o.eq; this.tell(); } }
-      else if (o.t === 'leave') { const r = this.room; if (r) for (const m of r.members.values()) if (m.conn) this.put(m.conn, '{"t":"closed"}'); this.room = null; this.hosting = false; const p = this.peer; this.peer = null; setTimeout(() => { if (p) try { p.destroy(); } catch (e) { /* gone */ } }, 600); }
+      else if (o.t === 'leave') { const r = this.room; if (r) for (const m of r.members.values()) if (m.conn) this.put(m.conn, '{"t":"closed"}'); this.room = null; this.hosting = false; this.tok = null; SBNet.flushClose(600); const p = this.peer; this.peer = null; setTimeout(() => { if (p) try { p.destroy(); } catch (e) { /* gone */ } }, 600); }
       return;
     }
-    if (o.t === 'leave') { const c = this.conn, p = this.peer; this.conn = null; this.peer = null; clearTimeout(this.joinT); if (c && c.open) this.put(c, '{"t":"leave"}'); setTimeout(() => { if (p) try { p.destroy(); } catch (e) { /* gone */ } }, 400); return; }
+    if (o.t === 'leave') { const c = this.conn, p = this.peer; this.conn = null; this.peer = null; this.tok = null; clearTimeout(this.joinT); if (c && c.open) this.put(c, '{"t":"leave"}'); SBNet.flushClose(400); setTimeout(() => { if (p) try { p.destroy(); } catch (e) { /* gone */ } }, 400); return; }
     this.put(this.conn, JSON.stringify(o));
   },
 };
@@ -12949,8 +13048,12 @@ const Net = {
   me_() { return { name: (Profile.d.name || 'Player').slice(0, 16), eq: Profile.d.eq }; },
   linkP2P(go) {
     if (!this.supported) { this.fail('Multiplayer works on the website version of FortDay.'); return; }
-    if (!P2P.ok()) { this.fail('The online play library did not load. Check your connection and reload the page.'); return; }
-    this.state = 'connecting'; this.err = ''; Lobby.refresh(); P2P.loadTurn().then(go);
+    this.state = 'connecting'; this.err = ''; Lobby.refresh();
+    Promise.all([P2P.loadTurn(), SBNet.wait()]).then(() => {
+      if (this.state !== 'connecting') return;
+      if (!P2P.ok() && !SBNet.ok()) { this.fail('The online play library did not load. Check your connection and reload the page.'); return; }
+      go();
+    });
   },
   create() { if (this.p2p) this.linkP2P(() => P2P.host(this.me_())); else this.connect(() => this.raw(Object.assign({ t: 'create' }, this.me_()))); },
   join(code) {
@@ -13001,6 +13104,8 @@ const Net = {
       if (b.dataset.mp === 'create') this.create(); else if (b.dataset.mp === 'join') this.join($('mpCode').value); else this.leaveRoom();
     });
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mpCode') this.join(e.target.value); });
+    // closing the tab on the backup link: say goodbye, so the others don't wait for the 90 s silence
+    addEventListener('pagehide', () => { if (SBNet.ch && this.state === 'room') try { this.raw({ t: 'leave' }); } catch (e) { /* page is going */ } });
     this.render();
   },
 
@@ -13093,8 +13198,9 @@ const Net = {
   update(dt) {
     if (!this.inMatch || !player || Match.state !== 'play') return;
     this.stT -= dt; if (this.stT > 0) return;
-    if (!this.isHost) { this.stT = 0.066; this.send('h', { k: 'st', s: this.enc(player) }); return; }
-    this.stT = 0.1; this.snN++;
+    const sb = !!SBNet.ch;   // on the backup link, match its 8 bundles a second instead of sending updates that would wait anyway
+    if (!this.isHost) { this.stT = sb ? 0.125 : 0.066; this.send('h', { k: 'st', s: this.enc(player) }); return; }
+    this.stT = sb ? 0.125 : 0.1; this.snN++;
     const all = []; for (const a of actors) if ((a.alive || a.human) && (a.state !== 'bus' || a.human)) all.push([a, this.enc(a)]);
     const extra = { t: Math.round(Match.time * 100) / 100, bt: Bus.active ? Math.round(Bus.t * 100) / 100 : -1, sc: Match.score };
     if (this.snN % 5 === 0) extra.sm = this.stormState();
@@ -16646,6 +16752,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T16:34Z', kind: 'fix', title: 'Online play works on school Wi-Fi', notes: [
+    'School networks block the service that links players together, so making a room or joining one failed there. Now, when that happens, the game switches to a backup link by itself and the room works anyway.',
+    'Party invites from the Friends list work on school Wi-Fi again too, since they make a room first.',
+    'Friends at home and friends at school can play in the same room: each player uses whichever link works for them.',
+    'Voice chat still needs a direct link, so it may stay quiet on a school network.',
+  ] },
   { date: '2026-12-11T02:29Z', kind: 'small', title: 'Cel-shaded characters in Performance Mode too', notes: [
     'The cel-shaded look (flat bands of light and a dark outline) now stays on when Performance Mode is on, so every player sees characters the same way.',
   ] },
@@ -17192,7 +17304,7 @@ const Diag = {
     if (!this.gpu) try { const gl = renderer.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch (e) { this.gpu = '?'; }
     let lost = '?', buf = '?'; try { const gl = renderer.getContext(); lost = gl.isContextLost(); buf = gl.drawingBufferWidth + 'x' + gl.drawingBufferHeight; } catch (e) { /* */ }
     let pads = 0; try { pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean).length; } catch (e) { /* */ }
-    this.el.textContent = ['FortDay build ' + BUILD_ID, 'state ' + Match.state + (Match.paused ? ' (paused)' : '') + ' · frames ' + this.frames + ' · ' + this.fps + ' fps · ' + this.ms.toFixed(0) + ' ms/frame', 'graphics ' + this.gpu, 'context lost ' + lost + ' · buffer ' + buf + ' · pixel ratio ' + renderer.getPixelRatio().toFixed(2) + ' · graphics ' + (Profile.d.gfx || 'auto') + (GFX.fast ? ' (fast)' : '') + ' · lowered ' + GFX.steps + 'x', 'window ' + innerWidth + 'x' + innerHeight + ' · dpr ' + (devicePixelRatio || 1) + ' · hidden ' + document.hidden + ' · pads ' + pads + (Input.pad.on ? ' (in use)' : ''), this.screen(), 'character ' + (CharModel.ready ? 'ready' : 'not loaded') + ' · online lib ' + (typeof Peer === 'function' ? 'ok' : 'missing') + ' · net ' + Net.state + (Net.p2p ? ' p2p' : ' relay')].concat(this.errs.length ? ['errors:'].concat(this.errs) : []).join('\n');
+    this.el.textContent = ['FortDay build ' + BUILD_ID, 'state ' + Match.state + (Match.paused ? ' (paused)' : '') + ' · frames ' + this.frames + ' · ' + this.fps + ' fps · ' + this.ms.toFixed(0) + ' ms/frame', 'graphics ' + this.gpu, 'context lost ' + lost + ' · buffer ' + buf + ' · pixel ratio ' + renderer.getPixelRatio().toFixed(2) + ' · graphics ' + (Profile.d.gfx || 'auto') + (GFX.fast ? ' (fast)' : '') + ' · lowered ' + GFX.steps + 'x', 'window ' + innerWidth + 'x' + innerHeight + ' · dpr ' + (devicePixelRatio || 1) + ' · hidden ' + document.hidden + ' · pads ' + pads + (Input.pad.on ? ' (in use)' : ''), this.screen(), 'character ' + (CharModel.ready ? 'ready' : 'not loaded') + ' · online lib ' + (typeof Peer === 'function' ? 'ok' : 'missing') + ' · net ' + Net.state + (Net.p2p ? ' p2p' : ' relay') + (SBNet.ch ? ' (backup link)' : '')].concat(this.errs.length ? ['errors:'].concat(this.errs) : []).join('\n');
   },
 };
 const GAME_IDS = new Set([...document.querySelectorAll('body > [id]')].map(e => e.id).concat(['problemBar', 'stageWait', 'diagPanel']));
