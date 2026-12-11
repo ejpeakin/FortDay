@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T23:33Z', kind: 'small', title: 'Cleaner reload', notes: [
+    'Reloading no longer shows the blue bar under your crosshair: only the white arc beside it fills up. The blue bar still shows for heals and opening chests.',
+  ] },
   { date: '2026-12-11T23:28Z', kind: 'small', title: 'Real automatic gunfire', notes: [
     'Fully automatic guns now fire with a recorded rifle shot for every bullet: the Trailblazer AR, Viper Carbine, Ridgeback Heavy Rifle, Warden\'s Stormcaller, every SMG and the Rapidfire Auto Pistol. SMGs sound a little sharper.',
     'Semi-automatic guns, shotguns and snipers keep their sounds.',

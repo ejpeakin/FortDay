@@ -1691,7 +1691,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1211-2325';
+const BUILD_ID = '1211-2334';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -15566,7 +15566,7 @@ const HUD = {
     // channel bar
     let chl = null, chf = 0;
     if (a.useT > 0) { chl = 'Using ' + HEALS[a.inv[a.useSlot] ? a.inv[a.useSlot].hid : 'bandage'].name; chf = 1 - a.useT / a.useDur; }
-    else if (a.reloadT > 0 && it && it.kind === 'weapon') { chl = 'Reloading'; chf = 1 - a.reloadT / wstat(it).reload; }
+    // (reloading shows only the white arc beside the crosshair, not this bar)
     else if (a.channel) { chl = a.channel.label; chf = 1 - a.channel.t / a.channel.dur; }
     $('channel').hidden = !chl; if (chl) { txt('chLbl', chl); $('chFill').style.width = (chf * 100) + '%'; }
     // storm, counts (10 Hz)
@@ -16908,6 +16908,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T23:33Z', kind: 'small', title: 'Cleaner reload', notes: [
+    'Reloading no longer shows the blue bar under your crosshair: only the white arc beside it fills up. The blue bar still shows for heals and opening chests.',
+  ] },
   { date: '2026-12-11T23:28Z', kind: 'small', title: 'Real automatic gunfire', notes: [
     'Fully automatic guns now fire with a recorded rifle shot for every bullet: the Trailblazer AR, Viper Carbine, Ridgeback Heavy Rifle, Warden\'s Stormcaller, every SMG and the Rapidfire Auto Pistol. SMGs sound a little sharper.',
     'Semi-automatic guns, shotguns and snipers keep their sounds.',

@@ -140,7 +140,7 @@ const HUD = {
     // channel bar
     let chl = null, chf = 0;
     if (a.useT > 0) { chl = 'Using ' + HEALS[a.inv[a.useSlot] ? a.inv[a.useSlot].hid : 'bandage'].name; chf = 1 - a.useT / a.useDur; }
-    else if (a.reloadT > 0 && it && it.kind === 'weapon') { chl = 'Reloading'; chf = 1 - a.reloadT / wstat(it).reload; }
+    // (reloading shows only the white arc beside the crosshair, not this bar)
     else if (a.channel) { chl = a.channel.label; chf = 1 - a.channel.t / a.channel.dur; }
     $('channel').hidden = !chl; if (chl) { txt('chLbl', chl); $('chFill').style.width = (chf * 100) + '%'; }
     // storm, counts (10 Hz)
