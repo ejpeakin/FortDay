@@ -150,6 +150,12 @@ function blastChests(x, y, z, r, owner) {
   SHOT_N++;   // a blast is one hit on each chest it reaches
   for (const c of W.chests) if (!c.opened && !c.falling && Math.hypot(c.x - x, c.y + 0.45 - y, c.z - z) < r + CHEST_R && losClear(x, y + 0.3, z, c.x, c.y + 0.5, c.z)) shootChest(owner, c, c.x, c.y + 0.5, c.z);
 }
+// which shot sound a gun makes (Sfx.shot): the Sidearm's revolver crack, an AK shot for fully automatic rifles, SMGs and the auto pistol
+function shotSfxKey(it, st) {
+  if (it.wid === 'pistol') return 'sidearm';
+  if (WEAPONS[it.wid].auto && (st.type === 'ar' || st.type === 'smg' || st.type === 'pistol')) return st.type === 'ar' ? 'auto' : 'autosmg';
+  return st.type;
+}
 function fireWeapon(a) {
   const it = a.inv[a.slot]; const st = wstat(it);
   if (st.melee) { slash(a, it, st); return; }
@@ -182,9 +188,9 @@ function fireWeapon(a) {
       if (i < 3 || i % 3 === 0) { FX.tracer(mz.x, mz.y, mz.z, h.x, h.y, h.z, tcol); if (hits.length < 4) hits.push([r1(h.x), r1(h.y), r1(h.z)]); }
       applyHit(a, st, h, d, n);
     }
-    if (Net.inMatch && !a.remote) { muzzlePos(a, _v3); Net.emit({ k: 'shot', id: a.id, m: [r1(_v3.x), r1(_v3.y), r1(_v3.z)], h: hits, ty: it.wid === 'pistol' ? 'sidearm' : st.type, c: tcol }, a.pos, NET_RANGE); }
+    if (Net.inMatch && !a.remote) { muzzlePos(a, _v3); Net.emit({ k: 'shot', id: a.id, m: [r1(_v3.x), r1(_v3.y), r1(_v3.z)], h: hits, ty: shotSfxKey(it, st), c: tcol }, a.pos, NET_RANGE); }
   }
-  Sfx.shot(it.wid === 'pistol' ? 'sidearm' : st.type, a.pos.x, a.pos.y, a.pos.z);
+  Sfx.shot(shotSfxKey(it, st), a.pos.x, a.pos.y, a.pos.z);
   FX.burst(mz.x, mz.y, mz.z, 0xffd27a, 2, 1.5, 0.06, 0.12, 0);
   if (a === player) { Cam.kick += st.type === 'sniper' ? 0.05 : st.type === 'shotgun' ? 0.045 : st.type === 'rocket' ? 0.04 : st.type === 'smg' && a.input.ads ? 0.006 : 0.012; HUD.dirty = true; }
 }

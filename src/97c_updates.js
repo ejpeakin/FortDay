@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T23:28Z', kind: 'small', title: 'Real automatic gunfire', notes: [
+    'Fully automatic guns now fire with a recorded rifle shot for every bullet: the Trailblazer AR, Viper Carbine, Ridgeback Heavy Rifle, Warden\'s Stormcaller, every SMG and the Rapidfire Auto Pistol. SMGs sound a little sharper.',
+    'Semi-automatic guns, shotguns and snipers keep their sounds.',
+  ] },
   { date: '2026-12-11T23:24Z', kind: 'small', title: 'Sprint with your gun up, drop ammo and materials, new gun sounds', notes: [
     'Sprinting with a gun now holds it up in your right hand, muzzle pointing to the sky and elbow bent, while your free arm pumps with the run. Aim, shoot or reload and both hands are back on the gun.',
     'You can now drop ammo and building materials: open the Inventory (Tab or BAG) and press Drop next to them. Each press drops one box of ammo or 30 materials for a teammate to grab.',
