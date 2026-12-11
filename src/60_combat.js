@@ -255,7 +255,7 @@ function switchSlot(a, s) {
   if (s === a.slot) return;
   a.slot = s; a.reloadT = 0; a.useT = 0; a.emote = null;
   const w = a.inv[s] && a.inv[s].kind === 'weapon' && WEAPONS[a.inv[s].wid];
-  a.fireCD = Math.max(a.fireCD, w && !w.melee && !w.voidg ? GUN_DRAW_T : 0.22);   // a gun fires once it's out of the back (src/79_charmodel.js)
+  a.fireCD = Math.max(a.fireCD, w && !w.melee && !w.voidg ? GUN_DRAW_T * DRAW_PULL : 0.22);   // a gun fires once it has come off the back (src/79_charmodel.js)
   if (a === player) { HUD.dirty = true; Build.active = false; }
 }
 

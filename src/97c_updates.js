@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T23:08Z', kind: 'small', title: 'A smoother gun draw', notes: [
+    'Switching to a gun is now a proper draw: the gun hangs slung across your back, your hand reaches up behind your shoulder (elbow high) to grab it, pulls it up and over your shoulder in one smooth swing, and your other hand takes hold as it comes forward.',
+    'Your shoulders turn a little into the reach. You can fire as soon as the gun has come off your back.',
+  ] },
   { date: '2026-12-11T23:00Z', kind: 'small', title: 'Cars are 10% slower', notes: [
     'Every car and holiday ride is 10% slower: lower top speed (forward, in reverse and in water) and a little less pick-up. Brakes are as strong as before.',
   ] },
