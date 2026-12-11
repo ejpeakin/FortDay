@@ -6,7 +6,8 @@
 //    changes it later (the red glow while knocked down, Juice Earth's colours) keeps working.
 //  - The outline: a dark copy of each big body piece, drawn from the inside and pushed out a few pixels on screen,
 //    bound to the same skeleton so it moves with the body. Small parts (hats, glasses, hair cards) have none.
-//  Performance Mode turns both off.
+//  It stays on in Performance Mode too (the user wants the look everywhere): the bands cost nothing, and Performance
+//  Mode already keeps fewer detailed bodies close by, so there are fewer outlines to draw.
 //  CharModel.animate (src/79_charmodel.js) calls Toon.rig for every character it moves; the far, simple bot bodies
 //  (BotRig in src/40_actors.js) get the bands only.
 // =====================================================================
@@ -14,7 +15,7 @@ const TOON_ON = { value: 1 }, TOON_PX = { value: new THREE.Vector2(0.004, 0.006)
 const TOON_INK = 0x14121c, TOON_LINE = 1.8;   // outline colour, and its width in pixels up close
 const Toon = {
   done: new WeakSet(), _sz: new THREE.Vector2(),
-  get on() { return !Perf.on; },
+  get on() { return true; },
   // three flat bands of light on a character material
   mat(m) {
     if (!m || Array.isArray(m)) { if (m) m.forEach(x => this.mat(x)); return; }

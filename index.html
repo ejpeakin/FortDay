@@ -1689,7 +1689,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1210-2152';
+const BUILD_ID = '1211-0226';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -10375,7 +10375,8 @@ const GrinchModel = Object.assign(Object.create(ElfModel), {
 //    changes it later (the red glow while knocked down, Juice Earth's colours) keeps working.
 //  - The outline: a dark copy of each big body piece, drawn from the inside and pushed out a few pixels on screen,
 //    bound to the same skeleton so it moves with the body. Small parts (hats, glasses, hair cards) have none.
-//  Performance Mode turns both off.
+//  It stays on in Performance Mode too (the user wants the look everywhere): the bands cost nothing, and Performance
+//  Mode already keeps fewer detailed bodies close by, so there are fewer outlines to draw.
 //  CharModel.animate (src/79_charmodel.js) calls Toon.rig for every character it moves; the far, simple bot bodies
 //  (BotRig in src/40_actors.js) get the bands only.
 // =====================================================================
@@ -10383,7 +10384,7 @@ const TOON_ON = { value: 1 }, TOON_PX = { value: new THREE.Vector2(0.004, 0.006)
 const TOON_INK = 0x14121c, TOON_LINE = 1.8;   // outline colour, and its width in pixels up close
 const Toon = {
   done: new WeakSet(), _sz: new THREE.Vector2(),
-  get on() { return !Perf.on; },
+  get on() { return true; },
   // three flat bands of light on a character material
   mat(m) {
     if (!m || Array.isArray(m)) { if (m) m.forEach(x => this.mat(x)); return; }
@@ -16645,6 +16646,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T02:29Z', kind: 'small', title: 'Cel-shaded characters in Performance Mode too', notes: [
+    'The cel-shaded look (flat bands of light and a dark outline) now stays on when Performance Mode is on, so every player sees characters the same way.',
+  ] },
   { date: '2026-12-10T21:54Z', kind: 'large', title: 'Cel-shaded characters, and no more bosses', notes: [
     'Every character now has a cel-shaded look: light falls on them in flat bands, with a dark outline around them, in matches and in the lobby. The island, builds and guns keep their look.',
     'Performance Mode turns the new look off, for slower computers.',

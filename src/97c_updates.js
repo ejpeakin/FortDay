@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T02:29Z', kind: 'small', title: 'Cel-shaded characters in Performance Mode too', notes: [
+    'The cel-shaded look (flat bands of light and a dark outline) now stays on when Performance Mode is on, so every player sees characters the same way.',
+  ] },
   { date: '2026-12-10T21:54Z', kind: 'large', title: 'Cel-shaded characters, and no more bosses', notes: [
     'Every character now has a cel-shaded look: light falls on them in flat bands, with a dark outline around them, in matches and in the lobby. The island, builds and guns keep their look.',
     'Performance Mode turns the new look off, for slower computers.',
