@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T19:59Z', kind: 'small', title: 'Guns come off your back', notes: [
+    'Switching to a gun now pulls it off your back: it swings up over your right shoulder and into your hands, and your other hand grabs it at the end.',
+    'Pistols come off your back the same way, in one hand. The pickaxe, katana, Gauntlets and heals switch in as before.',
+    'A gun can fire as soon as it is in your hands (a split second after switching, about the same as before).',
+  ] },
   { date: '2026-12-11T19:54Z', kind: 'small', title: 'El Grinch laughs instead of frowning', notes: [
     'El Grinch\'s frown is now a wide-open evil laugh: a big grin curled up to his cheeks, a row of teeth, a red tongue and laugh lines at the corners.',
   ] },

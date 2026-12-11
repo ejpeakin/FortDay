@@ -1006,7 +1006,9 @@ const CharModel = {
       const gk = gun ? it.wid + it.rarity : -1; if (R.gunKey !== gk) { R.gunKey = gk; if (gun) R.gunBox.geometry = gunGeo(WEAPONS[it.wid].type, it.rarity, 0x3a3a42, true, WEAPONS[it.wid].vis); }
     } else {
       const gk = gun ? it.wid + it.rarity + R.eq.wrap : null;
-      if (gk !== R.gunKey) { R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = WEAPONS[it.wid].voidg ? VoidG.orbModel() : gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); gm.traverse(m => { if (m.isMesh) m.castShadow = true; }); R.gun.add(gm); } }
+      if (gk !== R.gunKey) {
+        if (gk && R.gunKey !== undefined && !WEAPONS[it.wid].melee && !WEAPONS[it.wid].voidg) R.drawT = GUN_DRAW_T;   // a gun: pulled from the back
+        R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = WEAPONS[it.wid].voidg ? VoidG.orbModel() : gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); gm.traverse(m => { if (m.isMesh) m.castShadow = true; }); R.gun.add(gm); } }
       const hk = showHeld ? held : null;
       if (hk !== R.heldKey) { R.heldKey = hk; while (R.held.children.length) R.held.remove(R.held.children[0]); if (hk) R.held.add(heldModel(hk)); }
     }
@@ -1033,6 +1035,17 @@ const CharModel = {
         const p = clamp(pitch, -1.1, 1.1) * (hold.pitchK ?? 1), th = -p - (hold.tilt || 0), o = hold.at, c = Math.cos(th), s = Math.sin(th);
         R.gun.position.set(_cmV.x + o[0], _cmV.y + o[1] * c - o[2] * s, _cmV.z + o[1] * s + o[2] * c); R.gun.rotation.set(th, hold.yaw || 0, hold.roll || 0);
       }
+      // ---- drawing a gun: it comes from behind the right shoulder (muzzle up, as if off the back), swings up over the
+      // shoulder and down into the hands. The right hand carries it the whole way; the left hand takes hold near the end.
+      let drawE = 1;
+      if (R.drawT > 0) {
+        R.drawT -= dt; const u = clamp(1 - R.drawT / GUN_DRAW_T, 0, 1); drawE = 1 - Math.pow(1 - u, 2.2);
+        _drP1.copy(R.gun.position); _drQ1.copy(R.gun.quaternion);
+        B.upperarm_r.getWorldPosition(_cmV); R.body.worldToLocal(_cmV);
+        _drP0.set(_cmV.x + 0.03, _cmV.y + 0.2, _cmV.z - 0.24); _drQ0.setFromEuler(_drE.set(-2.0, 0.25, 0.2));
+        R.gun.position.lerpVectors(_drP0, _drP1, drawE); R.gun.position.y += 0.1 * Math.sin(drawE * Math.PI);   // (an arc over the shoulder)
+        R.gun.quaternion.copy(_drQ0).slerp(_drQ1, drawE);
+      }
       if (sw) {   // blend from the guard pose into the cut and back
         const sd = sw.sd, s = sw.s; _swQ0.copy(R.gun.quaternion);
         _swE.set(lerp(-1.55, 0.8, s) - clamp(pitch, -0.8, 0.8) * 0.5, sd * lerp(1.15, -1.15, s), sd * lerp(0.7, -0.45, s));
@@ -1043,8 +1056,14 @@ const CharModel = {
         R.gun.updateMatrixWorld(true);
         const sx = -1, rt = _ikT.set(hold.rh[0], hold.rh[1], hold.rh[2]).applyMatrix4(R.gun.matrixWorld);
         armIK(B.upperarm_r, B.lowerarm_r, B.hand_r, rt, _ikP.set(sx * 0.6, -1, -0.3).applyQuaternion(R.body.getWorldQuaternion(_ikQ)));
-        const lt = _ikT.set(hold.lh[0], hold.lh[1], hold.lh[2]).applyMatrix4(R.gun.matrixWorld);
-        armIK(B.upperarm_l, B.lowerarm_l, B.hand_l, lt, _ikP.set(-sx * 0.7, -1, -0.2).applyQuaternion(R.body.getWorldQuaternion(_ikQ)));
+        if (drawE > 0.7) {   // (while drawing, the left hand only grabs it once it's nearly in place)
+          const lt = _ikT.set(hold.lh[0], hold.lh[1], hold.lh[2]).applyMatrix4(R.gun.matrixWorld);
+          armIK(B.upperarm_l, B.lowerarm_l, B.hand_l, lt, _ikP.set(-sx * 0.7, -1, -0.2).applyQuaternion(R.body.getWorldQuaternion(_ikQ)));
+        }
+      } else if (drawE < 1) {   // one-handed guns (pistols) and drawing in the air: the right hand reaches back for it
+        R.gun.updateMatrixWorld(true);
+        const rt = _ikT.set(0, -0.06, -0.03).applyMatrix4(R.gun.matrixWorld);
+        armIK(B.upperarm_r, B.lowerarm_r, B.hand_r, rt, _ikP.set(-0.6, -1, -0.3).applyQuaternion(R.body.getWorldQuaternion(_ikQ)));
       }
     }
     R.pick.visible = showPick; R.held.visible = showHeld; R.glider.visible = glider;
@@ -1059,6 +1078,7 @@ const CharModel = {
   },
 };
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();
+const GUN_DRAW_T = 0.3, _drP0 = new THREE.Vector3(), _drP1 = new THREE.Vector3(), _drQ0 = new THREE.Quaternion(), _drQ1 = new THREE.Quaternion(), _drE = new THREE.Euler();   // pulling a gun from the back
 const _cmQ = new THREE.Quaternion(), _cmQi = new THREE.Quaternion(), _cmQ2 = new THREE.Quaternion(), _cmQ3 = new THREE.Quaternion(), _cmV = new THREE.Vector3(), _cmV2 = new THREE.Vector3();
 // How each weapon type is held (body space, metres): `at` = where the gun's grip sits relative to the right shoulder,
 // `rh`/`lh` = where the right/left wrist goes on the gun (gun space: grip at 0, barrel along +z). Pistols stay one-handed.
