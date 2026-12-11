@@ -1,8 +1,8 @@
 // =====================================================================
 //  Physics: ground, collision, movement, mantling, water
 // =====================================================================
-const GRAV = 28, JUMP = 9.4, STEP = 0.6, SPRINT_BOOST = 1.3;
-const JUMP_REST = 0.45, LONG_JUMP_COST = 30, LONG_JUMP_K = 1.55;   // time on the ground between jumps; a sprint-jump costs 30 stamina and goes 55% faster   // sprinting is 20% faster than it used to be (about 10 m/s)
+const GRAV = 42, JUMP = 11.5, FALL_K = 1.3, STEP = 0.6, SPRINT_BOOST = 1.3;
+const JUMP_REST = 0.45, LONG_JUMP_COST = 30, LONG_JUMP_K = 2.0;   // time on the ground between jumps; a sprint-jump costs 30 stamina and goes twice as fast (it has less hang time since jumps got snappier, so it lands as far as before)   // sprinting is 20% faster than it used to be (about 10 m/s)
 const _cands = [], _cands2 = [], _cands3 = [];
 
 function rampY(c, x, z) {
@@ -99,8 +99,9 @@ function physicsActor(a, dt) {
     if (a.crouch) speed = Math.min(speed, 3.3);   // crouch-walking
     accel = a.onGround || a.inWater ? 14 : 3.5;
     if (a.devFly) { a.vel.y = inp.jump ? 16 : inp.crouch ? -16 : 0; speed *= 2.2; accel = 10; a.onGround = false; }   // Dev tools: fly (src/89d_dev.js)
-    else a.vel.y -= GRAV * dt;
+    else a.vel.y -= GRAV * (a.vel.y < 0 ? FALL_K : 1) * dt;   // snappy jumps: strong gravity, a little stronger on the way down
   }
+  a.sprinting = !!sprint && a.state === 'ground';   // (no shooting while sprinting: src/60_combat.js)
   a.crouchK = clamp((a.crouchK || 0) + ((a.crouch && a.state === 'ground' ? 1 : 0) - (a.crouchK || 0)) * Math.min(1, dt * 12), 0, 1);   // eases in and out
   const k = Math.min(1, (a.longJ && !a.onGround ? 0.9 : accel) * dt);   // a sprint-jump keeps its speed through the air
   a.vel.x += (mx * speed - a.vel.x) * k; a.vel.z += (mz * speed - a.vel.z) * k;
@@ -117,7 +118,7 @@ function physicsActor(a, dt) {
       a.stamina -= LONG_JUMP_COST; a.stamRest = 1.2;
       if (a === player || Sfx.vol(a.pos.x, a.pos.y, a.pos.z) > 0.25) { FX.burst(a.pos.x, a.pos.y + 0.1, a.pos.z, 0xcbbd9a, 8, 3, 0.45, 0.1, 1); }   // a kick of dust from the take-off
       if (a === player) { Sfx.noise(0.45, 900, 0.6, 0.2); Sfx.tone(180, 0.18, 'triangle', 0.08, 220); Cam.shake = Math.max(Cam.shake || 0, 0.06); }
-    } else a.vel.y = a.inWater ? 6 : JUMP;
+    } else a.vel.y = a.inWater ? 7.4 : JUMP;
     a.onGround = false; a.jumpCD = 0.3; a.emote = null;
   } else if (press && a.state === 'ground' && !a.onGround && !a.inWater && a.jumpCD <= 0.15 && (a.wallJumps || 0) < 2) {
     if (wallJump(a)) return;

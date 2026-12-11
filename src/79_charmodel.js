@@ -1081,11 +1081,11 @@ const CharModel = {
         R.gun.position.z += 0.15 * Math.sin(s * Math.PI) * sw.w; R.gun.position.y -= 0.07 * s * sw.w; R.gun.position.x -= sd * 0.05 * (1 - 2 * s) * sw.w;
       }
       const twoHands = hold && a.state === 'ground' && !a.inWater && !a.crawl;
-      if (sprK > 0) {   // sprinting: the gun comes up beside the right shoulder, muzzle up and tipped a little forward, the hand at chest height
+      if (sprK > 0) {   // sprinting: the gun comes up in front of his chest, muzzle up and tipped a little forward, the hand at chest height
         const grip = hold ? hold.rh : DRAW_GRIP1;
-        _spQ0.copy(R.gun.quaternion); _spQ1.setFromEuler(_spE.set(-1.35, -0.1, 0.06));
+        _spQ0.copy(R.gun.quaternion); _spQ1.setFromEuler(_spE.set(-1.35, 0.05, 0.04));
         B.upperarm_r.getWorldPosition(_cmV); R.body.worldToLocal(_cmV);
-        _spP.set(_cmV.x - 0.02, _cmV.y - 0.1, _cmV.z + 0.2).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_spQ1));
+        _spP.set(_cmV.x + SPR_IN, _cmV.y - 0.16, _cmV.z + SPR_FWD).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_spQ1));
         R.gun.position.lerp(_spP, sprK); R.gun.quaternion.copy(_spQ0).slerp(_spQ1, sprK);
         R.gun.updateMatrixWorld(true); const bq = R.body.getWorldQuaternion(_ikQ);
         armIK(B.upperarm_r, B.lowerarm_r, B.hand_r, _ikT.set(grip[0], grip[1], grip[2]).applyMatrix4(R.gun.matrixWorld), _ikP.set(-0.45, -1, -0.15).normalize().applyQuaternion(bq));
@@ -1127,7 +1127,7 @@ const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new
 const GUN_DRAW_T = 0.55, DRAW_REACH = 0.32, DRAW_PULL = 0.82, DRAW_GRIP1 = [0, -0.06, -0.03];
 const _drP0 = new THREE.Vector3(), _drP1 = new THREE.Vector3(), _drQ0 = new THREE.Quaternion(), _drQ1 = new THREE.Quaternion(), _drM = new THREE.Matrix4();
 const _drX = new THREE.Vector3(), _drY = new THREE.Vector3(), _drZ = new THREE.Vector3(), _drV = new THREE.Vector3(), _drV2 = new THREE.Vector3(), _drPole = new THREE.Vector3(), _drHR = new THREE.Vector3(), _drHL = new THREE.Vector3();
-const SPR_ARM_PH = 0;
+const SPR_ARM_PH = 0, SPR_IN = 0.09, SPR_FWD = 0.3;   // (how far in toward the middle of the chest and out in front the sprinting grip sits, from the right shoulder)
 const _spQ0 = new THREE.Quaternion(), _spQ1 = new THREE.Quaternion(), _spE = new THREE.Euler(), _spP = new THREE.Vector3(), _spHL = new THREE.Vector3();
 const ss01 = x => x * x * (3 - 2 * x);
 const _cmQ = new THREE.Quaternion(), _cmQi = new THREE.Quaternion(), _cmQ2 = new THREE.Quaternion(), _cmQ3 = new THREE.Quaternion(), _cmV = new THREE.Vector3(), _cmV2 = new THREE.Vector3();

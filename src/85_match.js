@@ -280,7 +280,9 @@ const Match = {
   },
   // The bosses (Maria, The Warden and Vaerius) and their guards and henchmen were taken out of the game. Their vaults
   // and Vaerius's castle stay, with their loot, and each boss's Mythic weapon now lies on the floor where they stood.
+  // The Gauntlets of the Void Whisperer are out of Battle Royale: Vaerius's throne room keeps its other loot (Playground still has them).
   spawnVault(v) {
+    if (v.boss === 'vaerius') return;
     const wid = v.boss === 'warden' ? 'stormcaller' : v.boss === 'vaerius' ? 'voidgauntlets' : 'sledge';
     const x = v.bossAt ? v.bossAt.x : v.x, z = v.bossAt ? v.bossAt.z : v.z + 2;
     Pickups.spawn(makeWeapon(wid, 5), x, v.fy, z);

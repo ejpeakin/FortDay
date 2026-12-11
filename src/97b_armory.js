@@ -18,7 +18,7 @@ const ARM_LOOT = 'Floor loot, chests and supply drops', ARM_ALL = ARM_LOOT + ', 
 const ARM_INFO = {
   ar: { cat: 'Rifle', desc: 'The all-rounder: steady full-auto at any range.', how: ARM_LOOT + ', Common to Legendary.' },
   stormcaller: { cat: 'Rifle', desc: 'The Warden’s own rifle: a 40-round drum and hard-hitting full-auto.', how: 'Lies on the floor inside The Warden’s Vault. Always Mythic.', tag: 'vault find' },
-  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Lies in the throne room of Vaerius’s Sanctum. Always Mythic.', tag: 'vault find',
+  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Taken out of Battle Royale. Try them in Playground. Always Mythic.', tag: 'Playground only',
     ab: ['Void magic', 'Fire: Death Skulls, three homing skulls a quarter second apart, each bursting for 25 on or next to an enemy, every 2 s. Aim: Death Ray, charges for 1.5 s, then a 60 m beam that blasts for 100 (25 s cooldown). Ability key (H): Shadow Shroud, half damage and see-through for 4 s, no attacking (20 s cooldown).'] },
   ridgeback: { cat: 'Rifle', desc: 'Slower full-auto that hits harder per bullet, with a 20-round mag.', how: ARM_ALL },
   hawkeye: { cat: 'Rifle', desc: 'A semi-auto marksman rifle that reaches far.', how: ARM_ALL, ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.'] },

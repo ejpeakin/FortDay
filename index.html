@@ -114,11 +114,12 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 @keyframes ccFloat{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-10px) rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){.cc-wrap,.cc-card,.cc-cup,.cc-coin{animation:none}}
 #buildTag{position:fixed;left:10px;bottom:6px;font:600 11px var(--f-body);color:rgba(200,215,255,.35);pointer-events:none}
-#readyBtn{flex:1;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:30px;padding:14px 18px;border:0;border-radius:14px;color:#ffffff;
-  background:linear-gradient(180deg,var(--sun-2),var(--sun));box-shadow:0 5px 0 #144bb0,0 10px 24px rgba(47,134,255,.35)}
-#readyBtn .rb-sub{color:#e6f1ff}
-#readyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #144bb0}
-@keyframes playGlow{0%,100%{box-shadow:0 5px 0 #144bb0,0 10px 24px rgba(47,134,255,.35)}50%{box-shadow:0 5px 0 #144bb0,0 10px 34px rgba(47,134,255,.6)}}
+#readyBtn{flex:1;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:30px;padding:14px 18px;border:0;border-radius:14px;color:#2b1d00;
+  background:linear-gradient(180deg,#ffe866,#ffc414);box-shadow:0 5px 0 #b37f00,0 10px 24px rgba(255,196,20,.35)}
+#readyBtn .rb-sub{color:#4a3300}
+#readyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #b37f00}
+#readyBtn.padfocus{outline-color:#fff!important}
+@keyframes playGlow{0%,100%{box-shadow:0 5px 0 #b37f00,0 10px 24px rgba(255,196,20,.35)}50%{box-shadow:0 5px 0 #b37f00,0 10px 34px rgba(255,196,20,.6)}}
 #readyBtn{position:relative;overflow:hidden;transition:transform .15s,filter .15s}
 #readyBtn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.07)}
 #readyBtn::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:playShine 3.4s ease-in-out infinite;pointer-events:none}
@@ -1691,7 +1692,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1211-2334';
+const BUILD_ID = '1211-2349';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -6370,8 +6371,8 @@ function gunModel(it, wrapHex, simple) {
 // =====================================================================
 //  Physics: ground, collision, movement, mantling, water
 // =====================================================================
-const GRAV = 28, JUMP = 9.4, STEP = 0.6, SPRINT_BOOST = 1.3;
-const JUMP_REST = 0.45, LONG_JUMP_COST = 30, LONG_JUMP_K = 1.55;   // time on the ground between jumps; a sprint-jump costs 30 stamina and goes 55% faster   // sprinting is 20% faster than it used to be (about 10 m/s)
+const GRAV = 42, JUMP = 11.5, FALL_K = 1.3, STEP = 0.6, SPRINT_BOOST = 1.3;
+const JUMP_REST = 0.45, LONG_JUMP_COST = 30, LONG_JUMP_K = 2.0;   // time on the ground between jumps; a sprint-jump costs 30 stamina and goes twice as fast (it has less hang time since jumps got snappier, so it lands as far as before)   // sprinting is 20% faster than it used to be (about 10 m/s)
 const _cands = [], _cands2 = [], _cands3 = [];
 
 function rampY(c, x, z) {
@@ -6468,8 +6469,9 @@ function physicsActor(a, dt) {
     if (a.crouch) speed = Math.min(speed, 3.3);   // crouch-walking
     accel = a.onGround || a.inWater ? 14 : 3.5;
     if (a.devFly) { a.vel.y = inp.jump ? 16 : inp.crouch ? -16 : 0; speed *= 2.2; accel = 10; a.onGround = false; }   // Dev tools: fly (src/89d_dev.js)
-    else a.vel.y -= GRAV * dt;
+    else a.vel.y -= GRAV * (a.vel.y < 0 ? FALL_K : 1) * dt;   // snappy jumps: strong gravity, a little stronger on the way down
   }
+  a.sprinting = !!sprint && a.state === 'ground';   // (no shooting while sprinting: src/60_combat.js)
   a.crouchK = clamp((a.crouchK || 0) + ((a.crouch && a.state === 'ground' ? 1 : 0) - (a.crouchK || 0)) * Math.min(1, dt * 12), 0, 1);   // eases in and out
   const k = Math.min(1, (a.longJ && !a.onGround ? 0.9 : accel) * dt);   // a sprint-jump keeps its speed through the air
   a.vel.x += (mx * speed - a.vel.x) * k; a.vel.z += (mz * speed - a.vel.z) * k;
@@ -6486,7 +6488,7 @@ function physicsActor(a, dt) {
       a.stamina -= LONG_JUMP_COST; a.stamRest = 1.2;
       if (a === player || Sfx.vol(a.pos.x, a.pos.y, a.pos.z) > 0.25) { FX.burst(a.pos.x, a.pos.y + 0.1, a.pos.z, 0xcbbd9a, 8, 3, 0.45, 0.1, 1); }   // a kick of dust from the take-off
       if (a === player) { Sfx.noise(0.45, 900, 0.6, 0.2); Sfx.tone(180, 0.18, 'triangle', 0.08, 220); Cam.shake = Math.max(Cam.shake || 0, 0.06); }
-    } else a.vel.y = a.inWater ? 6 : JUMP;
+    } else a.vel.y = a.inWater ? 7.4 : JUMP;
     a.onGround = false; a.jumpCD = 0.3; a.emote = null;
   } else if (press && a.state === 'ground' && !a.onGround && !a.inWater && a.jumpCD <= 0.15 && (a.wallJumps || 0) < 2) {
     if (wallJump(a)) return;
@@ -7227,7 +7229,8 @@ function actorTick(a, dt) {
   const it = a.inv[a.slot], fire = a.input.fire;
   if (!it || it.kind === 'pick') { if (fire && a.pickCD <= 0) swingPick(a); }
   else if (it.kind === 'weapon') {
-    if (fire && a.fireCD <= 0 && a.reloadT <= 0) {
+    const st0 = WEAPONS[it.wid], noShoot = (a.inWater || a.sprinting) && !(st0 && st0.melee);   // no shooting while swimming or sprinting (melee still swings)
+    if (fire && !noShoot && a.fireCD <= 0 && a.reloadT <= 0) {
       const st = wstat(it);
       if (st.auto || !a.firedLatch || !a.isPlayer) {
         if (it.mag > 0) fireWeapon(a); else startReload(a);
@@ -9816,11 +9819,11 @@ const CharModel = {
         R.gun.position.z += 0.15 * Math.sin(s * Math.PI) * sw.w; R.gun.position.y -= 0.07 * s * sw.w; R.gun.position.x -= sd * 0.05 * (1 - 2 * s) * sw.w;
       }
       const twoHands = hold && a.state === 'ground' && !a.inWater && !a.crawl;
-      if (sprK > 0) {   // sprinting: the gun comes up beside the right shoulder, muzzle up and tipped a little forward, the hand at chest height
+      if (sprK > 0) {   // sprinting: the gun comes up in front of his chest, muzzle up and tipped a little forward, the hand at chest height
         const grip = hold ? hold.rh : DRAW_GRIP1;
-        _spQ0.copy(R.gun.quaternion); _spQ1.setFromEuler(_spE.set(-1.35, -0.1, 0.06));
+        _spQ0.copy(R.gun.quaternion); _spQ1.setFromEuler(_spE.set(-1.35, 0.05, 0.04));
         B.upperarm_r.getWorldPosition(_cmV); R.body.worldToLocal(_cmV);
-        _spP.set(_cmV.x - 0.02, _cmV.y - 0.1, _cmV.z + 0.2).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_spQ1));
+        _spP.set(_cmV.x + SPR_IN, _cmV.y - 0.16, _cmV.z + SPR_FWD).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_spQ1));
         R.gun.position.lerp(_spP, sprK); R.gun.quaternion.copy(_spQ0).slerp(_spQ1, sprK);
         R.gun.updateMatrixWorld(true); const bq = R.body.getWorldQuaternion(_ikQ);
         armIK(B.upperarm_r, B.lowerarm_r, B.hand_r, _ikT.set(grip[0], grip[1], grip[2]).applyMatrix4(R.gun.matrixWorld), _ikP.set(-0.45, -1, -0.15).normalize().applyQuaternion(bq));
@@ -9862,7 +9865,7 @@ const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new
 const GUN_DRAW_T = 0.55, DRAW_REACH = 0.32, DRAW_PULL = 0.82, DRAW_GRIP1 = [0, -0.06, -0.03];
 const _drP0 = new THREE.Vector3(), _drP1 = new THREE.Vector3(), _drQ0 = new THREE.Quaternion(), _drQ1 = new THREE.Quaternion(), _drM = new THREE.Matrix4();
 const _drX = new THREE.Vector3(), _drY = new THREE.Vector3(), _drZ = new THREE.Vector3(), _drV = new THREE.Vector3(), _drV2 = new THREE.Vector3(), _drPole = new THREE.Vector3(), _drHR = new THREE.Vector3(), _drHL = new THREE.Vector3();
-const SPR_ARM_PH = 0;
+const SPR_ARM_PH = 0, SPR_IN = 0.09, SPR_FWD = 0.3;   // (how far in toward the middle of the chest and out in front the sprinting grip sits, from the right shoulder)
 const _spQ0 = new THREE.Quaternion(), _spQ1 = new THREE.Quaternion(), _spE = new THREE.Euler(), _spP = new THREE.Vector3(), _spHL = new THREE.Vector3();
 const ss01 = x => x * x * (3 - 2 * x);
 const _cmQ = new THREE.Quaternion(), _cmQi = new THREE.Quaternion(), _cmQ2 = new THREE.Quaternion(), _cmQ3 = new THREE.Quaternion(), _cmV = new THREE.Vector3(), _cmV2 = new THREE.Vector3();
@@ -11588,7 +11591,9 @@ const Match = {
   },
   // The bosses (Maria, The Warden and Vaerius) and their guards and henchmen were taken out of the game. Their vaults
   // and Vaerius's castle stay, with their loot, and each boss's Mythic weapon now lies on the floor where they stood.
+  // The Gauntlets of the Void Whisperer are out of Battle Royale: Vaerius's throne room keeps its other loot (Playground still has them).
   spawnVault(v) {
+    if (v.boss === 'vaerius') return;
     const wid = v.boss === 'warden' ? 'stormcaller' : v.boss === 'vaerius' ? 'voidgauntlets' : 'sledge';
     const x = v.bossAt ? v.bossAt.x : v.x, z = v.bossAt ? v.bossAt.z : v.z + 2;
     Pickups.spawn(makeWeapon(wid, 5), x, v.fy, z);
@@ -14610,7 +14615,11 @@ const Input = {
     const root = ['settings', 'tradePanel', 'tutAsk', 'tutEnd', 'skinFind', 'ticket', 'results', 'death', 'pause', 'mpPanel', 'armDlg', 'lobby'].map(id => $(id)).find(el => el && !el.hidden); if (!root) return;
     const els = [...root.querySelectorAll('button, [data-id], [data-mode], [data-isl], [data-f], [data-cat], [data-build], [data-body], input')].filter(el => el.offsetParent !== null && !el.disabled && el.getBoundingClientRect().width > 4);
     if (!els.length) return;
-    if (!pd.focus || !els.includes(pd.focus)) { if (pd.focus) pd.focus.classList.remove('padfocus'); pd.focus = els.find(el => /readyBtn|resumeBtn|rLobbyBtn|specBtn|tkBtn|sfEquip/.test(el.id)) || els[0]; if (pd.on) pd.focus.classList.add('padfocus'); }
+    if (!pd.focus || !els.includes(pd.focus)) {
+      // the menu was redrawn: stay on the same thing if it is still there (a shop card, a tab), else go to the main button
+      const k = pd.focusKey, same = k && els.find(el => (k.id && el.id === k.id) || (k.did && el.dataset.id === k.did && (el.dataset.cat || '') === k.cat));
+      if (pd.focus) pd.focus.classList.remove('padfocus'); pd.focus = same || els.find(el => /readyBtn|resumeBtn|rLobbyBtn|specBtn|tkBtn|sfEquip/.test(el.id)) || els[0]; if (pd.on) pd.focus.classList.add('padfocus');
+    }
     let dx = 0, dy = 0; pd.navT -= dt;
     for (const i of pd.hit) { if (i === 12) dy = -1; if (i === 13) dy = 1; if (i === 14) dx = -1; if (i === 15) dx = 1; }
     if (!dx && !dy && pd.navT <= 0 && Math.hypot(pd.mx, pd.mz) > 0.6) { if (Math.abs(pd.mx) > Math.abs(pd.mz)) dx = Math.sign(pd.mx); else dy = -Math.sign(pd.mz); }
@@ -14620,7 +14629,11 @@ const Input = {
       if (best) { pd.focus.classList.remove('padfocus'); pd.focus = best; best.classList.add('padfocus'); if (best.scrollIntoView) best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     }
     for (const i of pd.hit) {
-      if (i === 0) { Sfx.init(); pd.focus.click(); }
+      if (i === 0) {
+        Sfx.init(); const f = pd.focus, inShop = !!(f.closest && f.closest('#shopGrid')); f.click();   // (asked before the click: picking redraws the cards)
+        // picking an item in the Shop: the highlight goes straight to its Buy button, so A again buys it
+        const bb = $('buyBtn'); if (inShop && bb && bb.offsetParent !== null && !bb.disabled) { f.classList.remove('padfocus'); pd.focus = bb; bb.classList.add('padfocus'); bb.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      }
       else if (i === 9 && root.id === 'pause') togglePause();
       else if (i === 1 && root.id === 'settings') Settings.close();
       else if (i === 1 && root.id === 'armDlg') Armory.close();
@@ -14628,6 +14641,7 @@ const Input = {
       else if (i === 1) { if (root.id === 'pause') togglePause(); else if (root.id === 'death') $('specBtn').click(); else if (root.id === 'lobby') { const t = root.querySelector('#tabs [data-tab="play"], #tabs button'); if (t) t.click(); } }
       else if ((i === 4 || i === 5) && root.id === 'lobby') { const tabs = [...$('tabs').querySelectorAll('button:not([hidden])')], cur = tabs.findIndex(t => t.classList.contains('on')), n = tabs[(Math.max(0, cur) + (i === 5 ? 1 : tabs.length - 1)) % tabs.length]; if (n) n.click(); }
     }
+    if (pd.focus) pd.focusKey = { id: pd.focus.id, did: pd.focus.dataset && pd.focus.dataset.id, cat: (pd.focus.dataset && pd.focus.dataset.cat) || '' };
     pd.hit.length = 0;   // a press that closed a menu must not also act in the game this frame
   },
   init() {
@@ -16571,7 +16585,7 @@ const ARM_LOOT = 'Floor loot, chests and supply drops', ARM_ALL = ARM_LOOT + ', 
 const ARM_INFO = {
   ar: { cat: 'Rifle', desc: 'The all-rounder: steady full-auto at any range.', how: ARM_LOOT + ', Common to Legendary.' },
   stormcaller: { cat: 'Rifle', desc: 'The Warden’s own rifle: a 40-round drum and hard-hitting full-auto.', how: 'Lies on the floor inside The Warden’s Vault. Always Mythic.', tag: 'vault find' },
-  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Lies in the throne room of Vaerius’s Sanctum. Always Mythic.', tag: 'vault find',
+  voidgauntlets: { cat: 'Magic', desc: 'Vaerius’s black gauntlets, full of violet void magic. No ammo and no reload: each ability has its own cooldown.', how: 'Taken out of Battle Royale. Try them in Playground. Always Mythic.', tag: 'Playground only',
     ab: ['Void magic', 'Fire: Death Skulls, three homing skulls a quarter second apart, each bursting for 25 on or next to an enemy, every 2 s. Aim: Death Ray, charges for 1.5 s, then a 60 m beam that blasts for 100 (25 s cooldown). Ability key (H): Shadow Shroud, half damage and see-through for 4 s, no attacking (20 s cooldown).'] },
   ridgeback: { cat: 'Rifle', desc: 'Slower full-auto that hits harder per bullet, with a 20-round mag.', how: ARM_ALL },
   hawkeye: { cat: 'Rifle', desc: 'A semi-auto marksman rifle that reaches far.', how: ARM_ALL, ab: ['Scope', 'Aim to look through the scope. Headshots deal ×2.'] },
@@ -16908,6 +16922,14 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T23:51Z', kind: 'small', title: 'Snappier jumps, no shooting on the run, yellow PLAY', notes: [
+    'Jumps are snappier: same height as before, but less floaty, with a quicker fall. Sprint-jumps go about as far as before, just quicker.',
+    'You can no longer shoot while sprinting or swimming. Stop sprinting (or aim) to fire. Melee still swings.',
+    'Sprinting with a gun now holds it up in front of your chest instead of beside your shoulder.',
+    'The Gauntlets of the Void Whisperer are out of Battle Royale. You can still try them in Playground.',
+    'Controllers can buy in the Shop: pick an item with A and the highlight jumps to its Buy button, so A again buys it.',
+    'The PLAY button is now yellow.',
+  ] },
   { date: '2026-12-11T23:33Z', kind: 'small', title: 'Cleaner reload', notes: [
     'Reloading no longer shows the blue bar under your crosshair: only the white arc beside it fills up. The blue bar still shows for heals and opening chests.',
   ] },

@@ -635,7 +635,8 @@ function actorTick(a, dt) {
   const it = a.inv[a.slot], fire = a.input.fire;
   if (!it || it.kind === 'pick') { if (fire && a.pickCD <= 0) swingPick(a); }
   else if (it.kind === 'weapon') {
-    if (fire && a.fireCD <= 0 && a.reloadT <= 0) {
+    const st0 = WEAPONS[it.wid], noShoot = (a.inWater || a.sprinting) && !(st0 && st0.melee);   // no shooting while swimming or sprinting (melee still swings)
+    if (fire && !noShoot && a.fireCD <= 0 && a.reloadT <= 0) {
       const st = wstat(it);
       if (st.auto || !a.firedLatch || !a.isPlayer) {
         if (it.mag > 0) fireWeapon(a); else startReload(a);

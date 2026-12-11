@@ -110,11 +110,12 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 @keyframes ccFloat{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translateY(-10px) rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){.cc-wrap,.cc-card,.cc-cup,.cc-coin{animation:none}}
 #buildTag{position:fixed;left:10px;bottom:6px;font:600 11px var(--f-body);color:rgba(200,215,255,.35);pointer-events:none}
-#readyBtn{flex:1;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:30px;padding:14px 18px;border:0;border-radius:14px;color:#ffffff;
-  background:linear-gradient(180deg,var(--sun-2),var(--sun));box-shadow:0 5px 0 #144bb0,0 10px 24px rgba(47,134,255,.35)}
-#readyBtn .rb-sub{color:#e6f1ff}
-#readyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #144bb0}
-@keyframes playGlow{0%,100%{box-shadow:0 5px 0 #144bb0,0 10px 24px rgba(47,134,255,.35)}50%{box-shadow:0 5px 0 #144bb0,0 10px 34px rgba(47,134,255,.6)}}
+#readyBtn{flex:1;font-family:var(--f-display);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:30px;padding:14px 18px;border:0;border-radius:14px;color:#2b1d00;
+  background:linear-gradient(180deg,#ffe866,#ffc414);box-shadow:0 5px 0 #b37f00,0 10px 24px rgba(255,196,20,.35)}
+#readyBtn .rb-sub{color:#4a3300}
+#readyBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #b37f00}
+#readyBtn.padfocus{outline-color:#fff!important}
+@keyframes playGlow{0%,100%{box-shadow:0 5px 0 #b37f00,0 10px 24px rgba(255,196,20,.35)}50%{box-shadow:0 5px 0 #b37f00,0 10px 34px rgba(255,196,20,.6)}}
 #readyBtn{position:relative;overflow:hidden;transition:transform .15s,filter .15s}
 #readyBtn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.07)}
 #readyBtn::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:playShine 3.4s ease-in-out infinite;pointer-events:none}

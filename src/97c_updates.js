@@ -19,6 +19,14 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T23:51Z', kind: 'small', title: 'Snappier jumps, no shooting on the run, yellow PLAY', notes: [
+    'Jumps are snappier: same height as before, but less floaty, with a quicker fall. Sprint-jumps go about as far as before, just quicker.',
+    'You can no longer shoot while sprinting or swimming. Stop sprinting (or aim) to fire. Melee still swings.',
+    'Sprinting with a gun now holds it up in front of your chest instead of beside your shoulder.',
+    'The Gauntlets of the Void Whisperer are out of Battle Royale. You can still try them in Playground.',
+    'Controllers can buy in the Shop: pick an item with A and the highlight jumps to its Buy button, so A again buys it.',
+    'The PLAY button is now yellow.',
+  ] },
   { date: '2026-12-11T23:33Z', kind: 'small', title: 'Cleaner reload', notes: [
     'Reloading no longer shows the blue bar under your crosshair: only the white arc beside it fills up. The blue bar still shows for heals and opening chests.',
   ] },
