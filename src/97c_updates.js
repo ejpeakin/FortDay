@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T22:40Z', kind: 'fix', title: "Santa's waist, El Grinch's frown, and a slower gun draw", notes: [
+    'Santa\'s waist no longer bunches up when he runs, crouches or jumps: his belt stays level and his trousers stop ballooning out at the hips.',
+    'El Grinch frowns again instead of laughing.',
+    'Pulling a gun off your back takes a little longer (half a second), so you can see it come over your shoulder. The gun fires once it is in your hands.',
+  ] },
   { date: '2026-12-11T19:59Z', kind: 'small', title: 'Guns come off your back', notes: [
     'Switching to a gun now pulls it off your back: it swings up over your right shoulder and into your hands, and your other hand grabs it at the end.',
     'Pistols come off your back the same way, in one hand. The pickaxe, katana, Gauntlets and heals switch in as before.',

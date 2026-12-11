@@ -32,6 +32,32 @@ const ElfModel = Object.assign(Object.create(JuiceModel), {
 const SantaModel = Object.assign(Object.create(ElfModel), {
   state: 'idle', geos: [], key: 'santaBody', url: 'assets/santa.glb', height: 1.8, label: 'Santa', map: null, packScale: 1, packBack: 0.1,
   wanted(R) { return !R.lite && R.outfitId === 'santa'; },
+  // his model ties the top of his trousers, his belt and the bottom of his belly mostly to the thigh bones (60% at belt
+  // height), so every stride or crouch swung his waist about with his legs: the trousers ballooned out at the hips and
+  // folded under the belt. Above the hip joints that pull is handed to the hips instead, fading in from just above the
+  // thighs (0.86) to the belt (0.98), so the waist stays put and only the legs below it move.
+  geosFor() {
+    if (this._gw) return this._gw;
+    const hp = this.idx.Hips, lu = this.idx.LeftUpLeg, ru = this.idx.RightUpLeg; if (hp == null || lu == null || ru == null) return this.geos;
+    return (this._gw = this.geos.map(g => {
+      const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ps = g.attributes.position; if (!si || !sw) return g;
+      const out = g.clone(), ss = x => x * x * (3 - 2 * x), n = ps.count;
+      // (weights may be stored as normalized whole numbers: work in plain numbers)
+      const W = new Float32Array(n * 4), sa = sw.array, sc = sw.normalized ? (sa instanceof Uint8Array ? 255 : sa instanceof Uint16Array ? 65535 : 1) : 1;
+      for (let i = 0; i < n * 4; i++) W[i] = sa[i] / sc;
+      const I = Uint16Array.from(si.array);
+      for (let v = 0; v < n; v++) {
+        const t = ss(clamp((ps.getY(v) - 0.86) / 0.12, 0, 1)); if (t <= 0) continue;
+        let moved = 0, hipK = -1; const o = v * 4;
+        for (let k = 0; k < 4; k++) { const bn = I[o + k], x = W[o + k]; if (bn === lu || bn === ru) { moved += x * t; W[o + k] = x * (1 - t); } else if (bn === hp && x > 0) hipK = k; }
+        if (moved <= 0) continue;
+        if (hipK < 0) { let lo = 0; for (let k = 1; k < 4; k++) if (W[o + k] < W[o + lo]) lo = k; moved += W[o + lo]; I[o + lo] = hp; W[o + lo] = 0; hipK = lo; }   // (the hips take the smallest slot; its weight joins theirs)
+        W[o + hipK] += moved;
+      }
+      out.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); out.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4));
+      return out;
+    }));
+  },
 });
 // El Grinch: the uploaded Grinch figure (shizuniik, Sketchfab). It came grey and with no skeleton: tools/grinch_model.py
 // gives it one with the same bone names (left is +x), paints his green fur and gives him a face (assets/grinch.glb).
