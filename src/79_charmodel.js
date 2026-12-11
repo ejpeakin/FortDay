@@ -888,6 +888,12 @@ const CharModel = {
       showGun = !!gun; showPick = !it || it.kind === 'pick'; showHeld = !gun && !showPick && !!held;
       aim = gun;
     }
+    {   // sprinting with a gun: held up in the right hand, muzzle to the sky (st.sprUp decides; R.sprK eases in and out)
+      const w = gun && WEAPONS[it.wid], ty = w && w.type;
+      const fast = sp > (st.sprUp ? 7.0 : 7.5) && !st.rev && a.onGround && a.state === 'ground' && !a.inWater && !a.crawl && !a.crouch && !full;
+      st.sprUp = !!(fast && w && !w.melee && !w.voidg && ty !== 'rocket' && ty !== 'katana' && !(a.input && a.input.ads) && !(a.reloadT > 0) && !((st.shootT || 0) > 0) && !(R.drawT > 0) && !a.emote && !R.bunny);
+      R.sprK = clamp((R.sprK || 0) + (st.sprUp ? dt * 7 : -dt * 10), 0, 1);
+    }
     if (R.bunny) { const o = BunnyModel.moves(R, a, dt, base, full, ts, sp, gun); base = o.base; ts = o.ts; if (o.noTool) showPick = showHeld = false; }   // BIG CHUNGUS's own walk, crouch and idles
     this.redTint(R, a);
     // ---- lower body
@@ -1036,6 +1042,12 @@ const CharModel = {
     R.gun.visible = showGun;
     if (showGun) {
       const hold = GRIP[WEAPONS[it.wid].type];
+      const sprK = drawU >= 1 && !sw ? ss01(R.sprK || 0) : 0;
+      if (sprK > 0) {   // the free hand pumps with the run, elbow bent, in step with the legs
+        const ph = L.act ? (L.act.time / Math.max(0.1, L.act.getClip().duration)) * Math.PI * 2 : 0, sw2 = Math.sin(ph + SPR_ARM_PH);
+        B.upperarm_l.getWorldPosition(_cmV); R.body.worldToLocal(_cmV);
+        _spHL.set(_cmV.x + 0.06 - 0.03 * sw2, _cmV.y - 0.3 + 0.07 * Math.max(0, sw2), _cmV.z + 0.08 + 0.26 * sw2); R.body.localToWorld(_spHL);
+      }
       if (!hold || a.state !== 'ground' || a.inWater || a.crawl) {   // pistols (and swimming/crawling): one hand, as before
         R.mHandR.getWorldPosition(_cmV); R.body.worldToLocal(_cmV);
         R.gun.position.set(_cmV.x, _cmV.y + 0.07 * Math.cos(pitch), _cmV.z - 0.07 * Math.sin(pitch)); R.gun.rotation.set(-pitch, 0, 0);
@@ -1069,7 +1081,17 @@ const CharModel = {
         R.gun.position.z += 0.15 * Math.sin(s * Math.PI) * sw.w; R.gun.position.y -= 0.07 * s * sw.w; R.gun.position.x -= sd * 0.05 * (1 - 2 * s) * sw.w;
       }
       const twoHands = hold && a.state === 'ground' && !a.inWater && !a.crawl;
-      if (drawU < 1) {
+      if (sprK > 0) {   // sprinting: the gun comes up beside the right shoulder, muzzle up and tipped a little forward, the hand at chest height
+        const grip = hold ? hold.rh : DRAW_GRIP1;
+        _spQ0.copy(R.gun.quaternion); _spQ1.setFromEuler(_spE.set(-1.35, -0.1, 0.06));
+        B.upperarm_r.getWorldPosition(_cmV); R.body.worldToLocal(_cmV);
+        _spP.set(_cmV.x - 0.02, _cmV.y - 0.1, _cmV.z + 0.2).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_spQ1));
+        R.gun.position.lerp(_spP, sprK); R.gun.quaternion.copy(_spQ0).slerp(_spQ1, sprK);
+        R.gun.updateMatrixWorld(true); const bq = R.body.getWorldQuaternion(_ikQ);
+        armIK(B.upperarm_r, B.lowerarm_r, B.hand_r, _ikT.set(grip[0], grip[1], grip[2]).applyMatrix4(R.gun.matrixWorld), _ikP.set(-0.45, -1, -0.15).normalize().applyQuaternion(bq));
+        if (twoHands) _ikT.set(hold.lh[0], hold.lh[1], hold.lh[2]).applyMatrix4(R.gun.matrixWorld).lerp(_spHL, sprK); else B.hand_l.getWorldPosition(_ikT).lerp(_spHL, sprK);   // the left hand lets go and swings with the run
+        armIK(B.upperarm_l, B.lowerarm_l, B.hand_l, _ikT, _ikP.set(0.35, -0.6, -1).normalize().applyQuaternion(bq));
+      } else if (drawU < 1) {
         R.gun.updateMatrixWorld(true); const bq = R.body.getWorldQuaternion(_ikQ);
         const g = _drV.set(grip[0], grip[1], grip[2]).applyMatrix4(R.gun.matrixWorld);
         // the right hand: from where it was to the grip on the back, then with the gun. The elbow points up and out
@@ -1105,6 +1127,8 @@ const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new
 const GUN_DRAW_T = 0.55, DRAW_REACH = 0.32, DRAW_PULL = 0.82, DRAW_GRIP1 = [0, -0.06, -0.03];
 const _drP0 = new THREE.Vector3(), _drP1 = new THREE.Vector3(), _drQ0 = new THREE.Quaternion(), _drQ1 = new THREE.Quaternion(), _drM = new THREE.Matrix4();
 const _drX = new THREE.Vector3(), _drY = new THREE.Vector3(), _drZ = new THREE.Vector3(), _drV = new THREE.Vector3(), _drV2 = new THREE.Vector3(), _drPole = new THREE.Vector3(), _drHR = new THREE.Vector3(), _drHL = new THREE.Vector3();
+const SPR_ARM_PH = 0;
+const _spQ0 = new THREE.Quaternion(), _spQ1 = new THREE.Quaternion(), _spE = new THREE.Euler(), _spP = new THREE.Vector3(), _spHL = new THREE.Vector3();
 const ss01 = x => x * x * (3 - 2 * x);
 const _cmQ = new THREE.Quaternion(), _cmQi = new THREE.Quaternion(), _cmQ2 = new THREE.Quaternion(), _cmQ3 = new THREE.Quaternion(), _cmV = new THREE.Vector3(), _cmV2 = new THREE.Vector3();
 // How each weapon type is held (body space, metres): `at` = where the gun's grip sits relative to the right shoulder,

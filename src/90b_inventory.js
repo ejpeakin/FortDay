@@ -16,6 +16,20 @@ function dropItem(a, i) {
   return true;
 }
 
+// drop ammo or building materials (from the Inventory panel): one box of ammo or 30 materials a press, a little further
+// out than items so you don't walk straight back over it (stock you dropped also waits a moment before it can be picked up)
+function dropStock(a, kind, k) {
+  if (!a || !a.alive || a.state === 'bus' || a.vehicle || Match.mode === 'tutorial') return false;
+  const pool = kind === 'ammo' ? a.ammo : a.mats, have = (pool && pool[k]) || 0;
+  if (have <= 0 || (kind === 'ammo' ? !AMMO[k] : !MATS[k])) return false;
+  const n = Math.min(have, kind === 'ammo' ? AMMO[k].pick : 30);
+  pool[k] -= n;
+  const it = kind === 'ammo' ? { kind: 'ammo', ammo: k, count: n } : { kind: 'mats', mat: k, count: n };
+  Pickups.spawn(it, a.pos.x + Math.sin(a.yaw) * 2.3, a.pos.y, a.pos.z + Math.cos(a.yaw) * 2.3, { drop: true });
+  if (a === player) { Sfx.tone(420, 0.08, 'triangle', 0.1, -160); HUD.dirty = true; InvPanel.dirty = true; }
+  return true;
+}
+
 const InvPanel = {
   on: false, dirty: false, t: 0, key: '',
   show() { this.on = true; this.key = ''; this.render(); $('invPanel').hidden = false; },
@@ -66,19 +80,20 @@ const InvPanel = {
     const a = player; if (!a) return;
     this.key = JSON.stringify([a.inv.map(it => it ? [it.wid || it.hid || it.kind, it.rarity, it.mag, it.count] : 0), a.ammo, a.mats, a.slot]);
     const hex = h => '#' + h.toString(16).padStart(6, '0');
-    let h = '<div class="ip-head"><h2>Inventory</h2><span>' + Keys.of('inventory') + ' or Esc to close · ' + Keys.of('drop') + ' drops what you hold · drag items between slots in the bar at the bottom right</span><button class="ip-x" type="button" data-ipclose="1" aria-label="Close">×</button></div>';
+    let h = '<div class="ip-head"><h2>Inventory</h2><span>' + Keys.of('inventory') + ' or Esc to close · ' + Keys.of('drop') + ' (or d-pad down) drops what you hold · drag items between slots in the bar at the bottom right</span><button class="ip-x" type="button" data-ipclose="1" aria-label="Close">×</button></div>';
     h += '<div class="ip-cols"><section class="ip-items"><h4>Weapons and items</h4>';
     for (let i = 0; i <= 5; i++) h += this.card(a.inv[i], i);
     h += '</section><section class="ip-side"><h4>Ammo</h4>';
-    for (const [k, A] of Object.entries(AMMO)) h += '<div class="ip-row"><i style="background:' + hex(A.color) + '"></i><span>' + A.name + '</span><b>' + (a.ammo[k] || 0) + '</b></div>';
+    for (const [k, A] of Object.entries(AMMO)) h += '<div class="ip-row"><i style="background:' + hex(A.color) + '"></i><span>' + A.name + '</span><b>' + (a.ammo[k] || 0) + '</b>' + (a.ammo[k] > 0 ? '<button class="ip-drop ip-drop-s" type="button" data-dropk="ammo:' + k + '" title="Drop ' + Math.min(a.ammo[k], A.pick) + '">Drop</button>' : '') + '</div>';
     h += '<h4>Building materials</h4>';
-    for (const [k, M] of Object.entries(MATS)) h += '<div class="ip-row"><i style="background:' + hex(M.color) + '"></i><span>' + M.name + ' <small>' + M.hp + ' health per piece</small></span><b>' + ((a.mats && a.mats[k]) || 0) + '</b></div>';
-    h += '<p class="ip-note">Each wall, ramp, floor or cone costs 10.</p></section></div>';
+    for (const [k, M] of Object.entries(MATS)) h += '<div class="ip-row"><i style="background:' + hex(M.color) + '"></i><span>' + M.name + ' <small>' + M.hp + ' health per piece</small></span><b>' + ((a.mats && a.mats[k]) || 0) + '</b>' + (a.mats && a.mats[k] > 0 ? '<button class="ip-drop ip-drop-s" type="button" data-dropk="mats:' + k + '" title="Drop ' + Math.min(a.mats[k], 30) + '">Drop</button>' : '') + '</div>';
+    h += '<p class="ip-note">Each wall, ramp, floor or cone costs 10. Drop gives away one box of ammo or 30 materials at a time, for a teammate to pick up.</p></section></div>';
     $('invPanel').innerHTML = h;
   },
   init() {
     $('invPanel').addEventListener('click', e => {
       const d = e.target.closest('[data-drop]'); if (d) { dropItem(player, +d.dataset.drop); this.render(); return; }
+      const ds = e.target.closest('[data-dropk]'); if (ds) { const [kind, k] = ds.dataset.dropk.split(':'); dropStock(player, kind, k); this.render(); return; }
       if (e.target.closest('[data-ipclose]')) Inv.close();
     });
   },

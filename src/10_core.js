@@ -515,6 +515,7 @@ const Sfx = {
       this.ctx = new C(); this.out = this.ctx.createGain(); this.out.gain.value = 0.42; this.out.connect(this.ctx.destination);
       const n = this.ctx.sampleRate; const b = this.ctx.createBuffer(1, n, n); const d = b.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.nb = b;
+      if (typeof SFX_SIDEARM_MP3 !== 'undefined') { this.clip('sidearm', SFX_SIDEARM_MP3, 0); this.clip('rpg', SFX_RPG_MP3, 0); }   // decode the recorded shots now, ready for the first one
     } catch (e) { this.ctx = null; }
   },
   vol(x, y, z) {
@@ -539,8 +540,27 @@ const Sfx = {
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.03); o.onended = () => { this.live--; };
   },
+  // recorded sounds (base64 MP3 in src/10b_sfxdata.js): decoded once on first use; until then the made-up sound plays
+  bufs: {},
+  clip(key, b64, vol, rate = 1) {
+    const c = this.ctx; if (!c) return false;
+    const b = this.bufs[key];
+    if (!b) {
+      this.bufs[key] = 'loading';
+      try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        c.decodeAudioData(u.buffer, buf => { this.bufs[key] = buf; }, () => { this.bufs[key] = 'bad'; }); } catch (e) { this.bufs[key] = 'bad'; }
+      return false;
+    }
+    if (typeof b === 'string') return false;   // still decoding (or couldn't be): the caller plays its made-up sound
+    if (vol < 0.01 || this.live > 18) return true;
+    this.live++; const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
+    const g = c.createGain(); g.gain.value = vol; s.connect(g); g.connect(this.out); s.start(); s.onended = () => { this.live--; };
+    return true;
+  },
   shot(type, x, y, z) {
     const v = this.vol(x, y, z); if (v < 0.02) return;
+    if (type === 'rocket' && typeof SFX_RPG_MP3 !== 'undefined' && this.clip('rpg', SFX_RPG_MP3, 0.7 * v, 0.97 + Math.random() * 0.06)) return;   // launch bang and roar
+    if (type === 'sidearm') { if (typeof SFX_SIDEARM_MP3 !== 'undefined' && this.clip('sidearm', SFX_SIDEARM_MP3, 0.62 * v, 0.95 + Math.random() * 0.1)) return; type = 'pistol'; }   // the Sidearm's revolver crack
     const P = { pistol: [0.12, 1900, 0.8, 0.45], smg: [0.08, 2300, 0.9, 0.32], ar: [0.14, 1300, 0.7, 0.45], shotgun: [0.32, 650, 0.5, 0.75], sniper: [0.55, 560, 0.4, 0.85], rocket: [0.5, 260, 0.6, 0.6] }[type] || [0.1, 1500, 1, 0.4];
     this.noise(P[0], P[1], P[2], P[3] * v); this.noise(P[0] * 0.7, 140, 1, P[3] * v * 0.7, 'lowpass');
   },

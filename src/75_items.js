@@ -277,6 +277,7 @@ const Interact = {
       if (!p.alive || (p.item.kind === 'tag' && p.item.team !== a.team)) continue;
       const dx = p.x - a.pos.x, dz = p.z - a.pos.z; if (dx * dx + dz * dz > 9) continue;
       if (p.item.kind === 'ammo' || p.item.kind === 'mats') {
+        if (p.drop && !p.pop && p.age < 1.2) continue;   // just dropped by someone: a moment before it can be scooped up
         if (dx * dx + dz * dz < 2.6 && Math.abs(p.y - a.pos.y) < 2) { const it = p.item; const left = giveItem(a, it); if (!left) Pickups.remove(p); Sfx.pickup(); HUD.dirty = true; HUD.toast('+' + itemName(it)); }
         continue;
       }

@@ -366,6 +366,7 @@ function updatePlayer(dt) {
       else if (i === 5) { if (Build.active) P.add('TouchBuild'); else Input.wheel += 1; }
       else if (i === 8) P.add('Tab');   // View button: the inventory
       else if (i === 12) P.add('KeyM');
+      else if (i === 13) P.add('KeyY');   // d-pad down: drop what you hold
       else if (i === 9) { togglePause(); P.clear(); return; }
       else if (i === 10) pd.sprint = !pd.sprint;
       else if (i === 11) pd.crouch = !pd.crouch;   // right stick click: crouch on / off

@@ -19,6 +19,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T23:24Z', kind: 'small', title: 'Sprint with your gun up, drop ammo and materials, new gun sounds', notes: [
+    'Sprinting with a gun now holds it up in your right hand, muzzle pointing to the sky and elbow bent, while your free arm pumps with the run. Aim, shoot or reload and both hands are back on the gun.',
+    'You can now drop ammo and building materials: open the Inventory (Tab or BAG) and press Drop next to them. Each press drops one box of ammo or 30 materials for a teammate to grab.',
+    'Controllers can drop what they hold with d-pad down (Y on a keyboard, as before).',
+    'The Sidearm now fires with a real revolver crack, and rocket launchers (Thunderclap RPG, Quad Launcher) with a real launch bang and roar. You now hear other players\' rockets launch online too.',
+  ] },
   { date: '2026-12-11T23:08Z', kind: 'small', title: 'A smoother gun draw', notes: [
     'Switching to a gun is now a proper draw: the gun hangs slung across your back, your hand reaches up behind your shoulder (elbow high) to grab it, pulls it up and over your shoulder in one smooth swing, and your other hand takes hold as it comes forward.',
     'Your shoulders turn a little into the reach. You can fire as soon as the gun has come off your back.',
