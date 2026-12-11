@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T23:00Z', kind: 'small', title: 'Cars are 10% slower', notes: [
+    'Every car and holiday ride is 10% slower: lower top speed (forward, in reverse and in water) and a little less pick-up. Brakes are as strong as before.',
+  ] },
   { date: '2026-12-11T22:40Z', kind: 'fix', title: "Santa's waist, El Grinch's frown, and a slower gun draw", notes: [
     'Santa\'s waist no longer bunches up when he runs, crouches or jumps: his belt stays level and his trousers stop ballooning out at the hips.',
     'El Grinch frowns again instead of laughing.',

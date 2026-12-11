@@ -449,6 +449,7 @@ function equippedCar() {
 }
 function buildCarModel(id) { return id === 'limo' ? buildLimo() : XMAS_CARS[id] ? buildXmasCar(id) : buildPremiumCar(); }   // (the Christmas cars: src/75b_xmascars.js)
 function playerHasPremiumCar() { return !!equippedCar(); }
+const CAR_SPEED_K = 0.9;   // every vehicle's top speed and pick-up (10% slower since 11 December 2026; 1 = as before)
 const Vehicles = {
   list: [],
   clear() { for (const v of this.list) { if (v.mesh.parent) v.mesh.parent.remove(v.mesh); } this.list = []; },
@@ -503,13 +504,13 @@ const Vehicles = {
       if (!d && Math.abs(v.speed) < 0.05 && v.vy === 0) continue;
       if (d && d.alive && !v.wrecked) {
         const inp = d.input; const thr = inp.f;
-        v.speed += thr * (thr * v.speed < 0 ? 34 : 15) * dt;
+        v.speed += thr * (thr * v.speed < 0 ? 34 : 15 * CAR_SPEED_K) * dt;   // (braking stays as strong)
         if (Math.abs(thr) < 0.1) v.speed *= 1 - 0.9 * dt;
         if (inp.jump) v.speed *= 1 - 3.2 * dt;
         v.yaw -= inp.r * clamp(Math.abs(v.speed) / 7, 0, 1) * 1.9 * dt * Math.sign(v.speed || 1);
         v.steer = lerp(v.steer, inp.r, Math.min(1, dt * 8));
       } else v.speed *= 1 - 1.5 * dt;
-      const inWater = v.y < W.waterY - 0.6; v.speed = clamp(v.speed, -10, inWater ? 4 : 31);
+      const inWater = v.y < W.waterY - 0.6; v.speed = clamp(v.speed, -10 * CAR_SPEED_K, (inWater ? 4 : 31) * CAR_SPEED_K);
       const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), nx = v.x + fx * v.speed * dt, nz = v.z + fz * v.speed * dt;
       // obstacles: two circles along the car
       let blocked = false;
