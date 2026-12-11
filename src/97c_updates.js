@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-11T19:54Z', kind: 'small', title: 'El Grinch laughs instead of frowning', notes: [
+    'El Grinch\'s frown is now a wide-open evil laugh: a big grin curled up to his cheeks, a row of teeth, a red tongue and laugh lines at the corners.',
+  ] },
   { date: '2026-12-11T16:34Z', kind: 'fix', title: 'Online play works on school Wi-Fi', notes: [
     'School networks block the service that links players together, so making a room or joining one failed there. Now, when that happens, the game switches to a backup link by itself and the room works anyway.',
     'Party invites from the Friends list work on school Wi-Fi again too, since they make a room first.',

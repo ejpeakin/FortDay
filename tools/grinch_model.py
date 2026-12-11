@@ -10,7 +10,7 @@ Head, LeftArm, LeftForeArm, LeftHand, LeftUpLeg, LeftLeg, LeftFoot, ...; left is
 body bends smoothly along its spine), so it is posed from the normal body every frame like Santa (src/79g_elfmodel.js).
 
 It also paints him (green fur, a lighter muzzle, darker hands and feet) and gives him a face, which the model has none
-of: yellow eyes with red irises under heavy, sly green lids, dark brows, and a grumpy frown. Colours are per corner, so the
+of: yellow eyes with red irises under heavy, sly green lids, dark brows, and a wide-open evil laughing grin. Colours are per corner, so the
 file has no texture. The pieces are thinned from 19,000 triangles to about 9,000.
 """
 import json, struct, sys
@@ -179,24 +179,47 @@ for X in (1, -1):
     C[lid] = LID; P[lid] = c + rel[lid] * 1.1
     emit_face(P, N, I, C)
 
-# the frown: a dark arch across the muzzle, high in the middle with its corners pulled down toward the chin, and a
-# glimpse of his bottom teeth in the middle
-MOUTH, TEETH = lin(0x2a0a08), lin(0xe6dfbe)
-nx, P, N, C = 26, [], [], []
-for k in range(nx + 1):
-    t = -1 + 2 * k / nx; x = 0.078 * t
-    top = 1.432 - 0.03 * t ** 2 - 0.008 * t ** 4; th = 0.009 * (1 - t ** 2) ** 0.7 + 0.0022
-    for kk, yy in enumerate((top, top - th * 0.35, top - th)):
-        h = hit(x, yy)
-        if h is None: h = hit(x * 0.97, yy)
-        sp, sn = h; P.append(sp + sn * 0.0016); N.append(sn)
-        C.append(TEETH if (kk == 2 and abs(t) < 0.45) else MOUTH)
+# the evil laugh: a wide-open grin whose corners curl up high toward his cheeks. A row of top teeth (with dark gaps
+# between them) under the top lip, the dark open mouth below with a red tongue at the bottom, a few bottom teeth along the
+# lower lip, and a dark laugh crease curling up and out from each corner. Each band has its own corners, so the colours
+# stay sharp instead of blending into each other.
+MOUTH, TEETH, TONGUE = lin(0x1c0605), lin(0xeee6c4), lin(0xa8282a)
+NXM, W = 80, 0.086
+def lips(t):
+    """the top lip and the bottom lip at t (-1 left corner .. 1 right corner)"""
+    top = 1.424 + 0.026 * t ** 2 + 0.008 * t ** 6                       # high at the corners: the grin
+    return top, top - 0.058 * (1 - t ** 2) ** 0.8 - 0.0015                # wide open in the middle: mid-cackle
+def onhead(x, y, lift=0.0016):
+    h = hit(x, y)
+    if h is None: h = hit(x * 0.97, y)
+    sp, sn = h; return sp + sn * lift, sn
+P, N, C, I = [], [], [], []
+def quad(pts, col):
+    b0 = len(P)
+    for (x, y, lift) in pts: q, n = onhead(x, y, lift); P.append(q); N.append(n); C.append(col)
+    I.extend([b0, b0 + 1, b0 + 2, b0 + 2, b0 + 1, b0 + 3])
+# bands down the mouth, as fractions from the top lip (0) to the bottom lip (1); the teeth sit a hair proud of the hole
+BANDS = [(0.0, 0.22, 'top'), (0.22, 0.66, None), (0.66, 0.9, 'tongue'), (0.9, 1.0, 'bottom')]
+for k in range(NXM):
+    t0, t1 = -1 + 2 * k / NXM, -1 + 2 * (k + 1) / NXM; x0, x1 = W * t0, W * t1
+    (a0, b0_), (a1, b1) = lips(t0), lips(t1); tm = (t0 + t1) / 2
+    gap = k % 5 == 4                                                      # the dark line between two teeth
+    for f0, f1, kind in BANDS:
+        shade = MOUTH; lift = 0.0016
+        if kind == 'top' and abs(tm) < 0.8 and not gap: shade, lift = TEETH, 0.0021
+        elif kind == 'tongue' and abs(tm) < 0.55: shade = TONGUE
+        elif kind == 'bottom' and abs(tm) < 0.5 and not gap: shade, lift = TEETH, 0.0021
+        y00, y01 = a0 + (b0_ - a0) * f0, a0 + (b0_ - a0) * f1; y10, y11 = a1 + (b1 - a1) * f0, a1 + (b1 - a1) * f1
+        quad([(x0, y00, lift), (x0, y01, lift), (x1, y10, lift), (x1, y11, lift)], shade)
+# the laugh creases: from just past each corner, a thin dark line curling up and out over the cheek
+for X in (1, -1):
+    seg = 10
+    for k in range(seg):
+        u0, u1 = k / seg, (k + 1) / seg
+        def at(u): return X * (W - 0.006 + 0.01 * u), lips(1)[0] - 0.002 + 0.024 * u ** 1.3
+        (xa, ya), (xb, yb) = at(u0), at(u1); w0, w1 = 0.0028 * (1 - u0 * 0.75), 0.0028 * (1 - u1 * 0.75)
+        quad([(xa - w0, ya, 0.0016), (xa + w0, ya, 0.0016), (xb - w1, yb, 0.0016), (xb + w1, yb, 0.0016)], MOUTH)
 P, N, C = np.array(P), np.array(N), np.array(C)
-I = []
-for k in range(nx):
-    for r_ in range(2):
-        a = k * 3 + r_; b2 = a + 3
-        I += [a, a + 1, b2, b2, a + 1, b2 + 1]
 emit_face(P, N, np.array(I, np.uint32), C)
 
 pos = np.concatenate(pos).astype(np.float32); nor = np.concatenate(nor).astype(np.float32); idx = np.concatenate(idx).astype(np.uint32)
