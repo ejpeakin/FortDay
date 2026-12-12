@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-12T18:10Z', kind: 'small', title: 'Redline gets dreads and a 999 shirt', notes: [
+    'Redline, the dev skin, now has black dreads with golden orange tips and a short fade on the sides.',
+    'He wears a white long-sleeve shirt with a black 999 in an orange circle on his back, over his orange cargo pants and black sneakers.',
+    'He also has darker, brown skin.',
+  ] },
   { date: '2026-12-12T17:47Z', kind: 'small', title: 'Redline has a new look', notes: [
     'Redline, the dev skin, has a new body: no more black suit, just him, shirtless, in his bright orange cargo pants and black sneakers.',
     'He still moves with all his own animations.',
