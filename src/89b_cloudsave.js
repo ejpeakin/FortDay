@@ -39,7 +39,7 @@ const CloudSave = {
     }
     if (!other) d.lastDaily = Math.max(d.lastDaily || 0, daily0);   // today's daily bonus counts once, whichever save wins
     d.acct = u.id; this.on = true; this.logPlay('visit');
-    sb.rpc('am_owner').then(({ data }) => { Players.owner = data === true; Players.db = null; Lobby.refresh(); }, () => {});   // the owner gets the Players tab
+    sb.rpc('am_owner').then(({ data }) => { Players.owner = data === true; Players.db = null; if (Players.owner) DevSkins.grant(); Lobby.refresh(); }, () => {});   // the owner gets the Players tab
     try { localStorage.setItem('stormbreak.v1', JSON.stringify(d)); } catch (e) { /* ignore */ }
     if (typeof Profile.syncSeason === 'function') Profile.syncSeason();
     if (Social.me) Gifts.apply(Social.me.username);   // src/89c_gifts.js: accounts that get everything

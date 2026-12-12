@@ -278,6 +278,9 @@ const COS = {
     // sequined glove, black trousers, white socks and black loafers (the colours are swapped on the model in src/79c_juicemodel.js)
     { id: 'moonwalk', build: 'average', name: 'The Moonwalker', r: 4, shirt: 0xc4c8d0, pants: 0x121215, skin: 0xac7654, sleeve: 0x141418, jacket: 0x141418,
       hat: 'afro', afroSize: 0.7, hairSeed: 1979, hatC: 0x0c0a09, collar: true, shoes: 0x0c0c0e, personal: true, unlock: 'shop', price: 3500, music: true },
+    // Redline, the dev skin: only for the people making FortDay (unlock 'dev', src/79h_redline.js). A detailed body of his own in
+    // one black skintight suit with red zig-zags, a red lightning bolt, a red visor and red high-tops, moving with his own animations
+    { id: 'redline', build: 'muscular', name: 'Redline', r: 5, shirt: 0x151518, pants: 0x151518, skin: 0x151518, sleeve: 0x151518, hair: 0x151518, hat: 'none', shoes: 0xd8122a, personal: true, unlock: 'dev' },
     { id: 'tripy', build: 'slim', name: 'Tripy Red', r: 4, shirt: 0x161618, pants: 0x18181c, skin: 0x8a5a3c, sleeve: 0x161618, hair: 0x6a0c10,
       hat: 'dreads', hatC: 0x6a0c10, tip: 0xff2a2a, hairSeed: 777, hoodie: true, cargo: true, shades: 0x0c0c0e, faceTats: true, drip: 0xe0142a, personal: true, unlock: 'shop', price: 1500 },
     { id: 'uzi', build: 'slim', name: 'Lil Uzi', r: 4, shirt: 0xff4fa8, jacket: 0x141418, pants: 0x121216, skin: 0x7a4a30, sleeve: 0x141418, hair: 0x141010, shoes: 0xf2f2f2,
@@ -471,6 +474,7 @@ const Profile = {
     if (this.owns(item)) return true;
     if (item.retired) return false;   // a retired skin: only the players who already had it
     if (u === 'chest') return false;   // only by finding it in a chest
+    if (u === 'dev') return false;   // a dev skin: only the owner's and admin accounts get it (DevSkins.grant, src/79h_redline.js)
     if (this.ticket()) return true;   // Music Concert Ticket: the whole shop for the rest of the season
     if (u === 'win') return !!this.d.umbrella;
     if (u === 'shop') return !!this.d.owned[item.id];

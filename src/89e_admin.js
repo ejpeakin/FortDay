@@ -31,6 +31,7 @@ const Admin = {
     const sb = Social.sb; if (!sb) return;
     const { data, error } = await sb.rpc('am_admin');
     this.on = !error && data === true;
+    if (this.on) DevSkins.grant();   // admins get the dev skins (Redline)
     if (error) console.warn('FortDay admin: run supabase/schema.sql again', error.message);
     Lobby.refresh();
     this.claim();
@@ -51,7 +52,7 @@ const Admin = {
       }
       let n = 0;
       const give = key => { const [cat, id] = String(key).split(':'); if (COS[cat] && COS[cat].some(c => c.id === id) && !d.owned[cat + ':' + id]) { d.owned[cat + ':' + id] = true; n++; } };
-      for (const k of g.items || []) { if (k === '*') { for (const [cat] of COS_CATS) for (const c of COS[cat]) give(cat + ':' + c.id); } else give(k); }
+      for (const k of g.items || []) { if (k === '*') { for (const [cat] of COS_CATS) for (const c of COS[cat]) if (c.unlock !== 'dev') give(cat + ':' + c.id); } else give(k); }   // (dev skins only one by one)
       Social.note((g.from || 'An admin') + ' gifted you ' + (g.label || 'a cosmetic') + '!' + (n ? '' : ' (You already had it.)'));
     }
     Profile.save(); Lobby.refresh(); HUD.dirty = true;
@@ -62,7 +63,7 @@ const Admin = {
     if (!SOC_NAME.test(name)) return this.say('Type the player name of the account to gift.', true);
     let items, label;
     if (cat === '*') { items = ['*']; label = 'every cosmetic in FortDay'; }
-    else if (id === '*') { items = COS[cat].map(c => cat + ':' + c.id); label = 'every ' + (COS_CATS.find(c => c[0] === cat) || ['', cat])[1]; }
+    else if (id === '*') { items = COS[cat].filter(c => c.unlock !== 'dev').map(c => cat + ':' + c.id); label = 'every ' + (COS_CATS.find(c => c[0] === cat) || ['', cat])[1]; }
     else { const it = COS[cat].find(c => c.id === id); if (!it) return; items = [cat + ':' + id]; label = it.name; }
     this.busy = true; this.say('Sending…');
     const { data, error } = await Social.sb.rpc('admin_gift', { target: name, items, label });

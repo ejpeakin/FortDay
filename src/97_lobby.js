@@ -433,26 +433,26 @@ const Lobby = {
   lockerView() {
     const d = Profile.d, cat = this.cat, catName = COS_CATS.find(c => c[0] === cat)[1];
     if (!this.lockSel || this.lockSel.cat !== cat) this.lockSel = { cat, id: d.eq[cat] };
-    const owned = c => Profile.unlocked(c);
+    const owned = c => Profile.unlocked(c), listed = c => c.unlock !== 'dev' || owned(c);   // (dev skins only count for the people who have them)
     $('catRow').innerHTML = COS_CATS.map(([k, n]) => `<button role="tab" aria-selected="${k === cat}" data-cat="${k}" class="${k === cat ? 'on' : ''}">${n}<i>${COS[k].filter(owned).length}</i></button>`).join('');
-    const total = COS_CATS.reduce((s, [k]) => s + COS[k].length, 0), have = COS_CATS.reduce((s, [k]) => s + COS[k].filter(owned).length, 0);
+    const total = COS_CATS.reduce((s, [k]) => s + COS[k].filter(listed).length, 0), have = COS_CATS.reduce((s, [k]) => s + COS[k].filter(owned).length, 0);
     $('lkCount').textContent = have + ' of ' + total + ' collected';
     $('lockerTitle').textContent = 'Locker';
-    const how = c => c.unlock === 'chest' ? '1 in 1,000 chests' : c.unlock === 'win' ? 'Win a match' : c.unlock === 'shop' ? 'Item Shop' : c.unlock && c.unlock.startsWith('tier:') ? 'Level ' + c.unlock.slice(5) : '';
+    const how = c => c.unlock === 'dev' ? 'Developers only' : c.unlock === 'chest' ? '1 in 1,000 chests' : c.unlock === 'win' ? 'Win a match' : c.unlock === 'shop' ? 'Item Shop' : c.unlock && c.unlock.startsWith('tier:') ? 'Level ' + c.unlock.slice(5) : '';
     // the Locker only holds what you own; everything else is in the Item Shop
     if (!owned(cosById(cat, this.lockSel.id))) this.lockSel = { cat, id: d.eq[cat] };
     $('itemGrid').innerHTML = COS[cat].filter(owned).sort((a, b) => a.r - b.r).map(c => {
       const own = owned(c), eq = d.eq[cat] === c.id, on = this.lockSel.id === c.id, rc = c.premium ? '#ffd23a' : RARITY[c.r].css;
       const foot = eq ? '<span class="scard-foot eq">Equipped</span>' : own ? '<span class="scard-foot owned">Owned</span>' : `<span class="scard-foot lock"><svg class="lk" viewBox="0 0 24 24"><path d="M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>${c.unlock === 'chest' ? 'Chest find' : '<i class="coin"></i>' + itemPrice(c).toLocaleString()}</span>`;
       return `<button class="scard ${on ? 'on' : ''} ${own ? '' : 'locked'}" data-id="${c.id}" style="--rc:${rc}">${c.premium ? '<span class="prem">PREMIUM</span>' : ''}${eq ? '<span class="eqb">EQUIPPED</span>' : ''}<span class="scard-art">${this.shopIcon(cat, c)}</span><span class="scard-body"><b>${esc(c.name)}</b><span>${c.premium ? 'Premium' : RARITY[c.r].name}</span></span>${foot}</button>`;
-    }).join('') + (COS[cat].length > COS[cat].filter(owned).length ? `<button class="scard more" data-more="${cat}" type="button"><span class="scard-art">+</span><span class="scard-body"><b>Get more</b><span>Item Shop</span></span></button>` : '');
+    }).join('') + (COS[cat].filter(listed).length > COS[cat].filter(owned).length ? `<button class="scard more" data-more="${cat}" type="button"><span class="scard-art">+</span><span class="scard-body"><b>Get more</b><span>Item Shop</span></span></button>` : '');
     const it = cosById(cat, this.lockSel.id), own = owned(it), eq = d.eq[cat] === it.id, rc = it.premium ? '#ffd23a' : RARITY[it.r].css;
     const DESC = { outfit: 'A full character skin with its own face, hair and outfit.', backpack: 'Back bling worn on your character in every match.', pickaxe: 'Swings in place of the standard harvesting tool.', glider: 'Opens when you drop from the bus.', wrap: 'A finish applied to every weapon you hold.', emote: 'A dance you can play with B during a match.', car: 'Any car you get into becomes this one.' };
     $('lkDetail').style.setProperty('--rc', rc);
     $('lkTag').textContent = it.premium ? 'Premium' : RARITY[it.r].name;
     $('lkName').textContent = it.name;
     $('lkSub').textContent = catName + (own ? ' · In your collection' : ' · Not owned yet');
-    $('lkDesc').textContent = DESC[cat] + (it.limitedSeason != null ? ' Limited to ' + Season.name(it.limitedSeason) + ': it will never return once the season ends.' : '') + (it.xmas ? ' From the Christmas Takeover (December 1 – January 6).' : '') + (own ? '' : it.unlock === 'chest' ? ' Get it: every chest you open has a 1 in 1,000 chance to hold it. Only one per player, and it is never sold in the Shop.' : (it.unlock !== 'chest' && !shopSells(it) ? (how(it) && how(it) !== 'Item Shop' ? ' Get it: ' + how(it) + '.' : ' It is not sold in the Item Shop.') : ' Get it: ' + (how(it) ? how(it) + ', or ' : '') + 'buy it in the Item Shop for ' + itemPrice(it).toLocaleString() + ' ' + COIN + '.'));
+    $('lkDesc').textContent = DESC[cat] + (it.limitedSeason != null ? ' Limited to ' + Season.name(it.limitedSeason) + ': it will never return once the season ends.' : '') + (it.xmas ? ' From the Christmas Takeover (December 1 – January 6).' : '') + (it.unlock === 'dev' ? ' A dev skin: only for the people making FortDay.' : '') + (own ? '' : it.unlock === 'chest' ? ' Get it: every chest you open has a 1 in 1,000 chance to hold it. Only one per player, and it is never sold in the Shop.' : (it.unlock !== 'chest' && !shopSells(it) ? (how(it) && how(it) !== 'Item Shop' ? ' Get it: ' + how(it) + '.' : ' It is not sold in the Item Shop.') : ' Get it: ' + (how(it) ? how(it) + ', or ' : '') + 'buy it in the Item Shop for ' + itemPrice(it).toLocaleString() + ' ' + COIN + '.'));
     $('lkState').textContent = eq ? 'Equipped' : own ? 'Owned' : 'Locked';
     $('lkState').className = 'sd-price' + (own ? ' owned' : '');
     const bodyOk = cat === 'outfit' && !it.personal; $('lkBody').hidden = !bodyOk;

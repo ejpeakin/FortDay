@@ -858,6 +858,7 @@ const CharModel = {
   },
   animate(R, a, dt) {
     const st = R.st, L = R.L, U = R.U;
+    if (R._rlHand) RedlineModel.restoreHand(R);   // (Redline carried the pickaxe in his own hand last frame: put the hidden hand back)
     Guard.run('cel shading', () => Toon.rig(R));   // flat bands of light and a dark outline (src/79z_toon.js)
     // bots turn smoothly instead of snapping to a new target; the player's body follows the aim exactly
     if (st.vy == null || a.isPlayer || st.fresh) st.vy = a.yaw;
@@ -1119,6 +1120,7 @@ const CharModel = {
     ElfModel.sync(R, a);
     SantaModel.sync(R, a);
     GrinchModel.sync(R, a);
+    RedlineModel.sync(R, a);   // Redline, the dev skin, with his own animations (src/79h_redline.js)
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };

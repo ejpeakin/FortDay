@@ -19,6 +19,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-12T01:06Z', kind: 'small', title: 'Redline, a new dev skin', notes: [
+    'Redline joins the Locker for the people making FortDay: a black skintight suit with red zig-zags, a red lightning bolt, a red visor and red high-tops.',
+    'He moves with his own animations: his own stance, walk, jogs in every direction, sprint, jump, landing and fall.',
+    'His arms swing with his run while he carries the pickaxe. With a gun or an item in his hands he holds it like everyone else.',
+    'It is a dev skin: it is not sold in the Shop and does not come with the ticket or gifts of everything.',
+  ] },
   { date: '2026-12-11T23:51Z', kind: 'small', title: 'Snappier jumps, no shooting on the run, yellow PLAY', notes: [
     'Jumps are snappier: same height as before, but less floaty, with a quicker fall. Sprint-jumps go about as far as before, just quicker.',
     'You can no longer shoot while sprinting or swimming. Stop sprinting (or aim) to fire. Melee still swings.',

@@ -19,8 +19,8 @@ const ElfModel = Object.assign(Object.create(JuiceModel), {
   // the backpack hangs on the hidden normal body's back, which is taller than the elf (his head sits 20 cm lower): move it
   // by how far their own neck sits from the normal one, and make it smaller on the elf, so it rests on their back
   packScale: 0.8, packBack: 0, packDown: 0,
-  pose(R, a) {
-    JuiceModel.pose.call(this, R, a);
+  pose(R, a) { JuiceModel.pose.call(this, R, a); this.packFit(R); },
+  packFit(R) {
     const pk = R.torsoKit && R.torsoKit.userData.pack, J = R[this.key], ci = this.idx.Neck; if (!pk || ci == null || !pk.parent) return;
     const u = pk.userData; if (!u.p0) { u.p0 = pk.position.clone(); u.s0 = pk.scale.clone(); }
     pk.position.copy(u.p0); pk.scale.copy(u.s0).multiplyScalar(this.packScale); J.root.updateMatrixWorld(true); pk.parent.updateMatrixWorld(true);
