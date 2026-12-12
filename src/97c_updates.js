@@ -19,6 +19,15 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-12T01:57Z', kind: 'fix', title: 'Trading with a controller', notes: [
+    'With the Barter Bot\'s trades open, the controller\'s stick and D-pad only move the highlight between trades. Your character no longer walks off or turns while you pick one.',
+  ] },
+  { date: '2026-12-12T01:56Z', kind: 'small', title: 'Dive through cabin windows', notes: [
+    'Every cabin\'s windows are open to jump through now: run at one and jump, and you dive through head first with your arms out, then roll back up onto your feet inside. It works the other way too, to get out fast.',
+    'The glass shatters as you crash through it, and shooting a window breaks it too. Other players see you dive and the glass break.',
+    'Furniture stays clear of the windows, so there is always room to land.',
+    'Pulling a gun off your back: your arm now reaches high up over your shoulder, by the back of your head, and lifts the gun up and over.',
+  ] },
   { date: '2026-12-12T01:06Z', kind: 'small', title: 'Redline, a new dev skin', notes: [
     'Redline joins the Locker for the people making FortDay: a black skintight suit with red zig-zags, a red lightning bolt, a red visor and red high-tops.',
     'He moves with his own animations: his own stance, walk, jogs in every direction, sprint, jump, landing and fall.',

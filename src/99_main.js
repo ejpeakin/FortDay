@@ -166,6 +166,7 @@ function step(now) {
   Guard.run('trails', () => { Trails.update(); SprintWind.update(dt); });
   Guard.run('nature', () => Nature.update(dt));
   Guard.run('cabins', () => Cabins.update(dt));
+  Guard.run('cabin windows', () => CabinWin.update());   // glass breaking as someone dives through (src/34k_cabinwindows.js)
   sky.position.copy(camera.position); stars.position.copy(camera.position);
   if (v) {
     const f = v.state === 'bus' ? Bus.pos : v.pos;

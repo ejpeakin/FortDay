@@ -296,6 +296,7 @@ const Cam = {
     else { dist = 2.7; side = 0.8; up = 0.24; py = 1.62; }   // close over-the-shoulder view: your character fills about half the screen's height
     if (a.crouchK > 0 && !a.vehicle && a.state === 'ground' && !this.scoped) py = lerp(py, 1.12, a.crouchK);   // crouching lowers the camera
     if (a.crawl && !a.vehicle && a.state === 'ground') { py = 0.6; dist = Math.max(dist, 3.2); up = 0.5; }
+    this.winK = lerp(this.winK || 0, a.winQ > 0 && a.winQ < 2.3 && !a.vehicle ? 1 : 0, Math.min(1, dt * 10)); if (this.winK > 0.01) py = lerp(py, 1.0, this.winK);   // diving through a window: the camera's pivot drops to the middle of the gap and follows you through
     if (innerHeight > innerWidth * 1.2 && !this.scoped) { dist *= 1.35; side *= 0.6; }
     if (a.emote && a === player) { dist = 4.2; side = 0; }
     const s = a.scale * BODY_SCALE, px = a.pos.x + rx * side * 0.35, pyy = a.pos.y + py * s, pz = a.pos.z + rz * side * 0.35;
@@ -361,10 +362,10 @@ function updatePlayer(dt) {
   let mdx = Input.mdx, mdy = Input.mdy; Input.mdx = Input.mdy = 0;
   if (K.ArrowLeft) mdx -= 600 * dt; if (K.ArrowRight) mdx += 600 * dt; if (K.ArrowUp) mdy -= 400 * dt; if (K.ArrowDown) mdy += 400 * dt;
   a.yaw -= mdx * sens; a.pitch = clamp(a.pitch - mdy * sens, -1.45, 1.45);
-  const pd = Input.pad;
+  const pd = Input.pad, padK = Trader.on ? 0 : 1;   // the Barter Bot's trades are open: the controller's sticks and triggers work his menu (padMenu), not your character
   if (pd.on) {
     const ls = (inp.ads ? (Cam.scoped ? (Cam.scopeKind === 'smg' ? 0.7 : 0.3) : 0.6) : 1) * Profile.d.sens, cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7);
-    a.yaw -= cv(pd.lx) * 3.5 * ls * dt; a.pitch = clamp(a.pitch - cv(pd.ly) * 2.3 * ls * dt, -1.45, 1.45);
+    a.yaw -= cv(pd.lx) * 3.5 * ls * dt * padK; a.pitch = clamp(a.pitch - cv(pd.ly) * 2.3 * ls * dt * padK, -1.45, 1.45);
     if (a.slot) pd.lastSlot = a.slot;
     for (const i of pd.hit) {
       if (i === 0) P.add('Space');
@@ -393,17 +394,17 @@ function updatePlayer(dt) {
     P.clear(); Input.wheel = 0; return;
   }
   const H = act => Keys.held(act, K);
-  let f = (H('forward') ? 1 : 0) - (H('back') ? 1 : 0) + tc.mz + pd.mz, r = (H('right') ? 1 : 0) - (H('left') ? 1 : 0) + tc.mx + pd.mx;
+  let f = (H('forward') ? 1 : 0) - (H('back') ? 1 : 0) + tc.mz + pd.mz * padK, r = (H('right') ? 1 : 0) - (H('left') ? 1 : 0) + tc.mx + pd.mx * padK;
   inp.f = clamp(f, -1, 1); inp.r = clamp(r, -1, 1);
-  inp.sprint = H('sprint') || (tc.on && Math.hypot(tc.mx, tc.mz) > 0.92) || pd.sprint;
-  inp.jump = H('jump') || tc.jump || pd.jump;
+  inp.sprint = H('sprint') || (tc.on && Math.hypot(tc.mx, tc.mz) > 0.92) || (pd.sprint && !!padK);
+  inp.jump = H('jump') || tc.jump || (pd.jump && !!padK);
   inp.crouch = H('crouch') || tc.crouch || pd.crouch;
   if (inp.jump) { tc.crouch = false; pd.crouch = false; if ($('tCrouch')) $('tCrouch').style.background = ''; }   // jumping stands you up
-  inp.fire = H('fire') || tc.fire || pd.fire;
+  inp.fire = H('fire') || tc.fire || (pd.fire && !!padK);
   // the scope key toggles aiming; it drops when you switch away, sprint, build, crawl or get in a car
   if (P.has('KeyV')) { const w = a.inv[a.slot]; Input.scoped = !Input.scoped && !!w && w.kind === 'weapon'; }
   { const w = a.inv[a.slot]; if (Input.scoped && (!w || w.kind !== 'weapon' || Build.active || a.crawl || a.vehicle || a.state !== 'ground' || (H('sprint') && f > 0.3) || a.slot !== Input.scopeSlot)) Input.scoped = false; Input.scopeSlot = a.slot; }
-  inp.ads = H('ads') || tc.ads || pd.ads || Input.scoped;
+  inp.ads = H('ads') || tc.ads || (pd.ads && !!padK) || Input.scoped;
   if (a.state === 'bus') { inp.f = inp.r = 0; inp.fire = false; if (P.has('Space')) busJump(a); }
   else if (a.state === 'sky') { if (P.has('Space')) a.state = 'glide'; }
   else if (a.state === 'glide') { if (P.has('Space') && a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) > GLIDER_AUTO + 1) a.state = 'sky'; }   // above the auto-open height you can close the glider and dive again

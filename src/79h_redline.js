@@ -65,7 +65,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   choose(R, a, J, dt) {
     const st = R.st, cy = Math.cos(st.vy || 0), sy = Math.sin(st.vy || 0);
     const lx = a.vel.x * cy - a.vel.z * sy, lz = a.vel.x * sy + a.vel.z * cy, sp = Math.hypot(lx, lz);
-    const ground = a.alive && a.state === 'ground' && !a.emote && !(a.mantleT > 0) && !a.crawl && !a.inWater && !a.longJ && !(st.landT > 0) && !((st.leap || 0) > 0.01) && (a.crouchK || 0) < 0.05 && !R.bunny;
+    const ground = a.alive && a.state === 'ground' && !a.emote && !(a.mantleT > 0) && !a.crawl && !a.inWater && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !((st.leap || 0) > 0.01) && (a.crouchK || 0) < 0.05 && !R.bunny;
     const own = !a.alive || ground, sc = R.root.scale.x || 1, k = this.k, T = {};
     let yaw = 0;
     if (!a.alive) {

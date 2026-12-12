@@ -1693,7 +1693,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1212-0102';
+const BUILD_ID = '1212-0153';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -2906,6 +2906,11 @@ function wallSeg(b, axis, a0, a1, fixed, y0, y1, th, open, hex, mat) {
     else segs.push(solid(b, fixed - th / 2, yy0, s0, fixed + th / 2, yy1, s1, hex, mat));
   };
   if (!open) { box(a0, a1, y0, y1); return segs; }
+  if (Array.isArray(open)) {   // several gaps (a cabin's door and windows): solid between them, a sill under and a lintel over each
+    let s = a0;
+    for (const o of open.slice().sort((p, q) => p.c - q.c)) { const o0 = o.c - o.w / 2, o1 = o.c + o.w / 2; box(s, o0, y0, y1); if (o.b > 0) box(o0, o1, y0, y0 + o.b); if (o.t < y1 - y0) box(o0, o1, y0 + o.t, y1); s = o1; }
+    box(s, a1, y0, y1); return segs;
+  }
   const o0 = open.c - open.w / 2, o1 = open.c + open.w / 2;
   box(a0, o0, y0, y1); box(o1, a1, y0, y1);
   if (open.b > 0) box(o0, o1, y0, y0 + open.b);
@@ -3064,6 +3069,7 @@ function buildHouse(b, eb, p, cx, cz, R) {
   // the cabin's door is a little off centre: where it is along the front wall, in metres from the middle
   const CD = Cabins.door(), along = door[1] === 'z' ? w : d, across = door[1] === 'z' ? d : w;
   const doorOff = CD.c * along * (door === '+z' || door === '-x' ? 1 : -1), doorW = CD.w * along, doorT = CD.top * Cabins.KY - 0.15;
+  const wins = CabinWin.place(cx, cz, door, along, across), fixedOf = { '-z': z0 + th / 2, '+z': z1 - th / 2, '-x': x0 + th / 2, '+x': x1 - th / 2 };   // its windows: gaps you can dive through (src/34k_cabinwindows.js)
   const nb = NO_LOOK;   // collision only: the cabin model is what you see
   beginBld(b, eb, mat, Math.round((two ? 1900 : 1200) * (mat === 'metal' ? 1.6 : mat === 'brick' ? 1.3 : 1) * (w * d > 100 ? 1.2 : 1)));
   solid(nb, x0 - 0.25, fy - 3.2, z0 - 0.25, x1 + 0.25, fy, z1 + 0.25, st.found, 'brick');
@@ -3073,8 +3079,9 @@ function buildHouse(b, eb, p, cx, cz, R) {
     const sides = [['-z', 'x', x0, x1, z0 + th / 2, -1], ['+z', 'x', x0, x1, z1 - th / 2, 1], ['-x', 'z', z0 + th, z1 - th, x0 + th / 2, -1], ['+x', 'z', z0 + th, z1 - th, x1 - th / 2, 1]];
     for (const [side, axis, a0, a1, fixed, n] of sides) {
       const mid = (a0 + a1) / 2, len = a1 - a0; let open = null;
-      if (f === 0 && side === door) open = { c: mid + doorOff, w: doorW, b: 0, t: doorT };   // the cabin's windows are glazed: no gaps
-      const segs = wallSeg(nb, axis, a0, a1, fixed, y0, y1, th, open, wc, mat);
+      if (f === 0 && side === door) open = { c: mid + doorOff, w: doorW, b: 0, t: doorT };
+      const ws = f === 0 ? wins.filter(v => v.side === side) : [];   // the windows' gaps: too high and too short to walk through, but you can dive through them
+      const segs = wallSeg(nb, axis, a0, a1, fixed, y0, y1, th, ws.length ? (open ? [open] : []).concat(ws) : open, wc, mat);
       const wall = { b: nb, eb: nb, v0: 0, v1: 0, e0: 0, e1: 0, segs, mat, axis, a0, a1, fixed, y0, y1, keep: true };   // log walls don't break off one by one
       for (const c of segs) c.wall = wall;
     }
@@ -3106,8 +3113,10 @@ function buildHouse(b, eb, p, cx, cz, R) {
     if (door[1] === 'z') { const hx = ex * w, zz0 = cz - ov * d, zz1 = cz + ov * d; addRamp(nb, cx - hx, zz0, cx, zz1, ye, rise, 0, rc, mat); addRamp(nb, cx, zz0, cx + hx, zz1, ye, rise, 1, rc, mat); }
     else { const hz = ex * d, xx0 = cx - ov * w, xx1 = cx + ov * w; addRamp(nb, xx0, cz - hz, xx1, cz, ye, rise, 2, rc, mat); addRamp(nb, xx0, cz, xx1, cz + hz, ye, rise, 3, rc, mat); } }
   CUR_BLD.cabin = Cabins.add(cx, fy, cz, door, along, across); CUR_BLD.doorW = doorW;
-  // furniture: along the back and side walls, never in front of the door or on the stairs
+  for (const v of wins) CabinWin.add(v, fixedOf[v.side], fy, th, CUR_BLD);
+  // furniture: along the back and side walls, never in front of the door, under a window (room to dive in and out) or on the stairs
   const blocked = [];
+  for (const v of wins) { const f = fixedOf[v.side], n = v.axis === 'x' ? v.nz : v.nx, i0 = Math.min(f, f - n * 2.0), i1 = Math.max(f, f - n * 2.0), s0 = v.c - v.w / 2 - 0.3, s1 = v.c + v.w / 2 + 0.3; blocked.push(v.axis === 'x' ? [s0, i0, s1, i1] : [i0, s0, i1, s1]); }
   const clear = (q) => {
     if (Math.hypot((q[0] + q[2]) / 2 - doorIn.x, (q[1] + q[3]) / 2 - doorIn.z) < 2.6) return false;
     if (rampBox && q[0] < rampBox.x1 + 1.0 && q[3] > rampBox.z0 - 2.0 && q[1] < rampBox.z1 + 2.0) return false;
@@ -4851,7 +4860,7 @@ const GiftChest = {
 const Cabins = {
   KY: 6.6,       // metres per unit of height: the walls are about 4 m tall, the ridge about 5 m
   list: [], sets: null, _geo: null, _mat: null, t: 0,
-  reset() { this.list = []; this.sets = null; },
+  reset() { this.list = []; this.sets = null; CabinWin.reset(); },
   // where the door sits along the front wall (unit frame), and how tall it is
   door() { const d = CABIN_MODEL.door; return { c: (d.x0 + d.x1) / 2, w: d.x1 - d.x0 - 0.06, top: d.top }; },
   // a house asks for a cabin: centre, floor height, door side, size along the door wall and across it
@@ -4888,7 +4897,7 @@ const Cabins = {
       g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(f) : new Uint32Array(f), 1));
       g.computeBoundingSphere(); return g;
     };
-    const look = L => { const o = {}; for (const k in CABIN_MODEL[L]) o[k] = part(CABIN_MODEL[L][k]); return o; };
+    const look = L => { const o = {}; for (const k in CABIN_MODEL[L]) o[k] = part(CABIN_MODEL[L][k]); if (o.glass) { Object.assign(o, CabinWin.splitGlass(o.glass)); delete o.glass; } return o; };   // (one pane per window, so a broken one can go: src/34k_cabinwindows.js)
     return (this._geo = { near: look('near'), far: look('far') });
   },
   mats() {
@@ -4911,8 +4920,8 @@ const Cabins = {
     for (const L of ['near', 'far']) {
       const s = this.sets[L] = [];
       for (const k in G[L]) {
-        const im = new THREE.InstancedMesh(G[L][k], M[k], n); im.count = 0; im.frustumCulled = false;
-        im.castShadow = k !== 'glass' && k !== 'snow'; im.receiveShadow = k !== 'glass';
+        const gl = k.startsWith('glass'), im = new THREE.InstancedMesh(G[L][k], M[gl ? 'glass' : k], n); im.count = 0; im.frustumCulled = false;
+        im.castShadow = !gl && k !== 'snow'; im.receiveShadow = !gl; im.userData.win = gl ? parseInt(k.slice(5), 10) : -1;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); s.push(im);
       }
     }
@@ -4922,15 +4931,15 @@ const Cabins = {
   update(dt) {
     if (!this.sets || (this.t -= dt) > 0) return; this.t = 0.3;
     const cp = camera.position, nearD = Perf.on ? 55 : 85, farD = Math.min(View.far + 30, Perf.on ? 260 : 420);
-    let nn = 0, nf = 0;
+    const near = this.sets.near, cn = near.map(() => 0); let nf = 0;
     for (const c of this.list) {
       if (c.dead) continue;
       const d = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r * 0.5;
       if (d > farD) continue;
-      if (d < nearD) { for (const im of this.sets.near) im.setMatrixAt(nn, c.m); nn++; }
+      if (d < nearD) { for (let j = 0; j < near.length; j++) { const im = near[j], wi = im.userData.win; if (wi >= 0 && c.broken && c.broken[wi]) continue; im.setMatrixAt(cn[j]++, c.m); } }   // (a broken window's pane is left out)
       else { for (const im of this.sets.far) im.setMatrixAt(nf, c.m); nf++; }
     }
-    for (const im of this.sets.near) { im.count = nn; im.instanceMatrix.needsUpdate = true; }
+    near.forEach((im, j) => { im.count = cn[j]; im.instanceMatrix.needsUpdate = true; });
     for (const im of this.sets.far) { im.count = nf; im.instanceMatrix.needsUpdate = true; }
   },
 };
@@ -5234,6 +5243,186 @@ const TreeAxe = {
   mesh() {
     if (!this.parts) this.build();
     const g = new THREE.Group(); for (const p of this.parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; g.add(m); } return g;
+  },
+};
+
+// =====================================================================
+//  Jumping through cabin windows. Every log cabin (src/34e_cabins.js) has three windows: one in a side wall and two in
+//  the back wall (the right-hand one, seen from outside, stands open). Their gaps are cut in the cabin's walls
+//  (buildHouse, src/30_world.js), but they sit too high and are too short to walk through: jump at one, heading toward
+//  it, and you dive through head first with your arms out, then tuck and roll back up on your feet the other side
+//  (or just land, if there's no room to roll). A pane of glass in the way shatters; shooting it breaks it too.
+//  Anyone can do it, in every mode. Other players see the dive (its progress is in the network snapshot,
+//  src/87_net.js) and the glass breaking on their own screen.
+// =====================================================================
+const CabinWin = {
+  // the windows in the cabin model's unit frame (door on the +z gable end, outside of the walls at -0.5 and 0.5):
+  // which wall, where the gap runs along it, its sill and top (unit heights: times Cabins.KY for metres), and whether a pane fills it
+  DEF: [
+    { side: '-x', s0: -0.262, s1: -0.05, y0: 0.212, y1: 0.398, glass: true },   // the side wall
+    { side: '-z', s0: -0.095, s1: 0.098, y0: 0.212, y1: 0.43, glass: true },    // the back wall: four panes
+    { side: '-z', s0: 0.118, s1: 0.338, y0: 0.212, y1: 0.43, glass: false },    // the back wall: swung open
+  ],
+  list: [], cells: new Map(), CELL: 16, _c: [],
+  reset() { this.list = []; this.cells.clear(); },
+  // one cabin's windows, in the world: which wall each is on, where its gap is along that wall and how high
+  place(cx, cz, door, along, across) {
+    const rot = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 }[door], c = Math.cos(rot), s = Math.sin(rot);
+    const W = (ux, uz) => { const lx = ux * along, lz = uz * across; return [cx + lx * c + lz * s, cz - lx * s + lz * c]; };
+    return this.DEF.map((d, wi) => {
+      const ex = d.side === '-x', p0 = ex ? W(-0.5, d.s0) : W(d.s0, -0.5), p1 = ex ? W(-0.5, d.s1) : W(d.s1, -0.5);
+      const ux = ex ? -1 : 0, uz = ex ? 0 : -1, nx = Math.round(ux * c + uz * s), nz = Math.round(-ux * s + uz * c);   // outward, in the world
+      const axis = nx ? 'z' : 'x', a0 = axis === 'x' ? p0[0] : p0[1], a1 = axis === 'x' ? p1[0] : p1[1];
+      return { wi, side: nx ? (nx > 0 ? '+x' : '-x') : (nz > 0 ? '+z' : '-z'), axis, c: (a0 + a1) / 2, w: Math.abs(a1 - a0), b: d.y0 * Cabins.KY, t: d.y1 * Cabins.KY, glass: d.glass, nx, nz };
+    });
+  },
+  // after the walls: remember a window for diving and shooting through (fixed = the wall's middle, across it)
+  add(v, fixed, fy, th, h) {
+    const ax = v.axis === 'x' ? 1 : 0, r = { h, cab: h.cabin, wi: v.wi, glass: v.glass, broken: false, cx: ax ? v.c : fixed, cz: ax ? fixed : v.c, ax, az: 1 - ax, nx: v.nx, nz: v.nz, half: v.w / 2, th, y0: fy + v.b, y1: fy + v.t };
+    this.list.push(r);
+    const k = Math.floor(r.cx / this.CELL) * 100003 + Math.floor(r.cz / this.CELL); let a = this.cells.get(k); if (!a) this.cells.set(k, a = []); a.push(r);
+    return r;
+  },
+  near(x, z, out) {
+    out.length = 0; const i = Math.floor(x / this.CELL), j = Math.floor(z / this.CELL);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const a = this.cells.get((i + di) * 100003 + j + dj); if (a) for (const w of a) if (!w.h.dead) out.push(w); }
+    return out;
+  },
+  // the model's glass is one mesh: split it into one pane per window, so a broken one can be left out of that cabin
+  splitGlass(g) {
+    const P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index.array, nv = P.length / 3, par = new Int32Array(nv).map((_, i) => i);
+    const f = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+    for (let i = 0; i < I.length; i += 3) { const a = f(I[i]); par[f(I[i + 1])] = a; par[f(I[i + 2])] = f(a); }
+    const groups = new Map();
+    for (let i = 0; i < I.length; i += 3) { const r = f(I[i]); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(I[i], I[i + 1], I[i + 2]); }
+    const out = {};
+    for (const idx of groups.values()) {
+      const map = new Map(), pos = [], nor = [], ind = [];
+      let sx = 0, sz = 0;
+      for (const v of idx) { if (!map.has(v)) { map.set(v, pos.length / 3); pos.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); nor.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); sx += P[v * 3]; sz += P[v * 3 + 2]; } ind.push(map.get(v)); }
+      const n = pos.length / 3; sx /= n; sz /= n;
+      // which window it fills: the nearest gap's middle
+      let wi = 0, bd = 1e9;
+      this.DEF.forEach((d, i) => { const mx = d.side === '-x' ? -0.5 : (d.s0 + d.s1) / 2, mz = d.side === '-x' ? (d.s0 + d.s1) / 2 : -0.5, q = (sx - mx) ** 2 + (sz - mz) ** 2; if (q < bd) { bd = q; wi = i; } });
+      const pg = new THREE.BufferGeometry();
+      pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); pg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+      pg.setIndex(ind); pg.computeBoundingSphere();
+      const key = 'glass' + wi; if (out[key]) { out[key + 'b'] = pg; } else out[key] = pg;
+    }
+    g.dispose(); return out;
+  },
+
+  // ---- diving through: in the air after a jump, heading at a window you are in front of (physicsActor, src/50_physics.js)
+  tryDive(a) {
+    if (a.onGround || a.inWater || a.crawl || a.vehicle || a.devFly || a.state !== 'ground' || (a.winCD || 0) > Match.time || a.vel.y < -9 || !this.list.length) return false;
+    const s = (a.scale || 1) * BODY_SCALE; if (s > 1.15) return false;   // (giants don't fit)
+    const hs = Math.hypot(a.vel.x, a.vel.z), fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+    for (const w of this.near(a.pos.x, a.pos.z, this._c)) {
+      const rx = a.pos.x - w.cx, rz = a.pos.z - w.cz, side = rx * w.nx + rz * w.nz, lat = rx * w.ax + rz * w.az;
+      if (Math.abs(lat) > w.half - 0.1) continue;                                  // not in front of the gap
+      const gap = Math.abs(side) - w.th / 2; if (gap > 1.7 || gap < -0.1) continue;   // too far from the wall
+      if (a.pos.y < w.y0 - 2.3 || a.pos.y > w.y0 + 0.2) continue;                   // far below the sill, or above it
+      const into = side > 0 ? -1 : 1, dx = w.nx * into, dz = w.nz * into;            // the way through
+      const vIn = a.vel.x * dx + a.vel.z * dz, fIn = fx * dx + fz * dz;
+      if (!(vIn > 1.5 && vIn > hs * 0.6) && !(fIn > 0.7 && a.input.f > 0.3 && vIn > 0.3)) continue;   // heading for it
+      const p = this.plan(a, w, lat, dx, dz, s); if (!p) continue;
+      a.winP = p; a.winT = 0; a.winQ = 0.001; a.winYaw = Math.atan2(dx, dz); a.winRoll = p.roll;
+      a.emote = null; a.longJ = false; a.mantleT = 0; a.onGround = false; a.crouch = false; a.crouchK = 0;
+      if (a === player) { Sfx.noise(0.12, 700, 0.8, 0.12); Input.rumble && Input.rumble(90, 0.2, 0.4); }
+      return true;
+    }
+    return false;
+  },
+  // the way through: up to the middle of the gap, lying flat, then down the other side and, if there's room, a roll
+  plan(a, w, lat, dx, dz, s) {
+    const m = Math.max(0, w.half - 0.3), lc = clamp(lat, -m, m), Cx = w.cx + w.ax * lc, Cz = w.cz + w.az * lc;
+    const yc = (w.y0 + w.y1) / 2 - 0.95 * s;   // the feet, when the hips pass through the middle of the gap
+    for (const [dl, dr] of [[1.3, 2.6], [1.3, 1.3], [0.9, 0.9]]) {
+      const lx = Cx + dx * dl, lz = Cz + dz * dl, gl = groundAt(lx, lz, w.y0 - 0.3, 0.3);
+      if (gl > w.y0 - 0.6) continue;   // (the ground is up at the sill: a hillside)
+      if (gl < w.y0 - 3.2) {           // a long drop the other side: dive out and fall
+        if (!bodyFree(lx, lz, yc - 0.6, a.height * s)) continue;
+        return { x0: a.pos.x, y0: a.pos.y, z0: a.pos.z, Cx, Cz, yc, lx, lz, gl: yc - 0.6, ex: lx, ez: lz, roll: false, air: true, dx, dz, px: a.pos.x, pz: a.pos.z, t1: clamp(Math.hypot(Cx - a.pos.x, Cz - a.pos.z) / 6.5, 0.12, 0.32), t2: 0.2, t3: 0 };
+      }
+      const roll = dr > dl;
+      if (!bodyFree(lx, lz, gl, (roll ? 1.0 : a.height) * s)) continue;
+      let ex = lx, ez = lz;
+      if (roll) {
+        ex = Cx + dx * dr; ez = Cz + dz * dr;
+        const mx = (lx + ex) / 2, mz = (lz + ez) / 2, ge = groundAt(ex, ez, gl + 0.3, 0.3), gm = groundAt(mx, mz, gl + 0.3, 0.3);
+        if (Math.abs(ge - gl) > 0.3 || Math.abs(gm - gl) > 0.3 || !bodyFree(mx, mz, gm, 1.0 * s) || !bodyFree(ex, ez, ge, a.height * s)) continue;
+      }
+      return { x0: a.pos.x, y0: a.pos.y, z0: a.pos.z, Cx, Cz, yc, lx, lz, gl, ex, ez, roll, air: false, dx, dz, px: a.pos.x, pz: a.pos.z, t1: clamp(Math.hypot(Cx - a.pos.x, Cz - a.pos.z) / 6.5, 0.12, 0.32), t2: 0.24, t3: roll ? 0.42 : 0 };
+    }
+    return null;
+  },
+  // every frame of a dive, instead of the usual movement: winQ runs 0-1 up to the window, 1-2 down the other side, 2-3 the roll
+  move(a, dt) {
+    const p = a.winP; if (!(dt > 0)) return;
+    if (!p || !a.alive || a.state !== 'ground' || a.vehicle || Math.hypot(a.pos.x - p.px, a.pos.z - p.pz) > 1.5) return this.stop(a, false);   // knocked out of it (respawned, teleported, in a car)
+    a.winT += dt;
+    const t = a.winT, T1 = p.t1, T2 = T1 + p.t2, T3 = T2 + p.t3; let x, y, z;
+    if (t < T1) { const u = t / T1; x = lerp(p.x0, p.Cx, u); z = lerp(p.z0, p.Cz, u); y = p.yc > p.y0 ? p.y0 + (p.yc - p.y0) * (1 - (1 - u) * (1 - u)) : lerp(p.y0, p.yc, u); a.winQ = Math.max(0.001, u); }
+    else if (t < T2) { const u = (t - T1) / p.t2; x = lerp(p.Cx, p.lx, u); z = lerp(p.Cz, p.lz, u); y = p.yc + (p.gl - p.yc) * u * u; a.winQ = 1 + u; }
+    else if (t < T3) { const u = (t - T2) / p.t3, e = 1 - (1 - u) * (1 - u); x = lerp(p.lx, p.ex, e); z = lerp(p.lz, p.ez, e); y = groundAt(x, z, p.gl + 0.3, 0.3); a.winQ = 2 + u; }
+    else return this.stop(a, true);
+    a.vel.set((x - a.pos.x) / dt, (y - a.pos.y) / dt, (z - a.pos.z) / dt);   // (so the camera, the net and the animations know you're moving)
+    a.pos.set(x, y, z); p.px = x; p.pz = z; a.onGround = false;
+  },
+  stop(a, done) {
+    const p = a.winP; a.winP = null; a.winT = null; a.winQ = 0; a.winCD = Match.time + 0.35;
+    if (!p) return;
+    if (done && p.air) { a.vel.set(p.dx * 5, -3, p.dz * 5); a.onGround = false; }
+    else if (done) { a.vel.set(p.dx * (p.roll ? 2.5 : 1), 0, p.dz * (p.roll ? 2.5 : 1)); a.onGround = true; a.groundT = 0; if (a === player) Sfx.noise(0.14, 300, 1, 0.22, 'lowpass'); }
+    else a.vel.set(0, Math.min(0, a.vel.y), 0);
+  },
+
+  // ---- glass: a diver's pane breaks as they reach it (theirs or anyone's: the remote players' dive comes over the network)
+  update() {
+    if (!this.list.length) return;
+    for (const a of actors) {
+      if (!(a.winQ > 0) || !a.alive) { a._winHit = false; continue; }
+      if (a._winHit || a.winQ < 0.75) continue;
+      a._winHit = true;
+      let best = null, bd = 3.2, bs = 0;
+      for (const w of this.near(a.pos.x, a.pos.z, this._c)) {
+        const rx = a.pos.x - w.cx, rz = a.pos.z - w.cz, side = rx * w.nx + rz * w.nz, lat = Math.abs(rx * w.ax + rz * w.az);
+        if (lat > w.half + 0.5 || a.pos.y > w.y1 || a.pos.y < w.y0 - 3) continue;
+        if (Math.abs(side) < bd) { bd = Math.abs(side); best = w; bs = side; }
+      }
+      if (best && best.glass && !best.broken) this.shatter(best, a.winQ < 1 ? (bs > 0 ? -1 : 1) : (bs > 0 ? 1 : -1));
+    }
+  },
+  // a shot through a window breaks its pane (the ray has already stopped at whatever it hit, maxT away)
+  shot(ox, oy, oz, dx, dy, dz, maxT) {
+    for (const w of this.list) {
+      if (w.broken || !w.glass || w.h.dead) continue;
+      const dn = dx * w.nx + dz * w.nz; if (Math.abs(dn) < 1e-4) continue;
+      const t = ((w.cx - ox) * w.nx + (w.cz - oz) * w.nz) / dn; if (t < 0 || t > maxT) continue;
+      const hy = oy + dy * t; if (hy < w.y0 || hy > w.y1) continue;
+      if (Math.abs((ox + dx * t - w.cx) * w.ax + (oz + dz * t - w.cz) * w.az) > w.half) continue;
+      this.shatter(w, dn > 0 ? 1 : -1);
+    }
+  },
+  // someone else's shot, from the muzzle to where it hit
+  shotSeg(m, h) {
+    const dx = h[0] - m[0], dy = h[1] - m[1], dz = h[2] - m[2], d = Math.hypot(dx, dy, dz); if (d < 0.1 || d > 400) return;
+    this.shot(m[0], m[1], m[2], dx / d, dy / d, dz / d, d + 0.2);
+  },
+  // the pane bursts into shards (dir: +1 they fly out of the cabin, -1 in), with a crash and a tinkle
+  shatter(w, dir) {
+    w.broken = true;
+    const cb = Cabins.list[w.cab]; if (cb) { (cb.broken || (cb.broken = []))[w.wi] = true; Cabins.t = 0; }
+    const my = (w.y0 + w.y1) / 2, hh = (w.y1 - w.y0) / 2, ox = w.nx * dir * 0.25, oz = w.nz * dir * 0.25;
+    for (let i = 0; i < 6; i++) {
+      const l = (i / 5 - 0.5) * w.half * 1.7, y = my + (i % 2 ? 0.45 : -0.45) * hh;
+      FX.burst(w.cx + w.ax * l + ox, y, w.cz + w.az * l + oz, i % 3 ? 0xd8ecff : 0xffffff, 5, 4.2, 0.75, 0.07, 16);
+    }
+    const v = Sfx.vol(w.cx, my, w.cz);
+    if (v > 0.05) {
+      Sfx.noise(0.45, 5200, 0.7, 0.45 * v, 'highpass'); Sfx.noise(0.18, 1800, 1.2, 0.25 * v);
+      for (let k = 0; k < 5; k++) Sfx.tone(2400 + Math.random() * 2600, 0.09, 'triangle', 0.05 * v, -500, 0.05 + k * 0.045 + Math.random() * 0.03);
+    }
   },
 };
 
@@ -6440,6 +6629,7 @@ function physicsActor(a, dt) {
   if (!a.alive || a.state === 'bus' || a.vehicle) return;
   const inp = a.input;
   a.jumpCD -= dt;
+  if (a.winP) { CabinWin.move(a, dt); return; }   // diving through a cabin window (src/34k_cabinwindows.js)
   if (a.mantleT > 0) {
     a.mantleT -= dt; const k = 1 - Math.max(0, a.mantleT) / 0.3;
     a.pos.y = lerp(a.mFrom, a.mTo, Math.min(1, k * 1.7)); a.pos.x += a.mdx * dt * (k > 0.55 ? 1 : 0.2); a.pos.z += a.mdz * dt * (k > 0.55 ? 1 : 0.2);
@@ -6499,6 +6689,7 @@ function physicsActor(a, dt) {
     if (wallJump(a)) return;
   }
   if (a.onGround) { a.wallJumps = 0; if (a.longJ) { a.longJ = false; leapLand(a); } }
+  if (CabinWin.tryDive(a)) return;   // in the air, heading at a cabin window you're in front of: dive through it
   const wasGround = a.onGround, prevY = a.pos.y;
   const hs = Math.hypot(a.vel.x, a.vel.z);
   const n = Math.min(5, Math.max(1, Math.ceil(hs * dt / 0.3)));
@@ -6782,6 +6973,7 @@ function fireWeapon(a) {
       const d = coneDir(AIM.d, spread, _v2);
       const ox = AIM.o.x + AIM.d.x * AIM.t0, oy = AIM.o.y + AIM.d.y * AIM.t0, oz = AIM.o.z + AIM.d.z * AIM.t0;
       let h = raycast(ox, oy, oz, d.x, d.y, d.z, st.range, a, true);
+      CabinWin.shot(ox, oy, oz, d.x, d.y, d.z, h.t);   // through a cabin window: its glass shatters (src/34k_cabinwindows.js)
       const ch = shotChest(a, ox, oy, oz, d.x, d.y, d.z, h.type ? h.t : st.range);
       if (ch) { h = { type: 'chest', t: ch.t, x: ox + d.x * ch.t, y: oy + d.y * ch.t, z: oz + d.z * ch.t }; shootChest(a, ch.c, h.x, h.y, h.z); }
       if (i < 3 || i % 3 === 0) { FX.tracer(mz.x, mz.y, mz.z, h.x, h.y, h.z, tcol); if (hits.length < 4) hits.push([r1(h.x), r1(h.y), r1(h.z)]); }
@@ -9606,6 +9798,7 @@ const CharModel = {
     // bots turn smoothly instead of snapping to a new target; the player's body follows the aim exactly
     if (st.vy == null || a.isPlayer || st.fresh) st.vy = a.yaw;
     else { const d = Math.atan2(Math.sin(a.yaw - st.vy), Math.cos(a.yaw - st.vy)); st.vy += d * Math.min(1, dt * 12); }
+    if (a.winQ > 0 && a.winYaw != null) st.vy = a.winYaw;   // diving through a window: the body faces the way through (src/34k_cabinwindows.js)
     R.root.position.set(a.pos.x, a.pos.y, a.pos.z); R.root.rotation.y = st.vy; R.root.scale.setScalar((a.scale || 1) * BODY_SCALE * (R.bodyK || 1));
     const cy = Math.cos(st.vy), sy = Math.sin(st.vy), lx = a.vel.x * cy - a.vel.z * sy, lz = a.vel.x * sy + a.vel.z * cy, sp = Math.hypot(lx, lz);
     const it = a.inv[a.slot], gun = !!it && it.kind === 'weapon', held = (it && it.hid) || null;
@@ -9618,7 +9811,7 @@ const CharModel = {
     else if (a.crawl && !a.inWater) { full = 'Crawl'; ts = sp > 0.3 ? clamp(sp / 1.2, 0.6, 1.5) : 0.08; showHeld = !!held && held === 'medkit'; }
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
-      if (!a.onGround) { if (a.longJ) { base = 'Idle_A'; ts = 0.2; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
+      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
       else if ((st.landT || 0) > 0.14) { base = 'Idle_A'; ts = 0.2; }   // landing it: both feet down for a moment, then run on
       else if (sp > 0.6) {
         // legs lean toward the run direction (at most ~40 degrees); running backwards switches with hysteresis so it never flip-flops
@@ -9748,7 +9941,34 @@ const CharModel = {
       }
       if (plant > 0.001) oy -= footY() / sc * plant;
     }
+    // ---- diving through a cabin window (src/34k_cabinwindows.js). winQ 0-1: up to the gap, tipping forward until you lie flat,
+    // arms reaching out in front, legs straight back. 1-2: through it and down the other side, tucking up and tipping head-down
+    // into a roll (or, with no room to roll, swinging the feet back under you to land). 2-3: the roll, coming up onto your feet.
+    let winPitch = null, winHip = 0.95;
+    {
+      const wq = !full && a.state === 'ground' && a.alive ? a.winQ || 0 : 0;
+      if (wq > 0) { st.wqRoll = a.winRoll !== false; st.wq = st.wq > 0 ? st.wq + (wq - st.wq) * Math.min(1, dt * 16) : wq; }
+      else { if (st.wq > 0 && !st.wqRoll && a.alive) st.landT = LEAP_LAND; st.wq = 0; }   // (landed without a roll: the knees soak it up)
+      const q = st.wq;
+      if (q > 0) {
+        const roll = st.wqRoll, u2 = clamp(q - 1, 0, 1), u3 = clamp(q - 2, 0, 1);
+        const reach = q < 1 ? ss01(clamp(q / 0.55, 0, 1)) : roll ? 1 - ss01(clamp((q - 1.25) / 0.6, 0, 1)) : 1 - ss01(u2);
+        const tuck = roll ? (q < 2 ? ss01(clamp((q - 1.3) / 0.7, 0, 1)) : 1 - ss01(clamp((u3 - 0.55) / 0.45, 0, 1))) : 0;
+        winPitch = q < 1 ? 1.45 * ss01(q) : q < 2 ? (roll ? 1.45 + 1.3 * ss01(u2) : 1.45 * (1 - ss01(u2))) : 2.75 + (TAU - 2.75) * ss01(u3);
+        winHip = 0.95 - 0.45 * tuck;
+        R.body.position.set(0, 0, 0); R.body.rotation.x = 0; R.root.updateMatrixWorld(true);
+        const rq = R.root.getWorldQuaternion(_cmQ3), right = _cmV2.copy(X_AXIS).applyQuaternion(rq), fwd = _lpV.set(0, 0, 1).applyQuaternion(rq);
+        const turnW = (bone, axis, ang) => { if (!bone || Math.abs(ang) < 1e-4) return; bone.parent.getWorldQuaternion(_lpQ).invert(); _cmV.copy(axis).applyQuaternion(_lpQ); _cmQ2.setFromAxisAngle(_cmV, ang); bone.quaternion.premultiply(_cmQ2); bone.updateMatrixWorld(true); };
+        const bend = (bone, ang) => turnW(bone, right, ang), out = (bone, sd, ang) => turnW(bone, fwd, sd === '_l' ? ang : -ang);
+        bend(B.spine_01, -0.12 * reach + 0.75 * tuck); bend(B.spine_03, -0.1 * reach + 0.45 * tuck); bend(B.neck_01, -0.55 * reach + 0.5 * tuck);
+        for (const sd of ['_l', '_r']) {
+          bend(B['thigh' + sd], 0.12 * reach - 1.95 * tuck); bend(B['calf' + sd], 0.2 * reach + 2.3 * tuck); bend(B['foot' + sd], 0.5 * reach - 0.2 * tuck);
+          if (!gun) { out(B['upperarm' + sd], sd, 0.12 * reach + 0.1 * tuck); bend(B['upperarm' + sd], -2.7 * reach - 0.9 * tuck); bend(B['lowerarm' + sd], -0.15 * reach - 1.4 * tuck); }
+        }
+      }
+    }
     if (a.state === 'sky') { const tilt = 0.08 + (a.dive || 0) * 1.05, h = 1.3; R.body.rotation.x = tilt; R.body.position.set(0, h - h * Math.cos(tilt), -h * Math.sin(tilt)); }
+    else if (winPitch != null) { const h = 0.95; R.body.rotation.x = winPitch; R.body.position.set(0, winHip - h * Math.cos(winPitch), -h * Math.sin(winPitch)); }   // (the dive tips the whole body about the hips, held lower for the roll)
     else { const h = 0.95; R.body.rotation.x = leapPitch; R.body.position.set(0, oy + h - h * Math.cos(leapPitch), -h * Math.sin(leapPitch)); }   // (a leap tips the whole body about the hips)
     R.root.updateMatrixWorld(true);
     // ---- held things
@@ -9801,7 +10021,7 @@ const CharModel = {
         R.gun.position.set(_cmV.x + o[0], _cmV.y + o[1] * c - o[2] * s, _cmV.z + o[1] * s + o[2] * c); R.gun.rotation.set(th, hold.yaw || 0, hold.roll || 0);
       }
       // ---- drawing a gun, in three beats. Reach: it hangs slung flat across his back (muzzle up over the left shoulder),
-      // and the right hand reaches up behind the right shoulder for the grip, elbow high and out. Pull: hand and gun come up
+      // and the right hand reaches high up behind the right shoulder, by the back of the head, for the grip, elbow up at the sky. Pull: hand and gun come up
       // over the shoulder in an arc, the gun turning to face forward as the elbow swings down. Settle: the left hand
       // comes across to take hold and both hands ease into the aim.
       const grip = hold ? hold.rh : DRAW_GRIP1;
@@ -9812,10 +10032,10 @@ const CharModel = {
         _drZ.set(0.42, 0.88, -0.12).normalize(); _drY.set(0, 0, -1).addScaledVector(_drZ, -_drZ.z).normalize(); _drX.crossVectors(_drY, _drZ);
         _drQ0.setFromRotationMatrix(_drM.makeBasis(_drX, _drY, _drZ));
         B.upperarm_r.getWorldPosition(_cmV); R.body.worldToLocal(_cmV);
-        _drP0.set(_cmV.x + 0.06, _cmV.y + 0.05, _cmV.z - 0.19).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_drQ0));   // (so its grip sits just behind the shoulder)
+        _drP0.set(_cmV.x + 0.05, _cmV.y + DRAW_UP, _cmV.z - 0.17).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_drQ0));   // (so its grip sits high up behind the shoulder, by the back of the head)
         pullV = ss01(clamp((drawU - DRAW_REACH) / (DRAW_PULL - DRAW_REACH), 0, 1));
         R.gun.position.lerpVectors(_drP0, _drP1, pullV);
-        R.gun.position.y += 0.14 * Math.sin(pullV * Math.PI); R.gun.position.x -= 0.07 * Math.sin(pullV * Math.PI);   // (up and out, round the shoulder)
+        R.gun.position.y += DRAW_ARC * Math.sin(pullV * Math.PI); R.gun.position.x -= 0.08 * Math.sin(pullV * Math.PI);   // (lifted up out of the sling, high over the shoulder, and out)
         R.gun.quaternion.copy(_drQ0).slerp(_drQ1, pullV);
       }
       if (sw) {   // blend from the guard pose into the cut and back
@@ -9841,7 +10061,7 @@ const CharModel = {
         // the right hand: from where it was to the grip on the back, then with the gun. The elbow points up and out
         // while the hand is behind the shoulder, and swings down to its usual place as the gun comes forward.
         const k = ss01(clamp(drawU / DRAW_REACH, 0, 1)); _ikT.copy(_drHR).lerp(g, k);
-        _drPole.set(-0.75, 0.75, -0.25).lerp(_drV2.set(-0.6, -1, -0.3), pullV).normalize().applyQuaternion(bq);
+        _drPole.set(-0.4, 1, -0.15).lerp(_drV2.set(-0.6, -1, -0.3), ss01(clamp((pullV - 0.25) / 0.75, 0, 1))).normalize().applyQuaternion(bq);   // (elbow up at the sky while the hand is up behind the head)
         armIK(B.upperarm_r, B.lowerarm_r, B.hand_r, _ikT, _drPole);
         if (twoHands) {   // the left hand comes across to take hold in the last part of the pull
           const k2 = ss01(clamp((pullV - 0.55) / 0.45, 0, 1));
@@ -9870,6 +10090,7 @@ const CharModel = {
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();
 // pulling a gun from the back: the whole draw takes GUN_DRAW_T; the hand reaches the gun at DRAW_REACH and it is out at DRAW_PULL
 const GUN_DRAW_T = 0.55, DRAW_REACH = 0.32, DRAW_PULL = 0.82, DRAW_GRIP1 = [0, -0.06, -0.03];
+const DRAW_UP = 0.2, DRAW_ARC = 0.3;   // how high above the shoulder the grip waits on the back, and how high the gun is lifted as it comes over
 const _drP0 = new THREE.Vector3(), _drP1 = new THREE.Vector3(), _drQ0 = new THREE.Quaternion(), _drQ1 = new THREE.Quaternion(), _drM = new THREE.Matrix4();
 const _drX = new THREE.Vector3(), _drY = new THREE.Vector3(), _drZ = new THREE.Vector3(), _drV = new THREE.Vector3(), _drV2 = new THREE.Vector3(), _drPole = new THREE.Vector3(), _drHR = new THREE.Vector3(), _drHL = new THREE.Vector3();
 const SPR_ARM_PH = 0, SPR_IN = 0.09, SPR_FWD = 0.3;   // (how far in toward the middle of the chest and out in front the sprinting grip sits, from the right shoulder)
@@ -10584,7 +10805,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   choose(R, a, J, dt) {
     const st = R.st, cy = Math.cos(st.vy || 0), sy = Math.sin(st.vy || 0);
     const lx = a.vel.x * cy - a.vel.z * sy, lz = a.vel.x * sy + a.vel.z * cy, sp = Math.hypot(lx, lz);
-    const ground = a.alive && a.state === 'ground' && !a.emote && !(a.mantleT > 0) && !a.crawl && !a.inWater && !a.longJ && !(st.landT > 0) && !((st.leap || 0) > 0.01) && (a.crouchK || 0) < 0.05 && !R.bunny;
+    const ground = a.alive && a.state === 'ground' && !a.emote && !(a.mantleT > 0) && !a.crawl && !a.inWater && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !((st.leap || 0) > 0.01) && (a.crouchK || 0) < 0.05 && !R.bunny;
     const own = !a.alive || ground, sc = R.root.scale.x || 1, k = this.k, T = {};
     let yaw = 0;
     if (!a.alive) {
@@ -13544,7 +13765,8 @@ const Net = {
     const it = a.inv[a.slot], S = { bus: 0, sky: 1, glide: 2, ground: 3 };
     const code = (S[a.state] || 0) | (a.alive ? 4 : 0) | (a.onGround ? 8 : 0) | (a.inWater ? 16 : 0) | (a.input.ads ? 32 : 0) | (a.pickAnim > 0.2 ? 64 : 0) | (a.useT > 0 ? 128 : 0) | (a.reloadT > 0 ? 256 : 0) | (a.mantleT > 0 ? 512 : 0) | (Math.round(clamp(a.dive || 0, 0, 1) * 3) << 10) | (a.crawl ? 4096 : 0) | (a.longJ && !a.onGround ? 8192 : 0) | (a.leapSide ? 16384 : 0);   // (the sprint-jump, so everyone sees the leap)
     return [a.id, Math.round(a.pos.x * 10), Math.round(a.pos.y * 10), Math.round(a.pos.z * 10), Math.round(a.yaw * 100), Math.round(a.pitch * 100), code,
-      !it || it.kind === 'pick' ? 0 : it.kind === 'weapon' ? 'w' + it.wid + ':' + it.rarity : 'h' + it.hid, Math.ceil(a.hp), Math.ceil(a.shield), a.emote || 0];
+      !it || it.kind === 'pick' ? 0 : it.kind === 'weapon' ? 'w' + it.wid + ':' + it.rarity : 'h' + it.hid, Math.ceil(a.hp), Math.ceil(a.shield), a.emote || 0,
+      a.winQ > 0 ? clamp(Math.round(a.winQ * 20), 1, 60) + (a.winRoll ? 0 : 64) : 0];   // diving through a cabin window: how far through (src/34k_cabinwindows.js)
   },
   dec(a, s) {
     const n = a.net || (a.net = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, t: 0, fresh: true, ic: 0 });
@@ -13565,6 +13787,7 @@ const Net = {
       else if (HEALS[ic.slice(1)]) { a.inv[1] = { kind: 'heal', hid: ic.slice(1), count: 1 }; a.slot = 1; } else a.slot = 0;
     }
     a.hp = clamp(+s[8] || 0, 0, a.maxHp); a.shield = clamp(+s[9] || 0, 0, 100);
+    { const wq = (+s[11] || 0) | 0; a.winQ = clamp((wq & 63) / 20, 0, 3); a.winRoll = !(wq & 64); if (a.winQ > 0 && Math.hypot(n.vx, n.vz) > 0.8) a.winYaw = Math.atan2(n.vx, n.vz); }
     a.emote = null;   // emotes are taken out of the game, even from players on an older copy
     if (alive && !a.alive) { a.alive = true; a.respawnT = 0; a._dissolveAt = 0; Match.recount(); }
     else if (!alive && a.alive && gap < 5 && !a.human) { a.alive = false; Match.recount(); }   // missed the elimination itself: just mark it
@@ -13706,7 +13929,7 @@ const Net = {
       else if (d.k === 'hv') { let best = null, bd = 4; for (const hv of W.harv) { if (hv.dead || hv.vehicle) continue; const q = (hv.x - d.x) ** 2 + (hv.z - d.z) ** 2; if (q < bd) { bd = q; best = hv; } } if (best) destroyHarv(best); }
       else if (d.k === 'shot') {
         if (!V(d.m) || !Array.isArray(d.h)) return; const a = A(d.id), col = Number.isFinite(d.c) ? d.c : 0xfff1a8;
-        for (const h of d.h.slice(0, 4)) if (V(h)) FX.tracer(d.m[0], d.m[1], d.m[2], h[0], h[1], h[2], col);
+        for (const h of d.h.slice(0, 4)) if (V(h)) { FX.tracer(d.m[0], d.m[1], d.m[2], h[0], h[1], h[2], col); CabinWin.shotSeg(d.m, h); }   // (a shot through a cabin window breaks its glass)
         Sfx.shot(String(d.ty || 'ar'), d.m[0], d.m[1], d.m[2]); FX.burst(d.m[0], d.m[1], d.m[2], 0xffd27a, 2, 1.5, 0.06, 0.12, 0); if (a) a.lastShotT = Match.time;
       }
       else if (d.k === 'rk') { const a = A(d.id); if (a && V(d.o) && V(d.d) && WEAPONS[d.wid]) { const st = wstat(makeWeapon(d.wid, clamp(d.r | 0, 0, 6))); if (st.proj) { Rockets.spawn(a, new THREE.Vector3(d.o[0], d.o[1], d.o[2]), new THREE.Vector3(d.d[0], d.d[1], d.d[2]).normalize(), st, true); Sfx.shot('rocket', d.o[0], d.o[1], d.o[2]); } } }
@@ -15124,6 +15347,7 @@ const Cam = {
     else { dist = 2.7; side = 0.8; up = 0.24; py = 1.62; }   // close over-the-shoulder view: your character fills about half the screen's height
     if (a.crouchK > 0 && !a.vehicle && a.state === 'ground' && !this.scoped) py = lerp(py, 1.12, a.crouchK);   // crouching lowers the camera
     if (a.crawl && !a.vehicle && a.state === 'ground') { py = 0.6; dist = Math.max(dist, 3.2); up = 0.5; }
+    this.winK = lerp(this.winK || 0, a.winQ > 0 && a.winQ < 2.3 && !a.vehicle ? 1 : 0, Math.min(1, dt * 10)); if (this.winK > 0.01) py = lerp(py, 1.0, this.winK);   // diving through a window: the camera's pivot drops to the middle of the gap and follows you through
     if (innerHeight > innerWidth * 1.2 && !this.scoped) { dist *= 1.35; side *= 0.6; }
     if (a.emote && a === player) { dist = 4.2; side = 0; }
     const s = a.scale * BODY_SCALE, px = a.pos.x + rx * side * 0.35, pyy = a.pos.y + py * s, pz = a.pos.z + rz * side * 0.35;
@@ -15189,10 +15413,10 @@ function updatePlayer(dt) {
   let mdx = Input.mdx, mdy = Input.mdy; Input.mdx = Input.mdy = 0;
   if (K.ArrowLeft) mdx -= 600 * dt; if (K.ArrowRight) mdx += 600 * dt; if (K.ArrowUp) mdy -= 400 * dt; if (K.ArrowDown) mdy += 400 * dt;
   a.yaw -= mdx * sens; a.pitch = clamp(a.pitch - mdy * sens, -1.45, 1.45);
-  const pd = Input.pad;
+  const pd = Input.pad, padK = Trader.on ? 0 : 1;   // the Barter Bot's trades are open: the controller's sticks and triggers work his menu (padMenu), not your character
   if (pd.on) {
     const ls = (inp.ads ? (Cam.scoped ? (Cam.scopeKind === 'smg' ? 0.7 : 0.3) : 0.6) : 1) * Profile.d.sens, cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7);
-    a.yaw -= cv(pd.lx) * 3.5 * ls * dt; a.pitch = clamp(a.pitch - cv(pd.ly) * 2.3 * ls * dt, -1.45, 1.45);
+    a.yaw -= cv(pd.lx) * 3.5 * ls * dt * padK; a.pitch = clamp(a.pitch - cv(pd.ly) * 2.3 * ls * dt * padK, -1.45, 1.45);
     if (a.slot) pd.lastSlot = a.slot;
     for (const i of pd.hit) {
       if (i === 0) P.add('Space');
@@ -15221,17 +15445,17 @@ function updatePlayer(dt) {
     P.clear(); Input.wheel = 0; return;
   }
   const H = act => Keys.held(act, K);
-  let f = (H('forward') ? 1 : 0) - (H('back') ? 1 : 0) + tc.mz + pd.mz, r = (H('right') ? 1 : 0) - (H('left') ? 1 : 0) + tc.mx + pd.mx;
+  let f = (H('forward') ? 1 : 0) - (H('back') ? 1 : 0) + tc.mz + pd.mz * padK, r = (H('right') ? 1 : 0) - (H('left') ? 1 : 0) + tc.mx + pd.mx * padK;
   inp.f = clamp(f, -1, 1); inp.r = clamp(r, -1, 1);
-  inp.sprint = H('sprint') || (tc.on && Math.hypot(tc.mx, tc.mz) > 0.92) || pd.sprint;
-  inp.jump = H('jump') || tc.jump || pd.jump;
+  inp.sprint = H('sprint') || (tc.on && Math.hypot(tc.mx, tc.mz) > 0.92) || (pd.sprint && !!padK);
+  inp.jump = H('jump') || tc.jump || (pd.jump && !!padK);
   inp.crouch = H('crouch') || tc.crouch || pd.crouch;
   if (inp.jump) { tc.crouch = false; pd.crouch = false; if ($('tCrouch')) $('tCrouch').style.background = ''; }   // jumping stands you up
-  inp.fire = H('fire') || tc.fire || pd.fire;
+  inp.fire = H('fire') || tc.fire || (pd.fire && !!padK);
   // the scope key toggles aiming; it drops when you switch away, sprint, build, crawl or get in a car
   if (P.has('KeyV')) { const w = a.inv[a.slot]; Input.scoped = !Input.scoped && !!w && w.kind === 'weapon'; }
   { const w = a.inv[a.slot]; if (Input.scoped && (!w || w.kind !== 'weapon' || Build.active || a.crawl || a.vehicle || a.state !== 'ground' || (H('sprint') && f > 0.3) || a.slot !== Input.scopeSlot)) Input.scoped = false; Input.scopeSlot = a.slot; }
-  inp.ads = H('ads') || tc.ads || pd.ads || Input.scoped;
+  inp.ads = H('ads') || tc.ads || (pd.ads && !!padK) || Input.scoped;
   if (a.state === 'bus') { inp.f = inp.r = 0; inp.fire = false; if (P.has('Space')) busJump(a); }
   else if (a.state === 'sky') { if (P.has('Space')) a.state = 'glide'; }
   else if (a.state === 'glide') { if (P.has('Space') && a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) > GLIDER_AUTO + 1) a.state = 'sky'; }   // above the auto-open height you can close the glider and dive again
@@ -17164,6 +17388,15 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-12T01:57Z', kind: 'fix', title: 'Trading with a controller', notes: [
+    'With the Barter Bot\'s trades open, the controller\'s stick and D-pad only move the highlight between trades. Your character no longer walks off or turns while you pick one.',
+  ] },
+  { date: '2026-12-12T01:56Z', kind: 'small', title: 'Dive through cabin windows', notes: [
+    'Every cabin\'s windows are open to jump through now: run at one and jump, and you dive through head first with your arms out, then roll back up onto your feet inside. It works the other way too, to get out fast.',
+    'The glass shatters as you crash through it, and shooting a window breaks it too. Other players see you dive and the glass break.',
+    'Furniture stays clear of the windows, so there is always room to land.',
+    'Pulling a gun off your back: your arm now reaches high up over your shoulder, by the back of your head, and lifts the gun up and over.',
+  ] },
   { date: '2026-12-12T01:06Z', kind: 'small', title: 'Redline, a new dev skin', notes: [
     'Redline joins the Locker for the people making FortDay: a black skintight suit with red zig-zags, a red lightning bolt, a red visor and red high-tops.',
     'He moves with his own animations: his own stance, walk, jogs in every direction, sprint, jump, landing and fall.',
@@ -17846,6 +18079,7 @@ function step(now) {
   Guard.run('trails', () => { Trails.update(); SprintWind.update(dt); });
   Guard.run('nature', () => Nature.update(dt));
   Guard.run('cabins', () => Cabins.update(dt));
+  Guard.run('cabin windows', () => CabinWin.update());   // glass breaking as someone dives through (src/34k_cabinwindows.js)
   sky.position.copy(camera.position); stars.position.copy(camera.position);
   if (v) {
     const f = v.state === 'bus' ? Bus.pos : v.pos;

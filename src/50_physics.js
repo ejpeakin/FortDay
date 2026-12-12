@@ -65,6 +65,7 @@ function physicsActor(a, dt) {
   if (!a.alive || a.state === 'bus' || a.vehicle) return;
   const inp = a.input;
   a.jumpCD -= dt;
+  if (a.winP) { CabinWin.move(a, dt); return; }   // diving through a cabin window (src/34k_cabinwindows.js)
   if (a.mantleT > 0) {
     a.mantleT -= dt; const k = 1 - Math.max(0, a.mantleT) / 0.3;
     a.pos.y = lerp(a.mFrom, a.mTo, Math.min(1, k * 1.7)); a.pos.x += a.mdx * dt * (k > 0.55 ? 1 : 0.2); a.pos.z += a.mdz * dt * (k > 0.55 ? 1 : 0.2);
@@ -124,6 +125,7 @@ function physicsActor(a, dt) {
     if (wallJump(a)) return;
   }
   if (a.onGround) { a.wallJumps = 0; if (a.longJ) { a.longJ = false; leapLand(a); } }
+  if (CabinWin.tryDive(a)) return;   // in the air, heading at a cabin window you're in front of: dive through it
   const wasGround = a.onGround, prevY = a.pos.y;
   const hs = Math.hypot(a.vel.x, a.vel.z);
   const n = Math.min(5, Math.max(1, Math.ceil(hs * dt / 0.3)));

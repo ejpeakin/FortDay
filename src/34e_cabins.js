@@ -11,7 +11,7 @@
 const Cabins = {
   KY: 6.6,       // metres per unit of height: the walls are about 4 m tall, the ridge about 5 m
   list: [], sets: null, _geo: null, _mat: null, t: 0,
-  reset() { this.list = []; this.sets = null; },
+  reset() { this.list = []; this.sets = null; CabinWin.reset(); },
   // where the door sits along the front wall (unit frame), and how tall it is
   door() { const d = CABIN_MODEL.door; return { c: (d.x0 + d.x1) / 2, w: d.x1 - d.x0 - 0.06, top: d.top }; },
   // a house asks for a cabin: centre, floor height, door side, size along the door wall and across it
@@ -48,7 +48,7 @@ const Cabins = {
       g.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(f) : new Uint32Array(f), 1));
       g.computeBoundingSphere(); return g;
     };
-    const look = L => { const o = {}; for (const k in CABIN_MODEL[L]) o[k] = part(CABIN_MODEL[L][k]); return o; };
+    const look = L => { const o = {}; for (const k in CABIN_MODEL[L]) o[k] = part(CABIN_MODEL[L][k]); if (o.glass) { Object.assign(o, CabinWin.splitGlass(o.glass)); delete o.glass; } return o; };   // (one pane per window, so a broken one can go: src/34k_cabinwindows.js)
     return (this._geo = { near: look('near'), far: look('far') });
   },
   mats() {
@@ -71,8 +71,8 @@ const Cabins = {
     for (const L of ['near', 'far']) {
       const s = this.sets[L] = [];
       for (const k in G[L]) {
-        const im = new THREE.InstancedMesh(G[L][k], M[k], n); im.count = 0; im.frustumCulled = false;
-        im.castShadow = k !== 'glass' && k !== 'snow'; im.receiveShadow = k !== 'glass';
+        const gl = k.startsWith('glass'), im = new THREE.InstancedMesh(G[L][k], M[gl ? 'glass' : k], n); im.count = 0; im.frustumCulled = false;
+        im.castShadow = !gl && k !== 'snow'; im.receiveShadow = !gl; im.userData.win = gl ? parseInt(k.slice(5), 10) : -1;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); s.push(im);
       }
     }
@@ -82,15 +82,15 @@ const Cabins = {
   update(dt) {
     if (!this.sets || (this.t -= dt) > 0) return; this.t = 0.3;
     const cp = camera.position, nearD = Perf.on ? 55 : 85, farD = Math.min(View.far + 30, Perf.on ? 260 : 420);
-    let nn = 0, nf = 0;
+    const near = this.sets.near, cn = near.map(() => 0); let nf = 0;
     for (const c of this.list) {
       if (c.dead) continue;
       const d = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r * 0.5;
       if (d > farD) continue;
-      if (d < nearD) { for (const im of this.sets.near) im.setMatrixAt(nn, c.m); nn++; }
+      if (d < nearD) { for (let j = 0; j < near.length; j++) { const im = near[j], wi = im.userData.win; if (wi >= 0 && c.broken && c.broken[wi]) continue; im.setMatrixAt(cn[j]++, c.m); } }   // (a broken window's pane is left out)
       else { for (const im of this.sets.far) im.setMatrixAt(nf, c.m); nf++; }
     }
-    for (const im of this.sets.near) { im.count = nn; im.instanceMatrix.needsUpdate = true; }
+    near.forEach((im, j) => { im.count = cn[j]; im.instanceMatrix.needsUpdate = true; });
     for (const im of this.sets.far) { im.count = nf; im.instanceMatrix.needsUpdate = true; }
   },
 };

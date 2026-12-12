@@ -863,6 +863,7 @@ const CharModel = {
     // bots turn smoothly instead of snapping to a new target; the player's body follows the aim exactly
     if (st.vy == null || a.isPlayer || st.fresh) st.vy = a.yaw;
     else { const d = Math.atan2(Math.sin(a.yaw - st.vy), Math.cos(a.yaw - st.vy)); st.vy += d * Math.min(1, dt * 12); }
+    if (a.winQ > 0 && a.winYaw != null) st.vy = a.winYaw;   // diving through a window: the body faces the way through (src/34k_cabinwindows.js)
     R.root.position.set(a.pos.x, a.pos.y, a.pos.z); R.root.rotation.y = st.vy; R.root.scale.setScalar((a.scale || 1) * BODY_SCALE * (R.bodyK || 1));
     const cy = Math.cos(st.vy), sy = Math.sin(st.vy), lx = a.vel.x * cy - a.vel.z * sy, lz = a.vel.x * sy + a.vel.z * cy, sp = Math.hypot(lx, lz);
     const it = a.inv[a.slot], gun = !!it && it.kind === 'weapon', held = (it && it.hid) || null;
@@ -875,7 +876,7 @@ const CharModel = {
     else if (a.crawl && !a.inWater) { full = 'Crawl'; ts = sp > 0.3 ? clamp(sp / 1.2, 0.6, 1.5) : 0.08; showHeld = !!held && held === 'medkit'; }
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
-      if (!a.onGround) { if (a.longJ) { base = 'Idle_A'; ts = 0.2; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
+      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
       else if ((st.landT || 0) > 0.14) { base = 'Idle_A'; ts = 0.2; }   // landing it: both feet down for a moment, then run on
       else if (sp > 0.6) {
         // legs lean toward the run direction (at most ~40 degrees); running backwards switches with hysteresis so it never flip-flops
@@ -1005,7 +1006,34 @@ const CharModel = {
       }
       if (plant > 0.001) oy -= footY() / sc * plant;
     }
+    // ---- diving through a cabin window (src/34k_cabinwindows.js). winQ 0-1: up to the gap, tipping forward until you lie flat,
+    // arms reaching out in front, legs straight back. 1-2: through it and down the other side, tucking up and tipping head-down
+    // into a roll (or, with no room to roll, swinging the feet back under you to land). 2-3: the roll, coming up onto your feet.
+    let winPitch = null, winHip = 0.95;
+    {
+      const wq = !full && a.state === 'ground' && a.alive ? a.winQ || 0 : 0;
+      if (wq > 0) { st.wqRoll = a.winRoll !== false; st.wq = st.wq > 0 ? st.wq + (wq - st.wq) * Math.min(1, dt * 16) : wq; }
+      else { if (st.wq > 0 && !st.wqRoll && a.alive) st.landT = LEAP_LAND; st.wq = 0; }   // (landed without a roll: the knees soak it up)
+      const q = st.wq;
+      if (q > 0) {
+        const roll = st.wqRoll, u2 = clamp(q - 1, 0, 1), u3 = clamp(q - 2, 0, 1);
+        const reach = q < 1 ? ss01(clamp(q / 0.55, 0, 1)) : roll ? 1 - ss01(clamp((q - 1.25) / 0.6, 0, 1)) : 1 - ss01(u2);
+        const tuck = roll ? (q < 2 ? ss01(clamp((q - 1.3) / 0.7, 0, 1)) : 1 - ss01(clamp((u3 - 0.55) / 0.45, 0, 1))) : 0;
+        winPitch = q < 1 ? 1.45 * ss01(q) : q < 2 ? (roll ? 1.45 + 1.3 * ss01(u2) : 1.45 * (1 - ss01(u2))) : 2.75 + (TAU - 2.75) * ss01(u3);
+        winHip = 0.95 - 0.45 * tuck;
+        R.body.position.set(0, 0, 0); R.body.rotation.x = 0; R.root.updateMatrixWorld(true);
+        const rq = R.root.getWorldQuaternion(_cmQ3), right = _cmV2.copy(X_AXIS).applyQuaternion(rq), fwd = _lpV.set(0, 0, 1).applyQuaternion(rq);
+        const turnW = (bone, axis, ang) => { if (!bone || Math.abs(ang) < 1e-4) return; bone.parent.getWorldQuaternion(_lpQ).invert(); _cmV.copy(axis).applyQuaternion(_lpQ); _cmQ2.setFromAxisAngle(_cmV, ang); bone.quaternion.premultiply(_cmQ2); bone.updateMatrixWorld(true); };
+        const bend = (bone, ang) => turnW(bone, right, ang), out = (bone, sd, ang) => turnW(bone, fwd, sd === '_l' ? ang : -ang);
+        bend(B.spine_01, -0.12 * reach + 0.75 * tuck); bend(B.spine_03, -0.1 * reach + 0.45 * tuck); bend(B.neck_01, -0.55 * reach + 0.5 * tuck);
+        for (const sd of ['_l', '_r']) {
+          bend(B['thigh' + sd], 0.12 * reach - 1.95 * tuck); bend(B['calf' + sd], 0.2 * reach + 2.3 * tuck); bend(B['foot' + sd], 0.5 * reach - 0.2 * tuck);
+          if (!gun) { out(B['upperarm' + sd], sd, 0.12 * reach + 0.1 * tuck); bend(B['upperarm' + sd], -2.7 * reach - 0.9 * tuck); bend(B['lowerarm' + sd], -0.15 * reach - 1.4 * tuck); }
+        }
+      }
+    }
     if (a.state === 'sky') { const tilt = 0.08 + (a.dive || 0) * 1.05, h = 1.3; R.body.rotation.x = tilt; R.body.position.set(0, h - h * Math.cos(tilt), -h * Math.sin(tilt)); }
+    else if (winPitch != null) { const h = 0.95; R.body.rotation.x = winPitch; R.body.position.set(0, winHip - h * Math.cos(winPitch), -h * Math.sin(winPitch)); }   // (the dive tips the whole body about the hips, held lower for the roll)
     else { const h = 0.95; R.body.rotation.x = leapPitch; R.body.position.set(0, oy + h - h * Math.cos(leapPitch), -h * Math.sin(leapPitch)); }   // (a leap tips the whole body about the hips)
     R.root.updateMatrixWorld(true);
     // ---- held things
@@ -1058,7 +1086,7 @@ const CharModel = {
         R.gun.position.set(_cmV.x + o[0], _cmV.y + o[1] * c - o[2] * s, _cmV.z + o[1] * s + o[2] * c); R.gun.rotation.set(th, hold.yaw || 0, hold.roll || 0);
       }
       // ---- drawing a gun, in three beats. Reach: it hangs slung flat across his back (muzzle up over the left shoulder),
-      // and the right hand reaches up behind the right shoulder for the grip, elbow high and out. Pull: hand and gun come up
+      // and the right hand reaches high up behind the right shoulder, by the back of the head, for the grip, elbow up at the sky. Pull: hand and gun come up
       // over the shoulder in an arc, the gun turning to face forward as the elbow swings down. Settle: the left hand
       // comes across to take hold and both hands ease into the aim.
       const grip = hold ? hold.rh : DRAW_GRIP1;
@@ -1069,10 +1097,10 @@ const CharModel = {
         _drZ.set(0.42, 0.88, -0.12).normalize(); _drY.set(0, 0, -1).addScaledVector(_drZ, -_drZ.z).normalize(); _drX.crossVectors(_drY, _drZ);
         _drQ0.setFromRotationMatrix(_drM.makeBasis(_drX, _drY, _drZ));
         B.upperarm_r.getWorldPosition(_cmV); R.body.worldToLocal(_cmV);
-        _drP0.set(_cmV.x + 0.06, _cmV.y + 0.05, _cmV.z - 0.19).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_drQ0));   // (so its grip sits just behind the shoulder)
+        _drP0.set(_cmV.x + 0.05, _cmV.y + DRAW_UP, _cmV.z - 0.17).sub(_drV.set(grip[0], grip[1], grip[2]).applyQuaternion(_drQ0));   // (so its grip sits high up behind the shoulder, by the back of the head)
         pullV = ss01(clamp((drawU - DRAW_REACH) / (DRAW_PULL - DRAW_REACH), 0, 1));
         R.gun.position.lerpVectors(_drP0, _drP1, pullV);
-        R.gun.position.y += 0.14 * Math.sin(pullV * Math.PI); R.gun.position.x -= 0.07 * Math.sin(pullV * Math.PI);   // (up and out, round the shoulder)
+        R.gun.position.y += DRAW_ARC * Math.sin(pullV * Math.PI); R.gun.position.x -= 0.08 * Math.sin(pullV * Math.PI);   // (lifted up out of the sling, high over the shoulder, and out)
         R.gun.quaternion.copy(_drQ0).slerp(_drQ1, pullV);
       }
       if (sw) {   // blend from the guard pose into the cut and back
@@ -1098,7 +1126,7 @@ const CharModel = {
         // the right hand: from where it was to the grip on the back, then with the gun. The elbow points up and out
         // while the hand is behind the shoulder, and swings down to its usual place as the gun comes forward.
         const k = ss01(clamp(drawU / DRAW_REACH, 0, 1)); _ikT.copy(_drHR).lerp(g, k);
-        _drPole.set(-0.75, 0.75, -0.25).lerp(_drV2.set(-0.6, -1, -0.3), pullV).normalize().applyQuaternion(bq);
+        _drPole.set(-0.4, 1, -0.15).lerp(_drV2.set(-0.6, -1, -0.3), ss01(clamp((pullV - 0.25) / 0.75, 0, 1))).normalize().applyQuaternion(bq);   // (elbow up at the sky while the hand is up behind the head)
         armIK(B.upperarm_r, B.lowerarm_r, B.hand_r, _ikT, _drPole);
         if (twoHands) {   // the left hand comes across to take hold in the last part of the pull
           const k2 = ss01(clamp((pullV - 0.55) / 0.45, 0, 1));
@@ -1127,6 +1155,7 @@ const CharModel = {
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();
 // pulling a gun from the back: the whole draw takes GUN_DRAW_T; the hand reaches the gun at DRAW_REACH and it is out at DRAW_PULL
 const GUN_DRAW_T = 0.55, DRAW_REACH = 0.32, DRAW_PULL = 0.82, DRAW_GRIP1 = [0, -0.06, -0.03];
+const DRAW_UP = 0.2, DRAW_ARC = 0.3;   // how high above the shoulder the grip waits on the back, and how high the gun is lifted as it comes over
 const _drP0 = new THREE.Vector3(), _drP1 = new THREE.Vector3(), _drQ0 = new THREE.Quaternion(), _drQ1 = new THREE.Quaternion(), _drM = new THREE.Matrix4();
 const _drX = new THREE.Vector3(), _drY = new THREE.Vector3(), _drZ = new THREE.Vector3(), _drV = new THREE.Vector3(), _drV2 = new THREE.Vector3(), _drPole = new THREE.Vector3(), _drHR = new THREE.Vector3(), _drHL = new THREE.Vector3();
 const SPR_ARM_PH = 0, SPR_IN = 0.09, SPR_FWD = 0.3;   // (how far in toward the middle of the chest and out in front the sprinting grip sits, from the right shoulder)

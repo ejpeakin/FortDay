@@ -205,6 +205,11 @@ function wallSeg(b, axis, a0, a1, fixed, y0, y1, th, open, hex, mat) {
     else segs.push(solid(b, fixed - th / 2, yy0, s0, fixed + th / 2, yy1, s1, hex, mat));
   };
   if (!open) { box(a0, a1, y0, y1); return segs; }
+  if (Array.isArray(open)) {   // several gaps (a cabin's door and windows): solid between them, a sill under and a lintel over each
+    let s = a0;
+    for (const o of open.slice().sort((p, q) => p.c - q.c)) { const o0 = o.c - o.w / 2, o1 = o.c + o.w / 2; box(s, o0, y0, y1); if (o.b > 0) box(o0, o1, y0, y0 + o.b); if (o.t < y1 - y0) box(o0, o1, y0 + o.t, y1); s = o1; }
+    box(s, a1, y0, y1); return segs;
+  }
   const o0 = open.c - open.w / 2, o1 = open.c + open.w / 2;
   box(a0, o0, y0, y1); box(o1, a1, y0, y1);
   if (open.b > 0) box(o0, o1, y0, y0 + open.b);
@@ -363,6 +368,7 @@ function buildHouse(b, eb, p, cx, cz, R) {
   // the cabin's door is a little off centre: where it is along the front wall, in metres from the middle
   const CD = Cabins.door(), along = door[1] === 'z' ? w : d, across = door[1] === 'z' ? d : w;
   const doorOff = CD.c * along * (door === '+z' || door === '-x' ? 1 : -1), doorW = CD.w * along, doorT = CD.top * Cabins.KY - 0.15;
+  const wins = CabinWin.place(cx, cz, door, along, across), fixedOf = { '-z': z0 + th / 2, '+z': z1 - th / 2, '-x': x0 + th / 2, '+x': x1 - th / 2 };   // its windows: gaps you can dive through (src/34k_cabinwindows.js)
   const nb = NO_LOOK;   // collision only: the cabin model is what you see
   beginBld(b, eb, mat, Math.round((two ? 1900 : 1200) * (mat === 'metal' ? 1.6 : mat === 'brick' ? 1.3 : 1) * (w * d > 100 ? 1.2 : 1)));
   solid(nb, x0 - 0.25, fy - 3.2, z0 - 0.25, x1 + 0.25, fy, z1 + 0.25, st.found, 'brick');
@@ -372,8 +378,9 @@ function buildHouse(b, eb, p, cx, cz, R) {
     const sides = [['-z', 'x', x0, x1, z0 + th / 2, -1], ['+z', 'x', x0, x1, z1 - th / 2, 1], ['-x', 'z', z0 + th, z1 - th, x0 + th / 2, -1], ['+x', 'z', z0 + th, z1 - th, x1 - th / 2, 1]];
     for (const [side, axis, a0, a1, fixed, n] of sides) {
       const mid = (a0 + a1) / 2, len = a1 - a0; let open = null;
-      if (f === 0 && side === door) open = { c: mid + doorOff, w: doorW, b: 0, t: doorT };   // the cabin's windows are glazed: no gaps
-      const segs = wallSeg(nb, axis, a0, a1, fixed, y0, y1, th, open, wc, mat);
+      if (f === 0 && side === door) open = { c: mid + doorOff, w: doorW, b: 0, t: doorT };
+      const ws = f === 0 ? wins.filter(v => v.side === side) : [];   // the windows' gaps: too high and too short to walk through, but you can dive through them
+      const segs = wallSeg(nb, axis, a0, a1, fixed, y0, y1, th, ws.length ? (open ? [open] : []).concat(ws) : open, wc, mat);
       const wall = { b: nb, eb: nb, v0: 0, v1: 0, e0: 0, e1: 0, segs, mat, axis, a0, a1, fixed, y0, y1, keep: true };   // log walls don't break off one by one
       for (const c of segs) c.wall = wall;
     }
@@ -405,8 +412,10 @@ function buildHouse(b, eb, p, cx, cz, R) {
     if (door[1] === 'z') { const hx = ex * w, zz0 = cz - ov * d, zz1 = cz + ov * d; addRamp(nb, cx - hx, zz0, cx, zz1, ye, rise, 0, rc, mat); addRamp(nb, cx, zz0, cx + hx, zz1, ye, rise, 1, rc, mat); }
     else { const hz = ex * d, xx0 = cx - ov * w, xx1 = cx + ov * w; addRamp(nb, xx0, cz - hz, xx1, cz, ye, rise, 2, rc, mat); addRamp(nb, xx0, cz, xx1, cz + hz, ye, rise, 3, rc, mat); } }
   CUR_BLD.cabin = Cabins.add(cx, fy, cz, door, along, across); CUR_BLD.doorW = doorW;
-  // furniture: along the back and side walls, never in front of the door or on the stairs
+  for (const v of wins) CabinWin.add(v, fixedOf[v.side], fy, th, CUR_BLD);
+  // furniture: along the back and side walls, never in front of the door, under a window (room to dive in and out) or on the stairs
   const blocked = [];
+  for (const v of wins) { const f = fixedOf[v.side], n = v.axis === 'x' ? v.nz : v.nx, i0 = Math.min(f, f - n * 2.0), i1 = Math.max(f, f - n * 2.0), s0 = v.c - v.w / 2 - 0.3, s1 = v.c + v.w / 2 + 0.3; blocked.push(v.axis === 'x' ? [s0, i0, s1, i1] : [i0, s0, i1, s1]); }
   const clear = (q) => {
     if (Math.hypot((q[0] + q[2]) / 2 - doorIn.x, (q[1] + q[3]) / 2 - doorIn.z) < 2.6) return false;
     if (rampBox && q[0] < rampBox.x1 + 1.0 && q[3] > rampBox.z0 - 2.0 && q[1] < rampBox.z1 + 2.0) return false;

@@ -183,6 +183,7 @@ function fireWeapon(a) {
       const d = coneDir(AIM.d, spread, _v2);
       const ox = AIM.o.x + AIM.d.x * AIM.t0, oy = AIM.o.y + AIM.d.y * AIM.t0, oz = AIM.o.z + AIM.d.z * AIM.t0;
       let h = raycast(ox, oy, oz, d.x, d.y, d.z, st.range, a, true);
+      CabinWin.shot(ox, oy, oz, d.x, d.y, d.z, h.t);   // through a cabin window: its glass shatters (src/34k_cabinwindows.js)
       const ch = shotChest(a, ox, oy, oz, d.x, d.y, d.z, h.type ? h.t : st.range);
       if (ch) { h = { type: 'chest', t: ch.t, x: ox + d.x * ch.t, y: oy + d.y * ch.t, z: oz + d.z * ch.t }; shootChest(a, ch.c, h.x, h.y, h.z); }
       if (i < 3 || i % 3 === 0) { FX.tracer(mz.x, mz.y, mz.z, h.x, h.y, h.z, tcol); if (hits.length < 4) hits.push([r1(h.x), r1(h.y), r1(h.z)]); }

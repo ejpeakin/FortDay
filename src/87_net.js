@@ -384,7 +384,8 @@ const Net = {
     const it = a.inv[a.slot], S = { bus: 0, sky: 1, glide: 2, ground: 3 };
     const code = (S[a.state] || 0) | (a.alive ? 4 : 0) | (a.onGround ? 8 : 0) | (a.inWater ? 16 : 0) | (a.input.ads ? 32 : 0) | (a.pickAnim > 0.2 ? 64 : 0) | (a.useT > 0 ? 128 : 0) | (a.reloadT > 0 ? 256 : 0) | (a.mantleT > 0 ? 512 : 0) | (Math.round(clamp(a.dive || 0, 0, 1) * 3) << 10) | (a.crawl ? 4096 : 0) | (a.longJ && !a.onGround ? 8192 : 0) | (a.leapSide ? 16384 : 0);   // (the sprint-jump, so everyone sees the leap)
     return [a.id, Math.round(a.pos.x * 10), Math.round(a.pos.y * 10), Math.round(a.pos.z * 10), Math.round(a.yaw * 100), Math.round(a.pitch * 100), code,
-      !it || it.kind === 'pick' ? 0 : it.kind === 'weapon' ? 'w' + it.wid + ':' + it.rarity : 'h' + it.hid, Math.ceil(a.hp), Math.ceil(a.shield), a.emote || 0];
+      !it || it.kind === 'pick' ? 0 : it.kind === 'weapon' ? 'w' + it.wid + ':' + it.rarity : 'h' + it.hid, Math.ceil(a.hp), Math.ceil(a.shield), a.emote || 0,
+      a.winQ > 0 ? clamp(Math.round(a.winQ * 20), 1, 60) + (a.winRoll ? 0 : 64) : 0];   // diving through a cabin window: how far through (src/34k_cabinwindows.js)
   },
   dec(a, s) {
     const n = a.net || (a.net = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, t: 0, fresh: true, ic: 0 });
@@ -405,6 +406,7 @@ const Net = {
       else if (HEALS[ic.slice(1)]) { a.inv[1] = { kind: 'heal', hid: ic.slice(1), count: 1 }; a.slot = 1; } else a.slot = 0;
     }
     a.hp = clamp(+s[8] || 0, 0, a.maxHp); a.shield = clamp(+s[9] || 0, 0, 100);
+    { const wq = (+s[11] || 0) | 0; a.winQ = clamp((wq & 63) / 20, 0, 3); a.winRoll = !(wq & 64); if (a.winQ > 0 && Math.hypot(n.vx, n.vz) > 0.8) a.winYaw = Math.atan2(n.vx, n.vz); }
     a.emote = null;   // emotes are taken out of the game, even from players on an older copy
     if (alive && !a.alive) { a.alive = true; a.respawnT = 0; a._dissolveAt = 0; Match.recount(); }
     else if (!alive && a.alive && gap < 5 && !a.human) { a.alive = false; Match.recount(); }   // missed the elimination itself: just mark it
@@ -546,7 +548,7 @@ const Net = {
       else if (d.k === 'hv') { let best = null, bd = 4; for (const hv of W.harv) { if (hv.dead || hv.vehicle) continue; const q = (hv.x - d.x) ** 2 + (hv.z - d.z) ** 2; if (q < bd) { bd = q; best = hv; } } if (best) destroyHarv(best); }
       else if (d.k === 'shot') {
         if (!V(d.m) || !Array.isArray(d.h)) return; const a = A(d.id), col = Number.isFinite(d.c) ? d.c : 0xfff1a8;
-        for (const h of d.h.slice(0, 4)) if (V(h)) FX.tracer(d.m[0], d.m[1], d.m[2], h[0], h[1], h[2], col);
+        for (const h of d.h.slice(0, 4)) if (V(h)) { FX.tracer(d.m[0], d.m[1], d.m[2], h[0], h[1], h[2], col); CabinWin.shotSeg(d.m, h); }   // (a shot through a cabin window breaks its glass)
         Sfx.shot(String(d.ty || 'ar'), d.m[0], d.m[1], d.m[2]); FX.burst(d.m[0], d.m[1], d.m[2], 0xffd27a, 2, 1.5, 0.06, 0.12, 0); if (a) a.lastShotT = Match.time;
       }
       else if (d.k === 'rk') { const a = A(d.id); if (a && V(d.o) && V(d.d) && WEAPONS[d.wid]) { const st = wstat(makeWeapon(d.wid, clamp(d.r | 0, 0, 6))); if (st.proj) { Rockets.spawn(a, new THREE.Vector3(d.o[0], d.o[1], d.o[2]), new THREE.Vector3(d.d[0], d.d[1], d.d[2]).normalize(), st, true); Sfx.shot('rocket', d.o[0], d.o[1], d.o[2]); } } }
