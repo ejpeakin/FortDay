@@ -1597,9 +1597,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <div class="hint credit">Gingerbread Man model: <a href="https://sketchfab.com/3d-models/gingerbread-man-ed99ac48fbb5465bb78e18a9a7b15e0e" target="_blank" rel="noopener" style="color:inherit">&ldquo;Gingerbread Man&rdquo;</a> by minervinoart, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (stood upright, resized, shading baked into a smaller texture).</div>
     <div class="hint credit">El Grinch model: <a href="https://sketchfab.com/3d-models/the-grinch-3564c593f46f4e73914d3f8fa4dcccb1" target="_blank" rel="noopener" style="color:inherit">&ldquo;The Grinch&rdquo;</a> by shizuniik, Sketchfab Standard license (given a skeleton, painted green and given a face).</div>
     <div class="hint credit">Redline model: <a href="https://sketchfab.com/3d-models/realistic-male-character-survivor-e1a2b448d2a84b3db288eff3b619fcdb" target="_blank" rel="noopener" style="color:inherit">&ldquo;Realistic Male Character &ndash; Survivor&rdquo;</a> by alveszzf93, Sketchfab Standard license (its skeleton and animations).</div>
-    <div class="hint credit">Redline&rsquo;s body: <a href="https://sketchfab.com/3d-models/man-rigged-19b2316028234cb68c1f0bf7b956a35f" target="_blank" rel="noopener" style="color:inherit">&ldquo;Man Rigged&rdquo;</a> by Casco, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (rigged on the survivor&rsquo;s skeleton below so it moves with its animations, skin darkened).</div>
-    <div class="hint credit">Redline&rsquo;s shirt: <a href="https://sketchfab.com/3d-models/nike-long-sleeve-shirt-c18c45d071ba42e99010b8f91c09e343" target="_blank" rel="noopener" style="color:inherit">&ldquo;Nike Long Sleeve Shirt&rdquo;</a> by Pedro240sx, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (fitted to him, made white, logo left out, 999 added).</div>
-    <div class="hint credit">Redline&rsquo;s cargo pants: <a href="https://sketchfab.com/3d-models/cargo-pants-15af6dd7d5274fc5be6e09e245154761" target="_blank" rel="noopener" style="color:inherit">&ldquo;Cargo Pants&rdquo;</a> by Alexandru Jardan, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (fitted to him, recoloured bright orange). His sneakers: <a href="https://sketchfab.com/3d-models/shoe-9fa225175a80485f9cef7b8b85d3a961" target="_blank" rel="noopener" style="color:inherit">&ldquo;Shoe&rdquo;</a> by adityajaiswal9968, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (fitted to him, mirrored for the other foot, recoloured, logo left out).</div>
+    <div class="hint credit">Redline&rsquo;s look: <a href="https://sketchfab.com/3d-models/juice-wrld-model-give-credits-to-kylenvr-bd9bd6d2592d44c09db233abf5f5b42d" target="_blank" rel="noopener" style="color:inherit">&ldquo;JUICE WRLD MODEL GIVE CREDITS TO KYLENVR&rdquo;</a> by kylenlanghamrap (kylenvr), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (rigged on the survivor&rsquo;s skeleton above and coloured: red jacket with a 999, black pants, red sneakers).</div>
     <div class="hint credit">El Grinch's Snowplow: <a href="https://sketchfab.com/3d-models/1992-kumatsu-pickup-with-snowplow-cbc0270ba3454167aeb8f9d460942f5e" target="_blank" rel="noopener" style="color:inherit">&ldquo;1992 Kumatsu Pickup with snowplow&rdquo;</a> by Andrew Duong, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (turned, resized, wheels split off to spin, smaller texture).</div>
     <div class="hint credit">Christmas Sleigh: <a href="https://sketchfab.com/3d-models/christmas-sleigh-c1588321f9f047868b51d8f1a36df29e" target="_blank" rel="noopener" style="color:inherit">&ldquo;Christmas Sleigh&rdquo;</a> by local.yany, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a> (resized, fewer triangles, smaller textures).</div>
   </div>
@@ -1696,7 +1694,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1212-1844';
+const BUILD_ID = '1212-2011';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -10742,11 +10740,12 @@ const GrinchModel = Object.assign(Object.create(ElfModel), {
 });
 
 // =====================================================================
-//  Redline, the dev skin (only for the people making FortDay): a detailed body of his own with brown skin and black
-//  dreads with golden orange tips, in a white long-sleeve shirt with a black 999 in an orange circle on the back, baggy
-//  bright orange cargo pants and black sneakers (assets/redline.glb, made by tools/redline_model.py: the body is "Man
-//  Rigged" by Casco, rigged by the tool onto the skeleton of the uploaded "Realistic Male Character - Survivor" by
-//  alveszzf93, whose animations he uses; the body, shirt, pants and shoes are CC BY models credited in Settings).
+//  Redline, the dev skin (only for the people making FortDay): a detailed character of his own with brown skin, black
+//  dreads with golden orange tips and dark glasses, in a red puffer jacket with a black 999 in a white circle on the
+//  back over a black tee, a gold chain, black pants and red sneakers with white soles (assets/redline.glb, made by
+//  tools/redline_model.py --model: the uploaded CC BY model by kylenlanghamrap credited in Settings, moved by the tool onto
+//  the skeleton of the uploaded "Realistic Male Character - Survivor" by alveszzf93, whose animations he uses, and
+//  coloured; the jacket is a mesh of its own with its own texture).
 //  He moves with his own animations from that file wherever it has one: standing, walking, jogging in eight directions,
 //  sprinting, in the air, landing, and falling when he is eliminated. His arms swing with his own run while he carries
 //  the pickaxe (it goes along in his hand). With a gun or an item in his hands his arms reach for it the way everyone's do
@@ -10768,7 +10767,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     let mesh = null; g.scene.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; });
     const raw = mesh.skeleton.bones, at = {}; raw.forEach((b, i) => { at[b.name] = i; });
     this.rq = raw.map(b => b.quaternion.clone()); this.rp = raw.map(b => b.position.clone());   // each bone as made, on its parent
-    // what he wears over the suit (the orange cargo pants, the sneakers): more meshes on the same skeleton, each with its own
+    // what he wears that has a look of its own (the jacket): more meshes on the same skeleton, each with its own
     // look from the file (a texture, or a colour on every corner) instead of the suit's
     const all = []; g.scene.traverse(o => { if (o.isSkinnedMesh) all.push(o); });
     this.wear = all.map((m, i) => i && m.material ? { map: m.material.map || null, vc: !!m.geometry.attributes.color } : null);
@@ -17403,6 +17402,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-12T20:14Z', kind: 'small', title: 'Redline has a whole new look', notes: [
+    'Redline, the dev skin, is a new character: black dreads with golden orange tips, dark glasses and a gold chain.',
+    'He wears a red puffer jacket with a black 999 in a white circle on the back, over a black tee, with black pants and red sneakers with white soles.',
+    'He still moves with all his own animations.',
+  ] },
   { date: '2026-12-12T18:47Z', kind: 'small', title: 'Redline fits better', notes: [
     'Redline, the dev skin, is slimmer, and his shirt fits him closer instead of hanging off him.',
     'His dreads are shorter, the bottoms of his shirt and pants are straight and even, and the 999 circle on his back is round.',

@@ -1,9 +1,10 @@
 // =====================================================================
-//  Redline, the dev skin (only for the people making FortDay): a detailed body of his own with brown skin and black
-//  dreads with golden orange tips, in a white long-sleeve shirt with a black 999 in an orange circle on the back, baggy
-//  bright orange cargo pants and black sneakers (assets/redline.glb, made by tools/redline_model.py: the body is "Man
-//  Rigged" by Casco, rigged by the tool onto the skeleton of the uploaded "Realistic Male Character - Survivor" by
-//  alveszzf93, whose animations he uses; the body, shirt, pants and shoes are CC BY models credited in Settings).
+//  Redline, the dev skin (only for the people making FortDay): a detailed character of his own with brown skin, black
+//  dreads with golden orange tips and dark glasses, in a red puffer jacket with a black 999 in a white circle on the
+//  back over a black tee, a gold chain, black pants and red sneakers with white soles (assets/redline.glb, made by
+//  tools/redline_model.py --model: the uploaded CC BY model by kylenlanghamrap credited in Settings, moved by the tool onto
+//  the skeleton of the uploaded "Realistic Male Character - Survivor" by alveszzf93, whose animations he uses, and
+//  coloured; the jacket is a mesh of its own with its own texture).
 //  He moves with his own animations from that file wherever it has one: standing, walking, jogging in eight directions,
 //  sprinting, in the air, landing, and falling when he is eliminated. His arms swing with his own run while he carries
 //  the pickaxe (it goes along in his hand). With a gun or an item in his hands his arms reach for it the way everyone's do
@@ -25,7 +26,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     let mesh = null; g.scene.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; });
     const raw = mesh.skeleton.bones, at = {}; raw.forEach((b, i) => { at[b.name] = i; });
     this.rq = raw.map(b => b.quaternion.clone()); this.rp = raw.map(b => b.position.clone());   // each bone as made, on its parent
-    // what he wears over the suit (the orange cargo pants, the sneakers): more meshes on the same skeleton, each with its own
+    // what he wears that has a look of its own (the jacket): more meshes on the same skeleton, each with its own
     // look from the file (a texture, or a colour on every corner) instead of the suit's
     const all = []; g.scene.traverse(o => { if (o.isSkinnedMesh) all.push(o); });
     this.wear = all.map((m, i) => i && m.material ? { map: m.material.map || null, vc: !!m.geometry.attributes.color } : null);

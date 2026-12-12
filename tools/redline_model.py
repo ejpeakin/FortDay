@@ -2,7 +2,7 @@
 """Makes Redline's detailed body (assets/redline.glb), the dev skin, from the uploaded "Realistic Male Character - Survivor"
 (alveszzf93 on Sketchfab, Sketchfab Standard licence) as the user re-exported it, rigged and with its own animations.
 
-usage: PYTHONPATH=<folder with numpy> python3 tools/redline_model.py <survivor.glb> <out.glb> [--all-clips] [--body <man.glb> [--skin <hex>] [--dreads]] [--pants <cargo_pants.glb>] [--shoe <shoe.glb>] [--shirt <shirt.glb>]
+usage: PYTHONPATH=<folder with numpy> python3 tools/redline_model.py <survivor.glb> <out.glb> [--all-clips] [--model <model.glb> [--skin <hex>]] [--body <man.glb> [--skin <hex>] [--dreads]] [--pants <cargo_pants.glb>] [--shoe <shoe.glb>] [--shirt <shirt.glb>]
 
 The model is a bare base body (skin and black shorts) with a Mixamo skeleton. This paints a black bodysuit over all of
 it in a new texture, worked out from where each texel sits on the body (nothing of the old texture is kept, so the
@@ -26,6 +26,9 @@ With --pants and --shoe he also wears bright orange cargo pants ("Cargo Pants" b
 sneakers ("Shoe" by adityajaiswal9968, CC BY 4.0) fitted to his body, each a mesh of its own on his skeleton (see their
 sections below). The shoes need fast_simplification (pip) and the lines below run without -I so PYTHONPATH counts:
   PYTHONPATH=<numpy, Pillow, fast_simplification> python3 -P tools/redline_model.py survivor.glb assets/redline.glb --body man_rigged.glb --skin 5a3825 --dreads --pants cargo_pants.glb --shoe shoe.glb --shirt long_sleeve_shirt.glb
+With --model the survivor again gives only its skeleton and animations, and the whole of him (body, hair, clothes) is
+another rigged model (his current look: the uploaded model by kylenlanghamrap, CC BY 4.0; see its section below):
+  PYTHONPATH=<numpy, Pillow> python3 -P tools/redline_model.py survivor.glb assets/redline.glb --model model.glb --skin 5a3825
 """
 import json, struct, sys, io
 import numpy as np
@@ -212,6 +215,195 @@ if BODY:
     print('new body: slimmed', int((amt > 0.05).sum()), 'corners')
 
 
+# ---------------------------------------------------------------- a whole new look (--model <glb>)
+# A rigged character with his clothes on (the uploaded "JUICE WRLD MODEL GIVE CREDITS TO KYLENVR" by kylenlanghamrap, CC BY
+# 4.0): his body, dreads, a puffer jacket over a tee, a chain, pants and shoes, nine pieces on one skeleton of its own, with
+# no colours. It is moved onto the survivor's skeleton (whose animations he keeps): each of its bones is matched to the
+# survivor's bone in the same place, the survivor is posed to stand the way it stands (arms, legs, neck turned to point
+# the same ways), and every corner keeps its own skin weights, on the matching survivor bones. Each piece is coloured:
+# brown skin, black dreads with golden orange tips, dark glasses, a red puffer jacket with a black 999 in a white circle on
+# the back, a black tee, a gold chain, black pants and red sneakers with white soles. The jacket is a mesh of its
+# own with its own texture; everything else is one mesh coloured corner by corner.
+MODEL = sys.argv[sys.argv.index('--model') + 1] if '--model' in sys.argv else None
+MODEL_JACKET = None
+if MODEL:
+    def _qm2(q):
+        x, y, z, w = q
+        return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    def _loc2(n):
+        if 'matrix' in n: return np.array(n['matrix'], np.float64).reshape(4, 4).T
+        M = np.eye(4); M[:3, :3] = _qm2(n.get('rotation', [0, 0, 0, 1])) * np.array(n.get('scale', [1, 1, 1])); M[:3, 3] = n.get('translation', [0, 0, 0]); return M
+    mb = open(MODEL, 'rb').read(); mjl = struct.unpack('<I', mb[12:16])[0]; mj = json.loads(mb[20:20 + mjl]); MBIN = mb[20 + mjl + 8:]
+    mpar = {}
+    for i, n in enumerate(mj['nodes']):
+        for c in n.get('children', []): mpar[c] = i
+    def mworld(k):
+        W = _loc2(mj['nodes'][k])
+        while k in mpar: k = mpar[k]; W = _loc2(mj['nodes'][k]) @ W
+        return W
+    msk = mj['skins'][0]; mjo = msk['joints']; mIBM = read(msk['inverseBindMatrices'], mj, MBIN).reshape(-1, 4, 4).transpose(0, 2, 1).astype(np.float64)
+    mnames = [(mj['nodes'][k].get('name') or '').strip() for k in mjo]
+    MJW = np.array([mworld(k) for k in mjo]); MSK = MJW @ mIBM          # (each bone as it stands, and the move of each for the skin)
+    def mbase(nm):   # 'Bip01 L Clavicle_010_014' -> ('Left', 'Clavicle')
+        b0 = nm.rsplit('_', 2)[0].replace('Bip01 ', '').strip()
+        if b0.startswith('L '): return 'Left', b0[2:].strip()
+        if b0.startswith('R '): return 'Right', b0[2:].strip()
+        return '', b0
+    # its bones -> the survivor's
+    def mto(nm):
+        sd, b1 = mbase(nm)
+        t = {'Pelvis': 'Hips', 'Spine': 'Spine', 'Spine1': 'Spine2', 'Neck': 'Neck', 'Head': 'Head', 'Jaw': 'Head', 'Jaw_end': 'Head',
+             'Clavicle': 'Shoulder', 'UpperArm': 'Arm', 'ForeArm': 'ForeArm', 'Hand': 'Hand', 'Thigh': 'UpLeg', 'Calf': 'Leg', 'Foot': 'Foot',
+             'Toe0': 'ToeBase', 'Toe0_end': 'ToeBase', 'Belly': 'Spine1', 'Belly_end': 'Spine1', 'breast': 'Spine2', 'breast_end': 'Spine2'}.get(b1)
+        if b1.startswith('Finger'): t = 'Hand'
+        if b1.startswith('Brow'): t = 'Head'
+        if t is None: return 'Hips'
+        return (sd + t) if t in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase') else t
+    ni = {n: i for i, n in enumerate(names)}
+    MAP = np.array([ni[mto(n)] for n in mnames])
+    # its pieces, as it stands
+    parts = []
+    for i, n in enumerate(mj['nodes']):
+        if 'mesh' not in n or 'skin' not in n: continue
+        for prm in mj['meshes'][n['mesh']]['primitives']:
+            a = prm['attributes']; p0 = read(a['POSITION'], mj, MBIN).astype(np.float64); n0 = read(a['NORMAL'], mj, MBIN).astype(np.float64)
+            j0 = read(a['JOINTS_0'], mj, MBIN).astype(np.int64); w0 = read(a['WEIGHTS_0'], mj, MBIN).astype(np.float64)
+            A = np.zeros((len(p0), 4, 4))
+            for k in range(4): A += w0[:, k, None, None] * MSK[j0[:, k]]
+            X = np.einsum('nij,nj->ni', A[:, :3, :], np.c_[p0, np.ones(len(p0))]); Xn = np.einsum('nij,nj->ni', A[:, :3, :3], n0)
+            Xn /= np.maximum(np.linalg.norm(Xn, axis=1, keepdims=True), 1e-12)
+            parts.append(dict(P=X, N=Xn, UV=read(a['TEXCOORD_0'], mj, MBIN).astype(np.float64), J=j0, W=w0, I=read(prm['indices'], mj, MBIN).reshape(-1, 3).astype(np.int64)))
+    # it faces along +x: turned a quarter round to face +z like the survivor (its left hand to +x)
+    RY = np.array([[0, 0, -1.0], [0, 1, 0], [1.0, 0, 0]])
+    for q in parts: q['P'] = q['P'] @ RY.T; q['N'] = q['N'] @ RY.T
+    MJW = MJW.copy(); MJW[:, :3, 3] = MJW[:, :3, 3] @ RY.T
+    allP = np.concatenate([q['P'] for q in parts])
+    # his size: as tall as the survivor, standing on the ground, his hips over the survivor's
+    WB = np.linalg.inv(IBM); sc = (P[:, 1].max() - P[:, 1].min()) / (allP[:, 1].max() - allP[:, 1].min())
+    pel = MJW[[mbase(n)[1] for n in mnames].index('Pelvis')][:3, 3]
+    off = np.array([WB[names.index('Hips')][0, 3] - pel[0] * sc, -allP[:, 1].min() * sc, WB[names.index('Hips')][2, 3] - pel[2] * sc])
+    for q in parts: q['P'] = q['P'] * sc + off
+    MJP = MJW[:, :3, 3] * sc + off
+    # where each survivor bone goes: on its match
+    JN = WB[:, :3, 3].copy(); have = {}
+    for mi_, si in enumerate(MAP):
+        if mbase(mnames[mi_])[1] in ('Pelvis', 'Spine', 'Spine1', 'Neck', 'Head', 'Clavicle', 'UpperArm', 'ForeArm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0') and si not in have: have[si] = MJP[mi_]
+    for si, q in have.items(): JN[si] = q
+    jix = {k: i for i, k in enumerate(joints)}; npar_ = {}
+    for i, n in enumerate(j['nodes']):
+        for c in n.get('children', []): npar_[c] = i
+    JPAR = [jix.get(npar_.get(k), -1) for k in joints]
+    kids = [[] for _ in joints]
+    for i, p_ in enumerate(JPAR):
+        if p_ >= 0: kids[p_].append(i)
+    def below(i):
+        out_ = [i]
+        for s0 in out_: out_.extend(kids[s0])
+        return out_
+    def rot_to(a, b):
+        a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); v = np.cross(a, b); c = a @ b
+        if np.linalg.norm(v) < 1e-9: return np.eye(3)
+        K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
+    # the survivor posed to stand as it stands: each limb bone turned to point where its match points
+    WT = WB.copy()
+    chain = [('Spine2', 'Neck'), ('Neck', 'Head')] + [(sd + a_, sd + b_) for sd in ('Left', 'Right') for a_, b_ in (('Shoulder', 'Arm'), ('Arm', 'ForeArm'), ('ForeArm', 'Hand'), ('UpLeg', 'Leg'), ('Leg', 'Foot'), ('Foot', 'ToeBase'))]
+    for a_, b_ in chain:
+        ia, ib = ni[a_], ni[b_]
+        if ia not in have or ib not in have: continue
+        R = rot_to(WT[ib][:3, 3] - WT[ia][:3, 3], have[ib] - have[ia]); M = np.eye(4); M[:3, :3] = R; M[:3, 3] = WT[ia][:3, 3] - R @ WT[ia][:3, 3]
+        for d in below(ia): WT[d] = M @ WT[d]
+    # the bones it has none of: Spine1 between its neighbours, the rest (fingers, toe and head ends) carried with their parent
+    s0_, s2_ = ni['Spine'], ni['Spine2']
+    for i, k in enumerate(joints):
+        if i in have: continue
+        if i == ni['Spine1']:
+            f = np.linalg.norm(WT[i][:3, 3] - WT[s0_][:3, 3]) / max(np.linalg.norm(WT[s2_][:3, 3] - WT[s0_][:3, 3]), 1e-9); JN[i] = JN[s0_] + (JN[s2_] - JN[s0_]) * f
+        elif JPAR[i] >= 0: JN[i] = JN[JPAR[i]] + (WT[i][:3, 3] - WT[JPAR[i]][:3, 3])
+    WN = WT.copy(); WN[:, :3, 3] = JN
+    for i, k in enumerate(joints):
+        p_ = JPAR[i]; Lm = (np.linalg.inv(WN[p_]) @ WN[i]) if p_ >= 0 else WN[i]
+        NEWT[k] = Lm[:3, 3].tolist()
+    HIPS_K = float(JN[ni['Hips']][1] / WB[ni['Hips']][1, 3])
+    print('model: pieces', len(parts), 'corners', len(allP), 'scale', round(float(sc), 5), 'hips', JN[ni['Hips']].round(3), 'clip hips x', round(HIPS_K, 3))
+    print('model: left hand', JN[ni['LeftHand']].round(3), 'right hand', JN[ni['RightHand']].round(3), 'survivor left hand', WB[ni['LeftHand']][:3, 3].round(3))
+    # skin weights: its own, on the matching survivor bones
+    for q in parts:
+        acc = np.zeros((len(q['P']), len(names)))
+        for k in range(4): np.add.at(acc, (np.arange(len(q['P'])), MAP[q['J'][:, k]]), q['W'][:, k])
+        q['SJ'] = np.argsort(-acc, 1)[:, :4]; q['SW'] = np.take_along_axis(acc, q['SJ'], 1); q['SW'] /= np.maximum(q['SW'].sum(1, keepdims=True), 1e-12)
+    # colours (as shown in the game: its colours are drawn as they are, with no conversion)
+    hx = sys.argv[sys.argv.index('--skin') + 1].lstrip('#') if '--skin' in sys.argv else '5a3825'
+    SKIN_ = np.array([int(hx[i:i + 2], 16) for i in (0, 2, 4)]) / 255
+    ORANGE = np.array([1.0, 0.33, 0.0]); BLK = np.array([0.07, 0.07, 0.075]); WHT = np.array([0.93, 0.93, 0.92]); GOLD = np.array([0.95, 0.72, 0.25])
+    RED_ = np.array([0.86, 0.05, 0.09])
+    rng = np.random.default_rng(999); cols = []
+    hd = WN[ni['Head']][:3, 3]
+    for pi, q in enumerate(parts):
+        X = q['P']; c = np.zeros((len(X), 3))
+        if pi == 0:     # sneakers: red, with white soles
+            c[:] = RED_; c[X[:, 1] < X[:, 1].min() + 0.011] = WHT
+        elif pi == 1: c[:] = BLK                                     # pants
+        elif pi == 2: c[:] = BLK                                     # tee
+        elif pi == 4: c[:] = GOLD                                    # chain
+        elif pi in (5, 7): c[:] = SKIN_                              # head and hands
+        elif pi == 6:   # dreads: each one black at its root to golden orange at its tip
+            _, G_ = np.unique(np.round(X / 1e-6).astype(np.int64), axis=0, return_inverse=True); G_ = G_.ravel()
+            lab = np.arange(G_.max() + 1); E_ = np.concatenate([q['I'][:, [0, 1]], q['I'][:, [1, 2]], q['I'][:, [2, 0]]]); E_ = G_[E_]
+            for _ in range(200):   # (which strand each corner is on: the smallest label it is joined to)
+                l2 = lab.copy(); np.minimum.at(l2, E_[:, 0], lab[E_[:, 1]]); np.minimum.at(l2, E_[:, 1], lab[E_[:, 0]])
+                if (l2 == lab).all(): break
+                lab = l2
+            comp = lab[G_]; dh = np.linalg.norm(X - hd, axis=1); t = np.zeros(len(X))
+            for cid in np.unique(comp):   # (its root: its highest point, at the crown)
+                m = comp == cid; root = X[m][X[m][:, 1].argmax()]; d = np.linalg.norm(X[m] - root, axis=1); t[m] = d / max(d.max(), 1e-6)
+            print('model: dreads', len(np.unique(comp)), 'strands')
+            k = np.clip((t - 0.6) / 0.3, 0, 1); k = k * k * (3 - 2 * k)
+            c[:] = np.array([0.045, 0.035, 0.03]) * (1 - k)[:, None] + (np.array([0.78, 0.42, 0.10]) * (1 - t[:, None] ** 4) + np.array([0.92, 0.60, 0.22]) * t[:, None] ** 4) * k[:, None]
+        elif pi == 8: c[:] = np.array([0.05, 0.05, 0.06])          # his glasses: dark
+        else: c[:] = WHT
+        cols.append(c)
+    # the jacket (piece 3) on its own, the rest as one mesh
+    rest = [i for i in range(len(parts)) if i != 3]; base_ = 0; PP, NN, CC, JJ, WW, II = [], [], [], [], [], []
+    for i in rest:
+        q = parts[i]; PP.append(q['P']); NN.append(q['N']); CC.append(cols[i]); JJ.append(q['SJ']); WW.append(q['SW']); II.append(q['I'] + base_); base_ += len(q['P'])
+    P, N, JO, WE, IDX = np.concatenate(PP), np.concatenate(NN), np.concatenate(JJ), np.concatenate(WW), np.concatenate(II)
+    MODEL_COL = np.concatenate(CC); UV = np.zeros((len(P), 2))
+    IBM = np.linalg.inv(WN); JP = {nm: JN[i] for i, nm in enumerate(names)}
+    # the jacket's fabric: red, with a black 999 in a thin font in a white circle on his upper back. Its own layout of the
+    # texture is all but empty, so it gets a new one: every triangle facing back is laid flat as seen from behind on the
+    # right half, every other one as seen from the front on the left half (corners on both get one copy for each)
+    q = parts[3]; X3, I3 = q['P'], q['I']
+    fn = np.cross(X3[I3[:, 1]] - X3[I3[:, 0]], X3[I3[:, 2]] - X3[I3[:, 0]]); fz = fn[:, 2] / np.maximum(np.linalg.norm(fn, axis=1), 1e-12)
+    nz_ = q['N'][I3].sum(1)[:, 2]; backT = (np.where(np.abs(fz) > 0.05, fz, nz_) < 0) & (X3[I3].mean(1)[:, 2] < JN[ni['Spine2']][2])   # (facing back, on his back: not the lining of the front)
+    lo, hi = X3.min(0), X3.max(0); key = I3 * 2 + backT[:, None]; uk, inv_ = np.unique(key.ravel(), return_inverse=True)
+    src_ = uk // 2; isb = (uk % 2).astype(bool); I3n = inv_.reshape(-1, 3)
+    xs, ys = (X3[src_, 0] - lo[0]) / (hi[0] - lo[0]), (hi[1] - X3[src_, 1]) / (hi[1] - lo[1])
+    JU = np.stack([np.where(isb, 0.5 + 0.5 * (1 - xs), 0.5 * xs), ys], 1) * np.array([0.98, 0.98]) + 0.01
+    H_ = W_ = 1024
+    base = (0.94 + 0.08 * rng.random((H_, W_)))[..., None] * RED_
+    neck_ = JN[ni['Neck']][1]; cy0 = neck_ - 0.16; R0 = 0.055; cx0 = JN[ni['Spine2']][0]
+    U_ = (np.arange(W_) + 0.5)[None] / W_; V_ = (np.arange(H_) + 0.5)[:, None] / H_
+    xw = hi[0] - ((U_ - 0.01) / 0.98 - 0.5) / 0.5 * (hi[0] - lo[0]); yw = hi[1] - (V_ - 0.01) / 0.98 * (hi[1] - lo[1])   # (where each texel of the back half is)
+    dx = np.broadcast_to(-(xw - cx0), (H_, W_)); dy = np.broadcast_to(yw - cy0, (H_, W_))
+    ring = (U_ > 0.5) & (np.hypot(dx, dy) < R0)
+    base[ring] = WHT
+    from PIL import ImageDraw, ImageFont
+    font = None
+    for fp in ('/usr/share/fonts/opentype/inter/Inter-Light.otf', '/usr/share/fonts/opentype/inter/InterDisplay-Light.otf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-ExtraLight.ttf'):
+        try: font = ImageFont.truetype(fp, 220); break
+        except Exception: pass
+    if font is None: font = ImageFont.load_default(size=220)
+    G0 = 512; gi = Image.new('L', (G0, G0), 0); dr = ImageDraw.Draw(gi)
+    bx = dr.textbbox((0, 0), '999', font=font); tw, th = bx[2] - bx[0], bx[3] - bx[1]
+    dr.text(((G0 - tw) / 2 - bx[0], (G0 - th) / 2 - bx[1]), '999', fill=255, font=font)
+    glyph = np.asarray(gi, np.float64) / 255; span = R0 * 2 * 0.72 * G0 / max(tw, 1)
+    gx = np.clip((dx / span + 0.5) * G0, 0, G0 - 1).astype(int); gy = np.clip((0.5 - dy / span) * G0, 0, G0 - 1).astype(int)
+    a_ = np.where(ring, glyph[gy, gx], 0)[..., None]; base = base * (1 - a_) + np.array([0.05, 0.05, 0.06]) * a_
+    simg = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8))
+    buf = io.BytesIO(); simg.save(buf, 'JPEG', quality=85); STEX = buf.getvalue(); simg.save(out + '.jacket.png')
+    MODEL_JACKET = (X3[src_], q['N'][src_], JU, q['SJ'][src_], q['SW'][src_], I3n)
+    print('model: jacket', len(src_), 'corners, 999 on', int(ring.sum()), 'texels; the rest', len(P), 'corners')
+
 # ---------------------------------------------------------------- dreads (--dreads, with --body)
 # Thick dreadlocks from the crown of his head: each one rises from the scalp, arcs over and hangs down around his head
 # (never into it), black at the root fading to golden orange at the tip. They move with his head. The sides and back of
@@ -298,7 +490,7 @@ if BODY and DREADS:
     BIMG = Image.fromarray((np.clip(A, 0, 1) * 255).astype(np.uint8))
     DREADS_MESH = (DP, DN, DC, DJ, DW, DI)
     print('dreads:', len(pick), 'locs,', len(DP), 'corners')
-if BODY:   # black socks: his ankles, between the hems and the sneakers, never show bare skin
+if BODY and not MODEL:   # black socks: his ankles, between the hems and the sneakers, never show bare skin
     fy = min(JP['LeftFoot'][1], JP['RightFoot'][1])
     lw = sum(WE[:, k] * np.array([any(t in n for t in ('Leg', 'Foot', 'Toe')) and 'Up' not in n for n in names])[JO[:, k]] for k in range(4))
     sa = (lw > 0.5) * np.clip((fy + 0.04 - P[:, 1]) / 0.01, 0, 1)
@@ -321,7 +513,7 @@ if BODY:   # black socks: his ankles, between the hems and the sneakers, never s
     print('socks:', int((sa > 0).sum()), 'corners')
     buf = io.BytesIO(); BIMG.save(buf, 'JPEG', quality=88); TEX = buf.getvalue(); BIMG.save(out + '.tex.png')
     print('new body: texture bytes', len(TEX))
-if not BODY:   # (the survivor's own body, in the painted suit)
+if not BODY and not MODEL:   # (the survivor's own body, in the painted suit)
     # ---------------------------------------------------------------- one smooth suit over the hips
     # The base body wears briefs: a thin two-sided sheet (an outer and an inner layer a millimetre or two apart, with no skin
     # under them) joined to the body at the waist and the leg openings by tiny folded lips, with small cracks between the
@@ -1114,12 +1306,12 @@ def add(arr, target=None, typ=None, ctype=5126, norm=False, mm=False):
 wn = WE / np.maximum(WE.sum(1, keepdims=True), 1e-9)
 iPos = add(P.astype(np.float32), 34962, 'VEC3', mm=True)
 iNor = add((N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)).astype(np.float32), 34962, 'VEC3')
-iUV = add(UV.astype(np.float32), 34962, 'VEC2')
+iUV = add((MODEL_COL if MODEL else UV).astype(np.float32), 34962, 'VEC3' if MODEL else 'VEC2')   # (with --model: its colours)
 iJ = add(JO.astype(np.uint8), 34962, 'VEC4', 5121)
 iW = add(np.round(wn * 255).clip(0, 255).astype(np.uint8), 34962, 'VEC4', 5121, norm=True)
 iIdx = add(IDX.reshape(-1).astype(np.uint16 if len(P) < 65536 else np.uint32), 34963, 'SCALAR', 5123 if len(P) < 65536 else 5125)
 while len(blob) % 4: blob.append(0)
-toff = len(blob); blob.extend(TEX); views.append({'buffer': 0, 'byteOffset': toff, 'byteLength': len(TEX)}); iTexView = len(views) - 1
+if not MODEL: toff = len(blob); blob.extend(TEX); views.append({'buffer': 0, 'byteOffset': toff, 'byteLength': len(TEX)}); iTexView = len(views) - 1
 # skeleton: copy the joint nodes (parents first), rename them
 nodes = [{'name': 'Redline', 'children': []}]
 jmap = {}
@@ -1140,9 +1332,15 @@ G = {'asset': {'version': '2.0', 'generator': 'FortDay tools/redline_model.py',
      'meshes': [{'name': 'RedlineBody', 'primitives': [{'attributes': {'POSITION': iPos, 'NORMAL': iNor, 'TEXCOORD_0': iUV, 'JOINTS_0': iJ, 'WEIGHTS_0': iW}, 'indices': iIdx, 'material': 0}]}],
      'materials': [{'name': 'redline_suit', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 0.8}}],
      'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
-     'images': [{'bufferView': iTexView, 'mimeType': 'image/jpeg'}],
+     'images': [] if MODEL else [{'bufferView': iTexView, 'mimeType': 'image/jpeg'}],
      'skins': [{'joints': [jmap[k] for k in joints], 'inverseBindMatrices': iIBM}],
      'animations': [], 'extras': {'speeds': {k: v * HIPS_K for k, v in speeds.items()}}}
+if MODEL:   # (coloured corner by corner: no texture of its own)
+    G['meshes'][0]['primitives'][0]['attributes'] = {'POSITION': iPos, 'NORMAL': iNor, 'COLOR_0': iUV, 'JOINTS_0': iJ, 'WEIGHTS_0': iW}
+    G['materials'][0] = {'name': 'redline_body', 'doubleSided': True, 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}}
+    G['textures'] = []; G['images'] = []
+    G['asset']['extras']['model'] = 'JUICE WRLD MODEL GIVE CREDITS TO KYLENVR by kylenlanghamrap (Sketchfab), CC BY 4.0, rigged on the survivor skeleton and coloured for FortDay'
+    SHIRT_MESH = MODEL_JACKET
 if BODY: G['asset']['extras']['body'] = 'Man Rigged by Casco (Sketchfab), CC BY 4.0, rigged on the survivor skeleton for FortDay'
 if PANTS_MESH:   # the trousers: a second mesh on the same skeleton, with their own orange fabric
     Q2, Qn, QU, QJ, QW, QI = PANTS_MESH
@@ -1171,7 +1369,7 @@ if SHIRT_MESH:   # the shirt: one more mesh on the skeleton, with its own white 
     G['materials'].append({'name': 'redline_shirt', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(G['textures']) - 1}, 'metallicFactor': 0, 'roughnessFactor': 0.85}})
     G['meshes'].append({'name': 'RedlineShirt', 'primitives': [{'attributes': a, 'indices': ii, 'material': len(G['materials']) - 1}]})
     nodes.append({'name': 'RedlineShirt', 'mesh': len(G['meshes']) - 1, 'skin': 0}); nodes[0]['children'].append(len(nodes) - 1)
-    G['asset']['extras']['shirt'] = 'Nike Long Sleeve Shirt by Pedro240sx (Sketchfab), CC BY 4.0, fitted, made white (logo left out), 999 added for FortDay'
+    if not MODEL: G['asset']['extras']['shirt'] = 'Nike Long Sleeve Shirt by Pedro240sx (Sketchfab), CC BY 4.0, fitted, made white (logo left out), 999 added for FortDay'
 if DREADS_MESH:   # the dreads: one more mesh on his head, coloured root to tip
     X, Xn, Xc, XJ, XW, XI = DREADS_MESH
     a = {'POSITION': add(X.astype(np.float32), 34962, 'VEC3', mm=True), 'NORMAL': add(Xn.astype(np.float32), 34962, 'VEC3'),
