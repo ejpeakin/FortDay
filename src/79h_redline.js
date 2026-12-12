@@ -1,9 +1,8 @@
 // =====================================================================
-//  Redline, the dev skin (only for the people making FortDay): a detailed body of his own in one black skintight suit
-//  with red zig-zags down his sides, arms and legs, a red lightning bolt on the chest, red cuffs, a black mask with a red
-//  visor, baggy bright orange cargo pants and black sneakers (assets/redline.glb, made by tools/redline_model.py from the
-//  uploaded rigged "Realistic Male Character - Survivor" by alveszzf93 on Sketchfab; the pants and shoes are CC BY models
-//  credited in Settings).
+//  Redline, the dev skin (only for the people making FortDay): a detailed body of his own, bare-chested, in baggy bright
+//  orange cargo pants and black sneakers (assets/redline.glb, made by tools/redline_model.py: the body is "Man Rigged" by
+//  Casco, rigged by the tool onto the skeleton of the uploaded "Realistic Male Character - Survivor" by alveszzf93, whose
+//  animations he uses; the body, pants and shoes are CC BY models credited in Settings).
 //  He moves with his own animations from that file wherever it has one: standing, walking, jogging in eight directions,
 //  sprinting, in the air, landing, and falling when he is eliminated. His arms swing with his own run while he carries
 //  the pickaxe (it goes along in his hand). With a gun or an item in his hands his arms reach for it the way everyone's do

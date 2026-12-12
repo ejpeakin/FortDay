@@ -2,7 +2,7 @@
 """Makes Redline's detailed body (assets/redline.glb), the dev skin, from the uploaded "Realistic Male Character - Survivor"
 (alveszzf93 on Sketchfab, Sketchfab Standard licence) as the user re-exported it, rigged and with its own animations.
 
-usage: PYTHONPATH=<folder with numpy> python3 tools/redline_model.py <survivor.glb> <out.glb> [--all-clips] [--pants <cargo_pants.glb>] [--shoe <shoe.glb>]
+usage: PYTHONPATH=<folder with numpy> python3 tools/redline_model.py <survivor.glb> <out.glb> [--all-clips] [--body <man.glb>] [--pants <cargo_pants.glb>] [--shoe <shoe.glb>]
 
 The model is a bare base body (skin and black shorts) with a Mixamo skeleton. This paints a black bodysuit over all of
 it in a new texture, worked out from where each texel sits on the body (nothing of the old texture is kept, so the
@@ -18,10 +18,12 @@ It keeps the skeleton (bone names without the "mixamorig" prefix) and the animat
 the jogs, walks and sprint have the hips' forward and sideways drift taken out so they run on the spot. How fast each
 of them travels (from how far a planted foot slides back) goes in the file's extras, so the game can match his stride.
 
+With --body the survivor gives only its skeleton and animations: the body is another model ("Man Rigged" by Casco, CC BY
+4.0), rigged here onto that skeleton, with its own skin texture and no suit (see its section below).
 With --pants and --shoe he also wears bright orange cargo pants ("Cargo Pants" by Alexandru Jardan, CC BY 4.0) and black
 sneakers ("Shoe" by adityajaiswal9968, CC BY 4.0) fitted to his body, each a mesh of its own on his skeleton (see their
 sections below). The shoes need fast_simplification (pip) and the lines below run without -I so PYTHONPATH counts:
-  PYTHONPATH=<numpy, Pillow, fast_simplification> python3 -P tools/redline_model.py survivor.glb assets/redline.glb --pants cargo_pants.glb --shoe shoe.glb
+  PYTHONPATH=<numpy, Pillow, fast_simplification> python3 -P tools/redline_model.py survivor.glb assets/redline.glb --body man_rigged.glb --pants cargo_pants.glb --shoe shoe.glb
 """
 import json, struct, sys, io
 import numpy as np
@@ -55,169 +57,299 @@ names = [clean(j['nodes'][k]['name']) for k in joints]
 JP = {nm: np.linalg.inv(M)[:3, 3] for nm, M in zip(names, IBM)}   # where each joint sits on the body (model units, ~1 tall)
 print('verts', len(P), 'tris', len(IDX), 'joints', len(joints))
 
-# ---------------------------------------------------------------- one smooth suit over the hips
-# The base body wears briefs: a thin two-sided sheet (an outer and an inner layer a millimetre or two apart, with no skin
-# under them) joined to the body at the waist and the leg openings by tiny folded lips, with small cracks between the
-# layers. Light caught the lips' creases through the suit as an outline of underwear, and the background showed through
-# the cracks as thin light lines. The shape is left as it is (it is only a few millimetres) but the light no longer sees
-# it: over the hips each corner faces the way the outside surface around it faces on average (every triangle within
-# 2.5 cm, by its size and nearness, so the tiny lips hardly count; the briefs' inner layer, the one with more of the
-# briefs just outside it, is left out). Elsewhere below the neck the copies of each split corner share one direction,
-# so the suit runs smooth (the head keeps its creases: they give the mask its face). The suit's inside faces are drawn
-# too, so the cracks show black.
-def ray_hits(orig, dirn, tris, tmax):   # does each ray (orig + t*dirn, 0.0001 < t < tmax) hit any of the triangles?
-    hit = np.zeros(len(orig), bool); A0, B0, C0 = tris[:, 0], tris[:, 1], tris[:, 2]; e1, e2 = B0 - A0, C0 - A0
-    for s0 in range(0, len(orig), 256):
-        o, d = orig[s0:s0 + 256, None, :], dirn[s0:s0 + 256, None, :]
-        pv = np.cross(d, e2[None]); det = (e1[None] * pv).sum(-1); ok = np.abs(det) > 1e-12; inv = 1 / np.where(ok, det, 1)
-        tv = o - A0[None]; u = (tv * pv).sum(-1) * inv; qv = np.cross(tv, e1[None]); v = (d * qv).sum(-1) * inv; t = (e2[None] * qv).sum(-1) * inv
-        hit[s0:s0 + 256] = (ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-4) & (t < tmax)).any(1)
-    return hit
-_tv = j['bufferViews'][j['images'][j['textures'][j['materials'][pr['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]['bufferView']]
-_rgb = np.asarray(Image.open(io.BytesIO(bytes(BIN[_tv.get('byteOffset', 0):][:_tv['byteLength']]))).convert('RGB').resize((1024, 1024), Image.BILINEAR), np.float64) / 255.0
-_c = _rgb[(UV[:, 1] * 1023).clip(0, 1023).astype(int), (UV[:, 0] * 1023).clip(0, 1023).astype(int)]
-_dark = (_c.mean(1) < 0.26) & (_c.max(1) - _c.min(1) < 0.1)             # the briefs (dark grey) rather than skin
-_armw = sum(WE[:, k] * np.array(['Arm' in n or 'Hand' in n for n in names])[JO[:, k]] for k in range(4))
-_hip = (((P[:, 1] - 0.39) / 0.03).clip(0, 1) * ((0.64 - P[:, 1]) / 0.03).clip(0, 1) * ((0.23 - np.abs(P[:, 0])) / 0.03).clip(0, 1)) * (_armw < 0.05)
-_hip = _hip * _hip * (3 - 2 * _hip)                                      # 1 over the hips, fading out over 3 cm
-_tn = N[IDX].mean(1); _tn /= np.maximum(np.linalg.norm(_tn, axis=1, keepdims=True), 1e-9); _tc = P[IDX].mean(1)
-_bT = (_hip[IDX].max(1) > 0) & (_dark[IDX].sum(1) >= 2); _cand = np.nonzero(_bT)[0]
-_inner = np.zeros(len(IDX), bool); _inner[_cand] = ray_hits(_tc[_cand], _tn[_cand], P[IDX[_bT]], 0.006)
-_fa = np.cross(P[IDX[:, 1]] - P[IDX[:, 0]], P[IDX[:, 2]] - P[IDX[:, 0]])   # (size times facing, as the winding says)
-_fa *= np.sign((_fa * _tn).sum(1, keepdims=True) + 1e-30)                  # (turned to agree with the normals)
-_use = np.nonzero(((np.abs(_tc[:, 0]) < 0.28) & (_tc[:, 1] > 0.34) & (_tc[:, 1] < 0.69)) & ~_inner)[0]
-_sm = N.copy(); _hv = np.nonzero(_hip > 0)[0]
-for s0 in range(0, len(_hv), 512):
-    vv = _hv[s0:s0 + 512]; d2 = ((P[vv, None, :] - _tc[None, _use, :]) ** 2).sum(-1)
-    wt = np.where(d2 < 0.025 ** 2, np.exp(-d2 / 0.01 ** 2), 0)
-    _sm[vv] = wt @ _fa[_use]
-_sm /= np.maximum(np.linalg.norm(_sm, axis=1, keepdims=True), 1e-12)
-_, G = np.unique(np.round(P / 1e-5).astype(np.int64), axis=0, return_inverse=True); G = G.ravel()
-_sum = np.zeros((G.max() + 1, 3)); np.add.at(_sum, G, N); _avg = _sum[G]
-_avg /= np.maximum(np.linalg.norm(_avg, axis=1, keepdims=True), 1e-9)
-_avg = _avg * (1 - _hip[:, None]) + _sm * _hip[:, None]
-_w = ((0.84 - P[:, 1]) / 0.02).clip(0, 1)[:, None]   # (fading out over 2 cm at the neck)
-N = N * (1 - _w) + _avg * _w; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-print('hips: briefs inner layer', int(_inner.sum()), 'triangles; corners shaded smooth', len(_hv))
+# ---------------------------------------------------------------- another body (--body <glb>)
+# "Man Rigged" by Casco (Sketchfab, CC BY 4.0): a bare-chested man in black briefs, standing in a T-pose, with hair and
+# eyes as separate pieces. Its own rig is a single bone with no weights, so it is rigged here on the survivor's skeleton
+# (whose animations he keeps): the survivor is posed with his arms out the same way, then pulled onto the new body bit by
+# bit (each step moves every point towards the nearest point of the new body, smoothed over his whole surface, so the
+# body slides into place without tearing). Every joint moves with the flesh around it, and every corner of the new body
+# takes the skin weights of the closest parts of the posed, fitted survivor. The new body keeps its own skin texture;
+# no suit is painted (he wears only the cargo pants and sneakers below).
+BODY = sys.argv[sys.argv.index('--body') + 1] if '--body' in sys.argv else None
+NEWT = {}; HIPS_K = 1.0
+if BODY:
+    def _qm(q):
+        x, y, z, w = q
+        return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    def _loc(n):
+        if 'matrix' in n: return np.array(n['matrix'], np.float64).reshape(4, 4).T
+        M = np.eye(4); M[:3, :3] = _qm(n.get('rotation', [0, 0, 0, 1])) * np.array(n.get('scale', [1, 1, 1])); M[:3, 3] = n.get('translation', [0, 0, 0]); return M
+    bb_ = open(BODY, 'rb').read(); bjl = struct.unpack('<I', bb_[12:16])[0]; bj = json.loads(bb_[20:20 + bjl]); BBIN = bb_[20 + bjl + 8:]
+    bpar = {}
+    for i, n in enumerate(bj['nodes']):
+        for c in n.get('children', []): bpar[c] = i
+    NP_, NN_, NU_, NI_ = [], [], [], []
+    for i, n in enumerate(bj['nodes']):
+        if 'mesh' not in n: continue
+        W = _loc(n); k = i
+        while k in bpar: k = bpar[k]; W = _loc(bj['nodes'][k]) @ W
+        for prm in bj['meshes'][n['mesh']]['primitives']:
+            a = prm['attributes']; p0 = read(a['POSITION'], bj, BBIN).astype(np.float64); n0 = read(a['NORMAL'], bj, BBIN).astype(np.float64)
+            n1 = n0 @ np.linalg.inv(W[:3, :3]); n1 /= np.maximum(np.linalg.norm(n1, axis=1, keepdims=True), 1e-12)
+            NI_.append(read(prm['indices'], bj, BBIN).reshape(-1, 3).astype(np.int64) + sum(len(x) for x in NP_))
+            NP_.append(p0 @ W[:3, :3].T + W[:3, 3]); NN_.append(n1); NU_.append(read(a['TEXCOORD_0'], bj, BBIN).astype(np.float64))
+    BP = np.concatenate(NP_); BNm = np.concatenate(NN_); BU = np.concatenate(NU_); BI = np.concatenate(NI_)
+    # his size: as tall as the survivor, standing on the ground, centred
+    sc = (P[:, 1].max() - P[:, 1].min()) / (BP[:, 1].max() - BP[:, 1].min())
+    BP = (BP - np.array([0, BP[:, 1].min(), 0])) * sc; BP[:, 0] -= (BP[:, 0].max() + BP[:, 0].min()) / 2
+    # one texture for all of him: the part of the packed texture his pieces use (left three quarters of the lower half)
+    umax = 0.75 if BU[:, 0].max() > 0.5 else 0.5
+    ti = bj['textures'][0]['source']; tv_ = bj['bufferViews'][bj['images'][ti]['bufferView']]
+    BIMG = Image.open(io.BytesIO(bytes(BBIN[tv_.get('byteOffset', 0):][:tv_['byteLength']]))).convert('RGB')
+    w0, h0 = BIMG.size; BIMG = BIMG.crop((0, h0 // 2, int(w0 * umax), h0)).resize((int(1024 * umax / 0.5), 1024), Image.LANCZOS)
+    BU = np.stack([BU[:, 0] / umax, (BU[:, 1] - 0.5) / 0.5], 1)
+    # the survivor's skeleton as it was bound
+    jix = {k: i for i, k in enumerate(joints)}; npar_ = {}
+    for i, n in enumerate(j['nodes']):
+        for c in n.get('children', []): npar_[c] = i
+    JPAR = [jix.get(npar_.get(k), -1) for k in joints]
+    WB = np.linalg.inv(IBM)                                            # each joint's place and turn, bound
+    ni = {n: i for i, n in enumerate(names)}
+    kids = [[] for _ in joints]
+    for i, p in enumerate(JPAR):
+        if p >= 0: kids[p].append(i)
+    def below(i):
+        out_ = [i]
+        for s0 in out_: out_.extend(kids[s0])
+        return out_
+    def rot_to(a, b):
+        a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); v = np.cross(a, b); c = a @ b
+        if np.linalg.norm(v) < 1e-9: return np.eye(3)
+        K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + c)
+    # pose the survivor with his arms out like the new body: each arm turned at the shoulder to point along the new arm
+    WT = WB.copy()
+    for sd, LR in ((1, 'Left'), (-1, 'Right')):
+        ia, ih = ni[LR + 'Arm'], ni[LR + 'Hand']; pa = WB[ia][:3, 3]
+        sh = BP[:, 1] > 0.6
+        sl = lambda x: BP[sh & (np.abs(BP[:, 0] - sd * x) < 0.008)].mean(0)
+        x0 = abs(pa[0]) + 0.08; d1 = sl(x0 + 0.15) - sl(x0)
+        R = rot_to(WB[ih][:3, 3] - pa, d1); M = np.eye(4); M[:3, :3] = R; M[:3, 3] = pa - R @ pa
+        for d in below(ia): WT[d] = M @ WB[d]
+    SK = WT @ IBM                                                      # (the move of each bone, for his skin)
+    Ph = np.c_[P, np.ones(len(P))]; PT = np.zeros_like(P); NT = np.zeros_like(P)
+    for k in range(4):
+        Mk = SK[JO[:, k]]; PT += WE[:, k, None] * np.einsum('nij,nj->ni', Mk[:, :3, :], Ph); NT += WE[:, k, None] * np.einsum('nij,nj->ni', Mk[:, :3, :3], N)
+    NT /= np.maximum(np.linalg.norm(NT, axis=1, keepdims=True), 1e-12)
+    # pull him onto the new body, step by step, smoothly
+    _, SG = np.unique(np.round(P / 1e-5).astype(np.int64), axis=0, return_inverse=True); SG = SG.ravel(); ng = SG.max() + 1
+    E = np.concatenate([IDX[:, [0, 1]], IDX[:, [1, 2]], IDX[:, [2, 0]]]); E = np.unique(np.sort(SG[E], 1), axis=0)
+    deg = np.bincount(E.ravel(), minlength=ng).astype(np.float64)
+    def smooth(Dg, it):
+        for _ in range(it):
+            acc = np.zeros_like(Dg); np.add.at(acc, E[:, 0], Dg[E[:, 1]]); np.add.at(acc, E[:, 1], Dg[E[:, 0]])
+            Dg = 0.5 * Dg + 0.5 * acc / np.maximum(deg, 1)[:, None]
+        return Dg
+    def near1(A, B, NA=None, NB=None, k=1):
+        ii = np.zeros((len(A), k), np.int64); dd = np.zeros((len(A), k))
+        bb2 = (B * B).sum(1)
+        for s0 in range(0, len(A), 512):
+            a_ = A[s0:s0 + 512]; d2 = (a_ * a_).sum(1)[:, None] - 2 * a_ @ B.T + bb2[None]
+            if NA is not None: d2 = d2 + 0.004 * (1 - NA[s0:s0 + 512] @ NB.T)   # (facing the other way counts as further)
+            o = np.argpartition(d2, k - 1, 1)[:, :k] if k > 1 else d2.argmin(1)[:, None]
+            ii[s0:s0 + 512] = o; dd[s0:s0 + 512] = np.maximum(np.take_along_axis(d2, o, 1), 0)
+        return ii, dd
+    D = np.zeros((ng, 3)); gP = np.zeros((ng, 3)); np.add.at(gP, SG, PT); gP /= np.bincount(SG)[:, None]
+    gN = np.zeros((ng, 3)); np.add.at(gN, SG, NT); gN /= np.maximum(np.linalg.norm(gN, axis=1, keepdims=True), 1e-12)
+    for it, sm in enumerate((200, 120, 80, 50, 30, 20, 12, 8, 5, 3)):
+        X = gP + D; ii, dd = near1(X, BP, gN, BNm); r = BP[ii[:, 0]] - X
+        # (and the other way: each point of the new body pulls its closest survivor point, so thin parts are reached too)
+        jj, _d = near1(BP, X, BNm, gN); r2 = np.zeros((ng, 3)); c2 = np.zeros(ng)
+        np.add.at(r2, jj[:, 0], BP - X[jj[:, 0]]); np.add.at(c2, jj[:, 0], 1)
+        r = np.where(c2[:, None] > 0, 0.5 * r + 0.5 * r2 / np.maximum(c2, 1)[:, None], r)
+        D = D + smooth(r, sm)
+    X = gP + D; ii, dd = near1(X, BP, gN, BNm)
+    print('new body: corners', len(BP), 'fitted, median gap', round(float(np.sqrt(np.median(dd))), 4), '90%', round(float(np.sqrt(np.percentile(dd, 90))), 4))
+    XV = X[SG]; DV = D[SG]
+    # each joint moves with the flesh it carries (or with its parent, if it carries none)
+    JN = WT[:, :3, 3].copy(); wsum = np.zeros((len(P), len(joints)))
+    for k in range(4): np.add.at(wsum, (np.arange(len(P)), JO[:, k]), WE[:, k])
+    for i in range(len(joints)):   # (parents first, as the joints are listed)
+        g = wsum[:, i] ** 2 * np.exp(-((PT - WT[i][:3, 3]) ** 2).sum(1) / 0.08 ** 2)
+        if g.sum() > 1e-3: JN[i] = WT[i][:3, 3] + (g @ DV) / g.sum()
+        elif JPAR[i] >= 0: JN[i] = WT[i][:3, 3] + (JN[JPAR[i]] - WT[JPAR[i]][:3, 3])
+    # skin weights for the new body: its four closest survivor corners (fitted), nearer counting more
+    ii, dd = near1(BP, XV, BNm, NT, 4); wv = 1 / (np.sqrt(dd) + 0.002)
+    acc = np.zeros((len(BP), len(joints)))
+    for c in range(4):
+        for k in range(4): np.add.at(acc, (np.arange(len(BP)), JO[ii[:, c], k]), WE[ii[:, c], k] * wv[:, c])
+    NJ = np.argsort(-acc, 1)[:, :4]; NW = np.take_along_axis(acc, NJ, 1); NW /= np.maximum(NW.sum(1, keepdims=True), 1e-12)
+    # his new skeleton: the survivor's turns (arms out), at the new joints; each bone's place on its parent from that
+    WN = WT.copy(); WN[:, :3, 3] = JN
+    for i, k in enumerate(joints):
+        p = JPAR[i]; Lm = (np.linalg.inv(WN[p]) @ WN[i]) if p >= 0 else WN[i]
+        NEWT[k] = Lm[:3, 3].tolist()
+    HIPS_K = float(JN[ni['Hips']][1] / WB[ni['Hips']][1, 3])   # (his clips' hip height, scaled to his own legs)
+    print('new body: hips', JN[ni['Hips']].round(3), 'was', WB[ni['Hips']][:3, 3].round(3), 'clip hips x', round(HIPS_K, 3))
+    P, N, UV, JO, WE, IDX = BP, BNm, BU, NJ, NW, BI
+    IBM = np.linalg.inv(WN); JP = {nm: JN[i] for i, nm in enumerate(names)}
+    buf = io.BytesIO(); BIMG.save(buf, 'JPEG', quality=88); TEX = buf.getvalue(); BIMG.save(out + '.tex.png')
+    print('new body: texture bytes', len(TEX))
 
-# ---------------------------------------------------------------- where every texel sits on the body
-RES = 1024
-posmap = np.zeros((RES, RES, 3)); normap = np.zeros((RES, RES, 3)); grp = np.zeros((RES, RES), np.int8); filled = np.zeros((RES, RES), bool)
-# which part each corner belongs to, from its skin weights: 0 body, 1 hand, 2 foot, 3 head, 4 arm, 5 leg
-def group_of(nm):
-    if 'Hand' in nm: return 1
-    if 'Foot' in nm or 'Toe' in nm: return 2
-    if nm in ('Head', 'HeadTop_End', 'Neck'): return 3
-    if nm.endswith('Arm') or 'ForeArm' in nm: return 4
-    if 'Leg' in nm: return 5
-    return 0
-JG = np.array([group_of(nm) for nm in names])
-gw = np.zeros((len(P), 6))
-for k in range(4): np.add.at(gw, (np.arange(len(P)), JG[JO[:, k]]), WE[:, k])
-UVp = UV * RES - 0.5
-for t in IDX:
-    a, bb, c = UVp[t]
-    x0, x1 = int(np.floor(min(a[0], bb[0], c[0]))) - 1, int(np.ceil(max(a[0], bb[0], c[0]))) + 1
-    y0, y1 = int(np.floor(min(a[1], bb[1], c[1]))) - 1, int(np.ceil(max(a[1], bb[1], c[1]))) + 1
-    x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, RES - 1), min(y1, RES - 1)
-    if x1 < x0 or y1 < y0: continue
-    xs, ys = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
-    d = (bb[1] - c[1]) * (a[0] - c[0]) + (c[0] - bb[0]) * (a[1] - c[1])
-    if abs(d) < 1e-12: continue
-    l1 = ((bb[1] - c[1]) * (xs - c[0]) + (c[0] - bb[0]) * (ys - c[1])) / d
-    l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
-    l3 = 1 - l1 - l2
-    m = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
-    if not m.any(): continue
-    L = np.stack([l1[m], l2[m], l3[m]], 1).clip(0, 1); L /= L.sum(1, keepdims=True)
-    yy, xx = ys[m], xs[m]
-    posmap[yy, xx] = L @ P[t]; normap[yy, xx] = L @ N[t]
-    grp[yy, xx] = np.argmax(L @ gw[t], 1); filled[yy, xx] = True
-print('texels on the body', filled.sum())
 
-# ---------------------------------------------------------------- the suit
-X, Y, Z = posmap[..., 0], posmap[..., 1], posmap[..., 2]
-NY, NZ = normap[..., 1], normap[..., 2]
-col = np.zeros((RES, RES, 3)); col[:] = (0.085, 0.085, 0.10)   # suit black (a touch blue)
-RED, RED_HI, WHITE, BLACK = np.array((0.86, 0.06, 0.12)), np.array((1.0, 0.42, 0.42)), np.array((0.95, 0.95, 0.95)), np.array((0.05, 0.05, 0.06))
-def paint(mask, c): col[mask & filled] = c
-def zig(s, period, amp):   # a zig-zag about 0
-    f = (s / period) % 1.0; return amp * (4 * np.abs(f - 0.5) - 1)
-W = 0.0075   # line width (model units: ~1.4 cm on a 1.9 m player)
+if not BODY:   # (the survivor's own body, in the painted suit)
+    # ---------------------------------------------------------------- one smooth suit over the hips
+    # The base body wears briefs: a thin two-sided sheet (an outer and an inner layer a millimetre or two apart, with no skin
+    # under them) joined to the body at the waist and the leg openings by tiny folded lips, with small cracks between the
+    # layers. Light caught the lips' creases through the suit as an outline of underwear, and the background showed through
+    # the cracks as thin light lines. The shape is left as it is (it is only a few millimetres) but the light no longer sees
+    # it: over the hips each corner faces the way the outside surface around it faces on average (every triangle within
+    # 2.5 cm, by its size and nearness, so the tiny lips hardly count; the briefs' inner layer, the one with more of the
+    # briefs just outside it, is left out). Elsewhere below the neck the copies of each split corner share one direction,
+    # so the suit runs smooth (the head keeps its creases: they give the mask its face). The suit's inside faces are drawn
+    # too, so the cracks show black.
+    def ray_hits(orig, dirn, tris, tmax):   # does each ray (orig + t*dirn, 0.0001 < t < tmax) hit any of the triangles?
+        hit = np.zeros(len(orig), bool); A0, B0, C0 = tris[:, 0], tris[:, 1], tris[:, 2]; e1, e2 = B0 - A0, C0 - A0
+        for s0 in range(0, len(orig), 256):
+            o, d = orig[s0:s0 + 256, None, :], dirn[s0:s0 + 256, None, :]
+            pv = np.cross(d, e2[None]); det = (e1[None] * pv).sum(-1); ok = np.abs(det) > 1e-12; inv = 1 / np.where(ok, det, 1)
+            tv = o - A0[None]; u = (tv * pv).sum(-1) * inv; qv = np.cross(tv, e1[None]); v = (d * qv).sum(-1) * inv; t = (e2[None] * qv).sum(-1) * inv
+            hit[s0:s0 + 256] = (ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-4) & (t < tmax)).any(1)
+        return hit
+    _tv = j['bufferViews'][j['images'][j['textures'][j['materials'][pr['material']]['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]['bufferView']]
+    _rgb = np.asarray(Image.open(io.BytesIO(bytes(BIN[_tv.get('byteOffset', 0):][:_tv['byteLength']]))).convert('RGB').resize((1024, 1024), Image.BILINEAR), np.float64) / 255.0
+    _c = _rgb[(UV[:, 1] * 1023).clip(0, 1023).astype(int), (UV[:, 0] * 1023).clip(0, 1023).astype(int)]
+    _dark = (_c.mean(1) < 0.26) & (_c.max(1) - _c.min(1) < 0.1)             # the briefs (dark grey) rather than skin
+    _armw = sum(WE[:, k] * np.array(['Arm' in n or 'Hand' in n for n in names])[JO[:, k]] for k in range(4))
+    _hip = (((P[:, 1] - 0.39) / 0.03).clip(0, 1) * ((0.64 - P[:, 1]) / 0.03).clip(0, 1) * ((0.23 - np.abs(P[:, 0])) / 0.03).clip(0, 1)) * (_armw < 0.05)
+    _hip = _hip * _hip * (3 - 2 * _hip)                                      # 1 over the hips, fading out over 3 cm
+    _tn = N[IDX].mean(1); _tn /= np.maximum(np.linalg.norm(_tn, axis=1, keepdims=True), 1e-9); _tc = P[IDX].mean(1)
+    _bT = (_hip[IDX].max(1) > 0) & (_dark[IDX].sum(1) >= 2); _cand = np.nonzero(_bT)[0]
+    _inner = np.zeros(len(IDX), bool); _inner[_cand] = ray_hits(_tc[_cand], _tn[_cand], P[IDX[_bT]], 0.006)
+    _fa = np.cross(P[IDX[:, 1]] - P[IDX[:, 0]], P[IDX[:, 2]] - P[IDX[:, 0]])   # (size times facing, as the winding says)
+    _fa *= np.sign((_fa * _tn).sum(1, keepdims=True) + 1e-30)                  # (turned to agree with the normals)
+    _use = np.nonzero(((np.abs(_tc[:, 0]) < 0.28) & (_tc[:, 1] > 0.34) & (_tc[:, 1] < 0.69)) & ~_inner)[0]
+    _sm = N.copy(); _hv = np.nonzero(_hip > 0)[0]
+    for s0 in range(0, len(_hv), 512):
+        vv = _hv[s0:s0 + 512]; d2 = ((P[vv, None, :] - _tc[None, _use, :]) ** 2).sum(-1)
+        wt = np.where(d2 < 0.025 ** 2, np.exp(-d2 / 0.01 ** 2), 0)
+        _sm[vv] = wt @ _fa[_use]
+    _sm /= np.maximum(np.linalg.norm(_sm, axis=1, keepdims=True), 1e-12)
+    _, G = np.unique(np.round(P / 1e-5).astype(np.int64), axis=0, return_inverse=True); G = G.ravel()
+    _sum = np.zeros((G.max() + 1, 3)); np.add.at(_sum, G, N); _avg = _sum[G]
+    _avg /= np.maximum(np.linalg.norm(_avg, axis=1, keepdims=True), 1e-9)
+    _avg = _avg * (1 - _hip[:, None]) + _sm * _hip[:, None]
+    _w = ((0.84 - P[:, 1]) / 0.02).clip(0, 1)[:, None]   # (fading out over 2 cm at the neck)
+    N = N * (1 - _w) + _avg * _w; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    print('hips: briefs inner layer', int(_inner.sum()), 'triangles; corners shaded smooth', len(_hv))
 
-# sides of the body: angle round the trunk, the line on each side (x = left/right), zig-zagging down
-trunk = (grp == 0) & (Y > 0.55) & (Y < 0.775) & (np.abs(X) < 0.19)
-cz = -0.015; ang = np.arctan2(np.abs(X), Z - cz); r = np.hypot(X, Z - cz)
-t_side = (ang - np.pi / 2) * r - zig(Y, 0.06, 0.012)
-paint(trunk & (np.abs(t_side) < W / 2), RED)
-# outside of each leg, from the hip to the ankle
-for sd in (1, -1):
-    up, ft = JP['LeftUpLeg' if sd > 0 else 'RightUpLeg'], JP['LeftFoot' if sd > 0 else 'RightFoot']
-    k = ((Y - ft[1]) / (up[1] - ft[1])).clip(0, 1); lx = ft[0] + (up[0] - ft[0]) * k; lz = ft[2] + (up[2] - ft[2]) * k
-    leg = (grp == 5) | ((grp == 0) & (Y < 0.56))
-    leg &= (np.sign(X) == sd) & (Y > 0.115) & (Y < 0.56)
-    a2 = np.arctan2((X - lx) * sd, Z - lz); r2 = np.hypot(X - lx, Z - lz)
-    t = (a2 - np.pi / 2) * r2 - zig(Y, 0.06, 0.012)
-    paint(leg & (np.abs(t) < W / 2), RED)
-# top of each arm, shoulder to wrist; red cuffs at the wrists
-for sd in (1, -1):
-    A, H = JP['LeftArm' if sd > 0 else 'RightArm'], JP['LeftHand' if sd > 0 else 'RightHand']
-    ax = H - A; ln = np.linalg.norm(ax); ax /= ln
-    o = np.array([sd, 1.0, 0.0]); o -= ax * (o @ ax); o /= np.linalg.norm(o); q = np.cross(ax, o)
-    V = posmap - A; s = V @ ax; rad = V - s[..., None] * ax
-    a3 = np.arctan2(rad @ q, rad @ o); r3 = np.linalg.norm(rad, axis=-1)
-    arm = ((grp == 4) | (grp == 0)) & (np.sign(X) == sd) & (s > -0.01) & (s < ln - 0.02) & (r3 < 0.06)
-    t = a3 * r3 - zig(s, 0.06, 0.010)
-    paint(arm & (np.abs(t) < W / 2), RED)
-    cuff = (s > ln - 0.035) & (s < ln - 0.018) & (r3 < 0.05)
-    paint(cuff, RED)
-# lightning bolt on the chest (front view, x left / y up)
-bolt = np.array([(0.010, 0.782), (-0.030, 0.716), (-0.002, 0.716), (-0.026, 0.656), (0.034, 0.734), (0.008, 0.734), (0.040, 0.782)])
-def inside(px, py, poly):
-    res = np.zeros(px.shape, bool); n = len(poly)
-    for i in range(n):
-        x1, y1 = poly[i]; x2, y2 = poly[(i + 1) % n]
-        cross = ((y1 > py) != (y2 > py)) & (px < (x2 - x1) * (py - y1) / (y2 - y1 + 1e-12) + x1)
-        res ^= cross
-    return res
-front = (grp == 0) & (Z > 0.01) & (NZ > 0.25)
-paint(front & inside(X, Y, bolt), RED)
-paint(front & inside(X, Y, bolt) & ~inside(X + 0.004, Y + 0.004, bolt), RED_HI)   # a lighter edge catching the light
-# the mask: the head and neck stay black; a red visor wraps across the eyes
-head = (grp == 3) | (Y > 0.86)
-paint(head, (0.06, 0.06, 0.075))
-th = np.arctan2(X, Z + 0.005)
-vy = 0.9355 - 0.011 * (th / 1.2) ** 2
-visor = head & (np.abs(th) < 1.25) & (np.abs(Y - vy) < 0.0115) & (Z > -0.02)
-paint(visor, RED)
-paint(visor & (Y - vy > 0.004), RED_HI)
-# the sneakers (painted on unless he wears real ones: --shoe)
-for sd in (() if '--shoe' in sys.argv else (1, -1)):
-    ft, tb = JP['LeftFoot' if sd > 0 else 'RightFoot'], JP['LeftToeBase' if sd > 0 else 'RightToeBase']
-    shoe = (np.sign(X) == sd) & (Y < 0.108) & (np.abs(X) > 0.03) & ~((grp == 1) | (grp == 4))
-    paint(shoe, RED)
-    paint(shoe & (Z > tb[2] + 0.004) & (Y < 0.05), BLACK)          # toe box
-    paint(shoe & (Z < ft[2] - 0.012) & (Y < 0.085), BLACK)         # heel
-    paint(shoe & (Y > 0.093), BLACK)                               # collar
-    lace = shoe & (np.abs(X - (ft[0] + tb[0]) / 2) < 0.009) & (Z > ft[2] + 0.01) & (Z < tb[2] + 0.004) & (NY > 0.2) & (Y > 0.03)
-    paint(lace & (zig(Z, 0.012, 1) > -0.2), WHITE)                 # laces
-    paint(shoe & (Y < 0.0135), WHITE)                              # midsole
-    paint(shoe & (NY < -0.55), (0.14, 0.14, 0.16))                  # outsole
-# (no shading is taken from the old texture: its black shorts on bare skin would show through the suit as underwear;
-#  the game's lighting gives the suit its shape)
-# fill the gaps between pieces of the layout with the nearest colour (so seams don't show black or wrong)
-img = (col.clip(0, 1) * 255).astype(np.uint8); have = filled.copy()
-for _ in range(10):
-    grow = ~have & (np.roll(have, 1, 0) | np.roll(have, -1, 0) | np.roll(have, 1, 1) | np.roll(have, -1, 1))
-    if not grow.any(): break
-    acc = np.zeros((RES, RES, 3)); cnt = np.zeros((RES, RES))
-    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        h2 = np.roll(have, (dy, dx), (0, 1)); c2 = np.roll(img, (dy, dx), (0, 1)).astype(np.float64)
-        acc += c2 * h2[..., None]; cnt += h2
-    img[grow] = (acc[grow] / cnt[grow][:, None]).astype(np.uint8); have |= grow
-buf = io.BytesIO(); Image.fromarray(img).save(buf, 'JPEG', quality=88); TEX = buf.getvalue()
-Image.fromarray(img).save(out + '.tex.png')
-print('texture bytes', len(TEX))
+    # ---------------------------------------------------------------- where every texel sits on the body
+    RES = 1024
+    posmap = np.zeros((RES, RES, 3)); normap = np.zeros((RES, RES, 3)); grp = np.zeros((RES, RES), np.int8); filled = np.zeros((RES, RES), bool)
+    # which part each corner belongs to, from its skin weights: 0 body, 1 hand, 2 foot, 3 head, 4 arm, 5 leg
+    def group_of(nm):
+        if 'Hand' in nm: return 1
+        if 'Foot' in nm or 'Toe' in nm: return 2
+        if nm in ('Head', 'HeadTop_End', 'Neck'): return 3
+        if nm.endswith('Arm') or 'ForeArm' in nm: return 4
+        if 'Leg' in nm: return 5
+        return 0
+    JG = np.array([group_of(nm) for nm in names])
+    gw = np.zeros((len(P), 6))
+    for k in range(4): np.add.at(gw, (np.arange(len(P)), JG[JO[:, k]]), WE[:, k])
+    UVp = UV * RES - 0.5
+    for t in IDX:
+        a, bb, c = UVp[t]
+        x0, x1 = int(np.floor(min(a[0], bb[0], c[0]))) - 1, int(np.ceil(max(a[0], bb[0], c[0]))) + 1
+        y0, y1 = int(np.floor(min(a[1], bb[1], c[1]))) - 1, int(np.ceil(max(a[1], bb[1], c[1]))) + 1
+        x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, RES - 1), min(y1, RES - 1)
+        if x1 < x0 or y1 < y0: continue
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+        d = (bb[1] - c[1]) * (a[0] - c[0]) + (c[0] - bb[0]) * (a[1] - c[1])
+        if abs(d) < 1e-12: continue
+        l1 = ((bb[1] - c[1]) * (xs - c[0]) + (c[0] - bb[0]) * (ys - c[1])) / d
+        l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
+        l3 = 1 - l1 - l2
+        m = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+        if not m.any(): continue
+        L = np.stack([l1[m], l2[m], l3[m]], 1).clip(0, 1); L /= L.sum(1, keepdims=True)
+        yy, xx = ys[m], xs[m]
+        posmap[yy, xx] = L @ P[t]; normap[yy, xx] = L @ N[t]
+        grp[yy, xx] = np.argmax(L @ gw[t], 1); filled[yy, xx] = True
+    print('texels on the body', filled.sum())
+
+    # ---------------------------------------------------------------- the suit
+    X, Y, Z = posmap[..., 0], posmap[..., 1], posmap[..., 2]
+    NY, NZ = normap[..., 1], normap[..., 2]
+    col = np.zeros((RES, RES, 3)); col[:] = (0.085, 0.085, 0.10)   # suit black (a touch blue)
+    RED, RED_HI, WHITE, BLACK = np.array((0.86, 0.06, 0.12)), np.array((1.0, 0.42, 0.42)), np.array((0.95, 0.95, 0.95)), np.array((0.05, 0.05, 0.06))
+    def paint(mask, c): col[mask & filled] = c
+    def zig(s, period, amp):   # a zig-zag about 0
+        f = (s / period) % 1.0; return amp * (4 * np.abs(f - 0.5) - 1)
+    W = 0.0075   # line width (model units: ~1.4 cm on a 1.9 m player)
+
+    # sides of the body: angle round the trunk, the line on each side (x = left/right), zig-zagging down
+    trunk = (grp == 0) & (Y > 0.55) & (Y < 0.775) & (np.abs(X) < 0.19)
+    cz = -0.015; ang = np.arctan2(np.abs(X), Z - cz); r = np.hypot(X, Z - cz)
+    t_side = (ang - np.pi / 2) * r - zig(Y, 0.06, 0.012)
+    paint(trunk & (np.abs(t_side) < W / 2), RED)
+    # outside of each leg, from the hip to the ankle
+    for sd in (1, -1):
+        up, ft = JP['LeftUpLeg' if sd > 0 else 'RightUpLeg'], JP['LeftFoot' if sd > 0 else 'RightFoot']
+        k = ((Y - ft[1]) / (up[1] - ft[1])).clip(0, 1); lx = ft[0] + (up[0] - ft[0]) * k; lz = ft[2] + (up[2] - ft[2]) * k
+        leg = (grp == 5) | ((grp == 0) & (Y < 0.56))
+        leg &= (np.sign(X) == sd) & (Y > 0.115) & (Y < 0.56)
+        a2 = np.arctan2((X - lx) * sd, Z - lz); r2 = np.hypot(X - lx, Z - lz)
+        t = (a2 - np.pi / 2) * r2 - zig(Y, 0.06, 0.012)
+        paint(leg & (np.abs(t) < W / 2), RED)
+    # top of each arm, shoulder to wrist; red cuffs at the wrists
+    for sd in (1, -1):
+        A, H = JP['LeftArm' if sd > 0 else 'RightArm'], JP['LeftHand' if sd > 0 else 'RightHand']
+        ax = H - A; ln = np.linalg.norm(ax); ax /= ln
+        o = np.array([sd, 1.0, 0.0]); o -= ax * (o @ ax); o /= np.linalg.norm(o); q = np.cross(ax, o)
+        V = posmap - A; s = V @ ax; rad = V - s[..., None] * ax
+        a3 = np.arctan2(rad @ q, rad @ o); r3 = np.linalg.norm(rad, axis=-1)
+        arm = ((grp == 4) | (grp == 0)) & (np.sign(X) == sd) & (s > -0.01) & (s < ln - 0.02) & (r3 < 0.06)
+        t = a3 * r3 - zig(s, 0.06, 0.010)
+        paint(arm & (np.abs(t) < W / 2), RED)
+        cuff = (s > ln - 0.035) & (s < ln - 0.018) & (r3 < 0.05)
+        paint(cuff, RED)
+    # lightning bolt on the chest (front view, x left / y up)
+    bolt = np.array([(0.010, 0.782), (-0.030, 0.716), (-0.002, 0.716), (-0.026, 0.656), (0.034, 0.734), (0.008, 0.734), (0.040, 0.782)])
+    def inside(px, py, poly):
+        res = np.zeros(px.shape, bool); n = len(poly)
+        for i in range(n):
+            x1, y1 = poly[i]; x2, y2 = poly[(i + 1) % n]
+            cross = ((y1 > py) != (y2 > py)) & (px < (x2 - x1) * (py - y1) / (y2 - y1 + 1e-12) + x1)
+            res ^= cross
+        return res
+    front = (grp == 0) & (Z > 0.01) & (NZ > 0.25)
+    paint(front & inside(X, Y, bolt), RED)
+    paint(front & inside(X, Y, bolt) & ~inside(X + 0.004, Y + 0.004, bolt), RED_HI)   # a lighter edge catching the light
+    # the mask: the head and neck stay black; a red visor wraps across the eyes
+    head = (grp == 3) | (Y > 0.86)
+    paint(head, (0.06, 0.06, 0.075))
+    th = np.arctan2(X, Z + 0.005)
+    vy = 0.9355 - 0.011 * (th / 1.2) ** 2
+    visor = head & (np.abs(th) < 1.25) & (np.abs(Y - vy) < 0.0115) & (Z > -0.02)
+    paint(visor, RED)
+    paint(visor & (Y - vy > 0.004), RED_HI)
+    # the sneakers (painted on unless he wears real ones: --shoe)
+    for sd in (() if '--shoe' in sys.argv else (1, -1)):
+        ft, tb = JP['LeftFoot' if sd > 0 else 'RightFoot'], JP['LeftToeBase' if sd > 0 else 'RightToeBase']
+        shoe = (np.sign(X) == sd) & (Y < 0.108) & (np.abs(X) > 0.03) & ~((grp == 1) | (grp == 4))
+        paint(shoe, RED)
+        paint(shoe & (Z > tb[2] + 0.004) & (Y < 0.05), BLACK)          # toe box
+        paint(shoe & (Z < ft[2] - 0.012) & (Y < 0.085), BLACK)         # heel
+        paint(shoe & (Y > 0.093), BLACK)                               # collar
+        lace = shoe & (np.abs(X - (ft[0] + tb[0]) / 2) < 0.009) & (Z > ft[2] + 0.01) & (Z < tb[2] + 0.004) & (NY > 0.2) & (Y > 0.03)
+        paint(lace & (zig(Z, 0.012, 1) > -0.2), WHITE)                 # laces
+        paint(shoe & (Y < 0.0135), WHITE)                              # midsole
+        paint(shoe & (NY < -0.55), (0.14, 0.14, 0.16))                  # outsole
+    # (no shading is taken from the old texture: its black shorts on bare skin would show through the suit as underwear;
+    #  the game's lighting gives the suit its shape)
+    # fill the gaps between pieces of the layout with the nearest colour (so seams don't show black or wrong)
+    img = (col.clip(0, 1) * 255).astype(np.uint8); have = filled.copy()
+    for _ in range(10):
+        grow = ~have & (np.roll(have, 1, 0) | np.roll(have, -1, 0) | np.roll(have, 1, 1) | np.roll(have, -1, 1))
+        if not grow.any(): break
+        acc = np.zeros((RES, RES, 3)); cnt = np.zeros((RES, RES))
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            h2 = np.roll(have, (dy, dx), (0, 1)); c2 = np.roll(img, (dy, dx), (0, 1)).astype(np.float64)
+            acc += c2 * h2[..., None]; cnt += h2
+        img[grow] = (acc[grow] / cnt[grow][:, None]).astype(np.uint8); have |= grow
+    buf = io.BytesIO(); Image.fromarray(img).save(buf, 'JPEG', quality=88); TEX = buf.getvalue()
+    Image.fromarray(img).save(out + '.tex.png')
+    print('texture bytes', len(TEX))
 
 # ---------------------------------------------------------------- the animations he moves with
 KEEP = ['Walk', 'Walk Backward', 'Jog Forward', 'Jog Forward Left', 'Jog Forward Right', 'Jog Left', 'Jog Right', 'Jog Backward',
@@ -408,6 +540,7 @@ if PANTS:
     hemP, waistP = QM[:, 1].min(), QM[:, 1].max()
     ys = np.arange(hemP, waistP, 0.004); crotchP = next(y for y in ys if (np.abs(QM[np.abs(QM[:, 1] - y) < 0.006, 0]) < 0.012).any())
     armw = sum(WE[:, k] * np.array([('Arm' in n or 'Hand' in n or n in ('Head', 'HeadTop_End', 'Neck')) for n in names])[JO[:, k]] for k in range(4))
+    fw = lambda pats: sum(WE[:, k] * np.array([any(t in n for t in pats) for n in names])[JO[:, k]] for k in range(4))
     BM = (armw < 0.02) & (P[:, 1] < 0.8)               # his hips and legs (not the hands hanging beside them)
     PB_ = P[BM]
     crotchB = next(y for y in np.arange(0.3, 0.6, 0.003) if (np.abs(PB_[np.abs(PB_[:, 1] - y) < 0.004, 0]) < 0.006).any())
@@ -512,9 +645,15 @@ if PANTS:
     n0, n1 = gnorm(QP), gnorm(Q2)
     flip = ((n0 * QN).sum(1) < 0)[:, None]; n0 = np.where(flip, -n0, n0); n1 = np.where(flip, -n1, n1)
     Qn = QN + (n1 - n0); Qn /= np.maximum(np.linalg.norm(Qn, axis=1, keepdims=True), 1e-9)
-    # skin weights: the six closest corners of his hips and legs, nearer ones counting more
-    ii, dd = nearest(Q2, PB_, 6); wv = 1 / (np.sqrt(dd) + 0.004)
+    # skin weights: the six closest corners of his hips and legs, nearer ones counting more; each trouser leg only from
+    # his own leg (with slim legs the inside of one hem is close to the other leg, and would be stretched across to it)
     BJ, BW = JO[BM], WE[BM]; acc = np.zeros((len(Q2), len(names)))
+    ii = np.zeros((len(Q2), 6), np.int64); dd = np.zeros((len(Q2), 6))
+    for s in (-1, 1):
+        other = fw([('Right' if s > 0 else 'Left') + n for n in ('UpLeg', 'Leg', 'Foot', 'Toe')])[BM] > 0.5
+        cand = np.nonzero(~other)[0]; m = side == s
+        i2, d2_ = nearest(Q2[m], PB_[cand], 6); ii[m] = cand[i2]; dd[m] = d2_
+    wv = 1 / (np.sqrt(dd) + 0.004)
     for c in range(6):
         for k in range(4): np.add.at(acc, (np.arange(len(Q2)), BJ[ii[:, c], k]), BW[ii[:, c], k] * wv[:, c])
     QJ = np.argsort(-acc, 1)[:, :4]; QW = np.take_along_axis(acc, QJ, 1); QW /= np.maximum(QW.sum(1, keepdims=True), 1e-12)
@@ -568,6 +707,7 @@ for k in joints:
     n0 = j['nodes'][k]; n1 = nodes[jmap[k]]
     for key in ('translation', 'rotation', 'scale'):
         if key in n0: n1[key] = n0[key]
+    if k in NEWT: n1['translation'] = NEWT[k]   # (the new body's bone lengths)
     kids = [jmap[c] for c in n0.get('children', []) if c in jmap]
     if kids: n1['children'] = kids
     if par.get(k) not in jmap: nodes[0]['children'].append(jmap[k])
@@ -581,7 +721,8 @@ G = {'asset': {'version': '2.0', 'generator': 'FortDay tools/redline_model.py',
      'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
      'images': [{'bufferView': iTexView, 'mimeType': 'image/jpeg'}],
      'skins': [{'joints': [jmap[k] for k in joints], 'inverseBindMatrices': iIBM}],
-     'animations': [], 'extras': {'speeds': speeds}}
+     'animations': [], 'extras': {'speeds': {k: v * HIPS_K for k, v in speeds.items()}}}
+if BODY: G['asset']['extras']['body'] = 'Man Rigged by Casco (Sketchfab), CC BY 4.0, rigged on the survivor skeleton for FortDay'
 if PANTS_MESH:   # the trousers: a second mesh on the same skeleton, with their own orange fabric
     Q2, Qn, QU, QJ, QW, QI = PANTS_MESH
     a = {'POSITION': add(Q2.astype(np.float32), 34962, 'VEC3', mm=True), 'NORMAL': add(Qn.astype(np.float32), 34962, 'VEC3'),
@@ -609,6 +750,7 @@ if SHOE_MESH:   # the sneakers: one more mesh on the skeleton, coloured part by 
 for name, tracks in anims:
     samplers, channels = [], []
     for (tn, path), (T, V) in tracks.items():
+        if path == 'translation': V = V * np.float32(HIPS_K)
         it = add(T.reshape(-1, 1), None, 'SCALAR', mm=True); iv = add(V, None, 'VEC4' if path == 'rotation' else 'VEC3')
         samplers.append({'input': it, 'output': iv, 'interpolation': 'LINEAR'}); channels.append({'sampler': len(samplers) - 1, 'target': {'node': jmap[tn], 'path': path}})
     G['animations'].append({'name': name, 'samplers': samplers, 'channels': channels})
