@@ -201,6 +201,15 @@ if BODY:
     print('new body: hips', JN[ni['Hips']].round(3), 'was', WB[ni['Hips']][:3, 3].round(3), 'clip hips x', round(HIPS_K, 3))
     P, N, UV, JO, WE, IDX = BP, BNm, BU, NJ, NW, BI
     IBM = np.linalg.inv(WN); JP = {nm: JN[i] for i, nm in enumerate(names)}
+    # a slimmer build: his belly and waist drawn in towards his spine (most at the belly, less up the chest, none at the neck)
+    tw = sum(WE[:, k] * np.array([n == 'Hips' or n.startswith('Spine') for n in names])[JO[:, k]] for k in range(4))
+    sj = sorted([JP[n] for n in names if n == 'Hips' or n.startswith('Spine')] + [JP['Neck']], key=lambda q: q[1]); sj = np.array(sj)
+    cx_ = np.interp(P[:, 1], sj[:, 1], sj[:, 0]); cz_ = np.interp(P[:, 1], sj[:, 1], sj[:, 2])
+    yh, ys1, yn = JP['Hips'][1], sj[len(sj) // 2][1], JP['Neck'][1]
+    amt = np.interp(P[:, 1], [yh - 0.08, yh, ys1, yn - 0.02, yn], [0, 1, 1, 0.35, 0]) * np.clip(tw, 0, 1)
+    fz = np.where(P[:, 2] > cz_, 0.82, 0.94); fx = 0.9
+    P = P.copy(); P[:, 0] = cx_ + (P[:, 0] - cx_) * (1 - (1 - fx) * amt); P[:, 2] = cz_ + (P[:, 2] - cz_) * (1 - (1 - fz) * amt)
+    print('new body: slimmed', int((amt > 0.05).sum()), 'corners')
 
 
 # ---------------------------------------------------------------- dreads (--dreads, with --body)
@@ -228,15 +237,15 @@ if BODY and DREADS:
         k = int(dmin.argmax()); pick.append(k); dmin = np.minimum(dmin, np.linalg.norm(cand - cand[k], axis=1))
     VP, VC, VI = [], [], []
     BLACK_, GOLD_, TIP_ = np.array([0.045, 0.035, 0.03]), np.array([0.78, 0.42, 0.10]), np.array([0.92, 0.60, 0.22])
-    SIDES, RINGS = 7, 12
+    SIDES, RINGS = 7, 9
     ell = np.array([hr[0], hr[1], hr[2]]) * 1.08 + 0.004         # (the shape they stay outside of)
     for r0 in pick:
         p = cand[r0].copy(); out_ = (p - hc) / np.linalg.norm(p - hc)
-        L = rng.uniform(0.10, 0.15); n_ = RINGS; step = L / (n_ - 1)
+        L = rng.uniform(0.05, 0.075); n_ = RINGS; step = L / (n_ - 1)
         v = out_ * 0.9 + np.array([0, 1, 0]) * rng.uniform(0.2, 0.5); v = v / np.linalg.norm(v)
         pts = [p.copy()]
         for i in range(1, n_):
-            v = v + np.array([0, -1, 0]) * 0.32 + out_ * 0.04 + rng.normal(0, 0.03, 3); v /= np.linalg.norm(v)
+            v = v + np.array([0, -1, 0]) * 0.36 + out_ * 0.05 + rng.normal(0, 0.03, 3); v /= np.linalg.norm(v)
             p = p + v * step
             q = (p - hc) / ell; qn = np.linalg.norm(q)
             if qn < 1: p = hc + q / qn * ell                   # (out of his head)
@@ -251,7 +260,7 @@ if BODY and DREADS:
             if i == 0: rad *= 0.85
             ang = np.arange(SIDES) / SIDES * 2 * np.pi
             ring = pts[i][None] + rad * (np.cos(ang)[:, None] * a[None] + np.sin(ang)[:, None] * b[None])
-            k = np.clip((t - 0.42) / 0.5, 0, 1); k = k * k * (3 - 2 * k)
+            k = np.clip((t - 0.38) / 0.5, 0, 1); k = k * k * (3 - 2 * k)
             c = BLACK_ * (1 - k) + (GOLD_ * (1 - t ** 4) + TIP_ * t ** 4) * k
             c = c * rng.uniform(0.9, 1.08)
             ring_pts.append(ring); VC.append(np.repeat(c[None], SIDES, 0))
@@ -289,7 +298,27 @@ if BODY and DREADS:
     BIMG = Image.fromarray((np.clip(A, 0, 1) * 255).astype(np.uint8))
     DREADS_MESH = (DP, DN, DC, DJ, DW, DI)
     print('dreads:', len(pick), 'locs,', len(DP), 'corners')
-if BODY:
+if BODY:   # black socks: his ankles, between the hems and the sneakers, never show bare skin
+    fy = min(JP['LeftFoot'][1], JP['RightFoot'][1])
+    lw = sum(WE[:, k] * np.array([any(t in n for t in ('Leg', 'Foot', 'Toe')) and 'Up' not in n for n in names])[JO[:, k]] for k in range(4))
+    sa = (lw > 0.5) * np.clip((fy + 0.04 - P[:, 1]) / 0.01, 0, 1)
+    A = np.asarray(BIMG, np.float64) / 255; Hh, Ww = A.shape[:2]; acc_a = np.zeros((Hh, Ww)); UVq = UV * np.array([Ww, Hh]) - 0.5
+    for t in IDX[sa[IDX].max(1) > 0]:
+        a_, b_, c_ = UVq[t]; x0, x1 = int(np.floor(min(a_[0], b_[0], c_[0]))), int(np.ceil(max(a_[0], b_[0], c_[0])))
+        y0, y1 = int(np.floor(min(a_[1], b_[1], c_[1]))), int(np.ceil(max(a_[1], b_[1], c_[1])))
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, Ww - 1), min(y1, Hh - 1)
+        if x1 < x0 or y1 < y0: continue
+        xs_, ys_ = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+        den = (b_[1] - c_[1]) * (a_[0] - c_[0]) + (c_[0] - b_[0]) * (a_[1] - c_[1])
+        if abs(den) < 1e-12: continue
+        l0 = ((b_[1] - c_[1]) * (xs_ - c_[0]) + (c_[0] - b_[0]) * (ys_ - c_[1])) / den
+        l1 = ((c_[1] - a_[1]) * (xs_ - c_[0]) + (a_[0] - c_[0]) * (ys_ - c_[1])) / den; l2 = 1 - l0 - l1
+        ok = (l0 >= -0.03) & (l1 >= -0.03) & (l2 >= -0.03)
+        acc_a[ys_[ok], xs_[ok]] = np.maximum(acc_a[ys_[ok], xs_[ok]], (np.stack([l0, l1, l2], -1)[ok] @ sa[t]))
+    knit = 0.85 + 0.3 * np.random.default_rng(7).random((Hh, Ww))
+    A = A * (1 - acc_a[..., None]) + (np.array([0.05, 0.05, 0.055]) * knit[..., None]) * acc_a[..., None]
+    BIMG = Image.fromarray((np.clip(A, 0, 1) * 255).astype(np.uint8))
+    print('socks:', int((sa > 0).sum()), 'corners')
     buf = io.BytesIO(); BIMG.save(buf, 'JPEG', quality=88); TEX = buf.getvalue(); BIMG.save(out + '.tex.png')
     print('new body: texture bytes', len(TEX))
 if not BODY:   # (the survivor's own body, in the painted suit)
@@ -615,6 +644,39 @@ if SHOE:
 # skin weights of the closest parts of his hips and legs so the trousers move with him. Their own fabric texture is
 # recoloured bright orange (the stitching and seams kept, the folds of the normal map shaded in).
 PANTS = sys.argv[sys.argv.index('--pants') + 1] if '--pants' in sys.argv else None
+# open edges of cloth (a hem, a cuff) made even: level all the way round and a smooth line, the cloth just above them
+# following along, less and less further up
+def even_hems(X, I, pick, rings=6, level=True, drop=0.0):
+    _, G = np.unique(np.round(X / 1e-6).astype(np.int64), axis=0, return_inverse=True); G = G.ravel(); ng = G.max() + 1
+    gx = np.zeros((ng, 3)); np.add.at(gx, G, X); gx /= np.bincount(G)[:, None]
+    Ea = np.sort(np.concatenate([G[I[:, [0, 1]]], G[I[:, [1, 2]]], G[I[:, [2, 0]]]]), 1)
+    ue, cnt = np.unique(Ea, axis=0, return_counts=True); bd = ue[cnt == 1]; Eu = ue
+    nb = {}
+    for a, b in bd: nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a)
+    seen, loops = set(), []
+    for s0 in nb:
+        if s0 in seen: continue
+        st, comp = [s0], []
+        while st:
+            x = st.pop()
+            if x in seen: continue
+            seen.add(x); comp.append(x); st += nb[x]
+        loops.append(np.array(comp))
+    dl = np.zeros((ng, 3)); pin = np.zeros(ng, bool); chosen = pick(loops, gx)
+    lev = np.mean([np.median(gx[L, 1]) for L in chosen]) - drop if chosen else 0   # (all of them at one height)
+    for L in chosen:
+        y = gx[L].copy()
+        if level: y[:, 1] = lev
+        n2 = [nb[v][:2] if len(nb[v]) >= 2 else [v, v] for v in L]; ix = {v: i for i, v in enumerate(L)}
+        a_ = np.array([ix.get(n[0], i) for i, n in enumerate(n2)]); b_ = np.array([ix.get(n[1], i) for i, n in enumerate(n2)])
+        for _ in range(12): y[:, [0, 2]] = 0.5 * y[:, [0, 2]] + 0.25 * (y[a_][:, [0, 2]] + y[b_][:, [0, 2]])
+        dl[L] = y - gx[L]; pin[L] = True
+    deg_ = np.bincount(Eu.ravel(), minlength=ng).astype(np.float64)
+    for _ in range(rings * 3):
+        acc = np.zeros_like(dl); np.add.at(acc, Eu[:, 0], dl[Eu[:, 1]]); np.add.at(acc, Eu[:, 1], dl[Eu[:, 0]])
+        dl = np.where(pin[:, None], dl, 0.8 * acc / np.maximum(deg_, 1)[:, None])
+    return X + dl[G]
+
 PANTS_MESH = None
 if PANTS:
     ORANGE = np.array([1.0, 0.33, 0.0])             # bright orange (as shown in the game, after its cel-shading)
@@ -742,6 +804,7 @@ if PANTS:
     ii, _d = nearest(Q1[QK], Q1[~QK]); Dm = D[~QK][ii[:, 0]]
     D[QK] = np.where((np.linalg.norm(Dm, axis=1) > np.linalg.norm(D[QK], axis=1))[:, None], Dm, D[QK])
     Q2 = Q1 + D
+    Q2 = even_hems(Q2, QI, lambda Ls, gx: sorted(Ls, key=lambda L: gx[L, 1].mean())[:2], drop=0.007)   # (both hems, level, smooth, over the backs of his shoes)
     print('pants: corners', len(Q2), 'pushed out', int((np.linalg.norm(D, axis=1) > 1e-4).sum()), 'most', round(float(np.linalg.norm(D, axis=1).max()), 4))
     # normals: its own, turned as the cloth around each corner turned
     def gnorm(X):
@@ -865,6 +928,40 @@ if SHIRT:
         m = TP[:, 0] * sd > 0; t = (TP[m] - sh) @ ax; cuff = np.percentile(t, 99.5); want = np.linalg.norm(wr - sh) - 0.004
         k = np.clip(t / max(cuff, 1e-6), 0, 1); f = 1 + (want / cuff - 1) * k   # (stretched more towards the cuff)
         TP[m] += ax[None] * (t * (f - 1))[:, None]
+    legw = sum(WE[:, k] * np.array([('Leg' in n and 'UpLeg' not in n) or any(t in n for t in ('Foot', 'Toe', 'Hand', 'Head')) for n in names])[JO[:, k]] for k in range(4))   # (his thighs count: the shirt's bottom moves with them, like his hips and the pants do)
+    # the top of the cargo pants, under the shirt, is drawn in snug to him (baggy, it would poke out through the hem), before the
+    # shirt is drawn over it; above that, where the shirt always covers them, they are left out (and his skin there is painted
+    # the same orange, in case the shirt rides up)
+    if PANTS_MESH:
+        Q2, Qn, QU, QJ, QW, QI = PANTS_MESH
+        wq = np.clip((Q2[:, 1] - hemB_) / 0.025, 0, 1); wq = wq * wq * (3 - 2 * wq); mq = np.nonzero(wq > 0)[0]
+        if len(mq):
+            BMq = np.nonzero(legw < 0.5)[0]; C = P[BMq]; cc = (C * C).sum(1); X = Q2[mq]
+            o = ((X * X).sum(1)[:, None] - 2 * X @ C.T + cc[None]).argmin(1)
+            nb = N[BMq[o]] / np.maximum(np.linalg.norm(N[BMq[o]], axis=1, keepdims=True), 1e-9)
+            snug = C[o] + nb * 0.0045; dep = ((X - C[o]) * nb).sum(1)
+            Q2 = Q2.copy(); Q2[mq] = np.where((dep > 0.0045)[:, None], X + (snug - X) * wq[mq, None], X)
+            QI = QI[Q2[QI, 1].min(1) < hemB_ + 0.032]
+            PANTS_MESH = (Q2, Qn, QU, QJ, QW, QI)
+            print('shirt: pants drawn in under it,', len(mq), 'corners; triangles kept', len(QI))
+        if BODY:
+            sa = (legw < 0.5) * np.clip((P[:, 1] - hemB_ - 0.015) / 0.01, 0, 1) * np.clip((waistB + 0.03 - P[:, 1]) / 0.01, 0, 1)
+            Ab = np.asarray(BIMG, np.float64) / 255; Hh, Ww = Ab.shape[:2]; acc_a = np.zeros((Hh, Ww)); UVq = UV * np.array([Ww, Hh]) - 0.5
+            for t in IDX[sa[IDX].max(1) > 0]:
+                a_, b_, c_ = UVq[t]; x0, x1 = int(np.floor(min(a_[0], b_[0], c_[0]))), int(np.ceil(max(a_[0], b_[0], c_[0])))
+                y0, y1 = int(np.floor(min(a_[1], b_[1], c_[1]))), int(np.ceil(max(a_[1], b_[1], c_[1])))
+                x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, Ww - 1), min(y1, Hh - 1)
+                if x1 < x0 or y1 < y0: continue
+                xs_, ys_ = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+                den = (b_[1] - c_[1]) * (a_[0] - c_[0]) + (c_[0] - b_[0]) * (a_[1] - c_[1])
+                if abs(den) < 1e-12: continue
+                l0 = ((b_[1] - c_[1]) * (xs_ - c_[0]) + (c_[0] - b_[0]) * (ys_ - c_[1])) / den
+                l1 = ((c_[1] - a_[1]) * (xs_ - c_[0]) + (a_[0] - c_[0]) * (ys_ - c_[1])) / den; l2 = 1 - l0 - l1
+                ok = (l0 >= -0.03) & (l1 >= -0.03) & (l2 >= -0.03)
+                acc_a[ys_[ok], xs_[ok]] = np.maximum(acc_a[ys_[ok], xs_[ok]], (np.stack([l0, l1, l2], -1)[ok] @ sa[t]))
+            Ab = Ab * (1 - acc_a[..., None]) + ORANGE * 0.92 * acc_a[..., None]
+            BIMG = Image.fromarray((np.clip(Ab, 0, 1) * 255).astype(np.uint8))
+            buf = io.BytesIO(); BIMG.save(buf, 'JPEG', quality=88); TEX = buf.getvalue(); BIMG.save(out + '.tex.png')
     # draw it onto him: what he (and the pants) are made of, as the shirt sees them
     OB, ONm = PA, NA
     if PANTS_MESH:
@@ -887,7 +984,9 @@ if SHIRT:
         for s0 in range(0, len(X), 512):
             a_ = X[s0:s0 + 512]; d2 = (a_ * a_).sum(1)[:, None] - 2 * a_ @ OB.T + obb[None]; ii[s0:s0 + 512] = np.argpartition(d2, k - 1, 1)[:, :k]
         return ii
-    MARG, LOOSE = 0.008, 0.016
+    tor_g = np.zeros(ngt, bool); tor_g[TG[torso]] = True
+    low = np.clip((hemB_ + 0.12 - gT[:, 1]) / 0.09, 0, 1); low = low * low * (3 - 2 * low) * tor_g   # (the bottom of the torso)
+    MARG, LOOSE = 0.005 + 0.004 * low, 0.005 + 0.005 * low      # (close at his chest and arms, hanging straight lower down)
     D = np.zeros((ngt, 3))
     for sm in (60, 40, 25, 15, 10, 6, 4, 2):
         X = gT + D; ii = near_o(X); nb = ONm[ii].mean(1); nb /= np.maximum(np.linalg.norm(nb, axis=1, keepdims=True), 1e-9); bp = OB[ii].mean(1)
@@ -896,8 +995,10 @@ if SHIRT:
         D = D + smooth_t(r, sm)
     for _ in range(3):   # (and nothing left inside him at the end)
         X = gT + D; ii = near_o(X); nb = ONm[ii].mean(1); nb /= np.maximum(np.linalg.norm(nb, axis=1, keepdims=True), 1e-9); bp = OB[ii].mean(1)
-        dep = ((X - bp) * nb).sum(1); D = D + nb * np.clip(MARG * 0.7 - dep, 0, None)[:, None]
+        dep = ((X - bp) * nb).sum(1); D = D + nb * np.clip(MARG * 0.85 - dep, 0, None)[:, None]
     TPf = (gT + D)[TG]
+    TPf = even_hems(TPf, TI, lambda Ls, gx: [sorted(Ls, key=lambda L: gx[L, 1].mean())[0]])   # (the hem level and smooth)
+    TPf = even_hems(TPf, TI, lambda Ls, gx: sorted(Ls, key=lambda L: -np.abs(gx[L, 0]).mean())[:2], rings=3, level=False)   # (the cuffs smooth)
     # its normals turned as the cloth turned
     def gnorm_t(X):
         fa = np.cross(X[TI[:, 1]] - X[TI[:, 0]], X[TI[:, 2]] - X[TI[:, 0]]); acc = np.zeros((ngt, 3))
@@ -907,7 +1008,7 @@ if SHIRT:
     flip = ((n0 * TN).sum(1) < 0)[:, None]; n0 = np.where(flip, -n0, n0); n1 = np.where(flip, -n1, n1)
     TNf = TN + (n1 - n0); TNf /= np.maximum(np.linalg.norm(TNf, axis=1, keepdims=True), 1e-9)
     # skin weights from his body under it (his torso and arms; each sleeve from its own arm)
-    legw = sum(WE[:, k] * np.array([any(t in n for t in ('UpLeg', 'Leg', 'Foot', 'Toe', 'Hand', 'Head')) for n in names])[JO[:, k]] for k in range(4))
+    legw = sum(WE[:, k] * np.array([('Leg' in n and 'UpLeg' not in n) or any(t in n for t in ('Foot', 'Toe', 'Hand', 'Head')) for n in names])[JO[:, k]] for k in range(4))
     acc = np.zeros((len(TPf), len(names)))
     for sd, LR, OT in ((1, 'Left', 'Right'), (-1, 'Right', 'Left')):
         otherw = sum(WE[:, k] * np.array([n.startswith(OT) and any(t in n for t in ('Arm', 'Shoulder', 'Hand')) for n in names])[JO[:, k]] for k in range(4))
@@ -966,10 +1067,12 @@ if SHIRT:
         L3 = np.stack([l0, l1, l2], -1)[ok]
         pos[ys_[ok], xs_[ok]] = L3 @ TPf[t]; nrm[ys_[ok], xs_[ok]] = L3 @ TNf[t]   # (with his arms lowered, as he mostly stands)
     back = (nrm[..., 2] < -0.35) & ~np.isnan(pos[..., 0])
-    cy0 = neckB - 0.115; R0 = 0.062                        # (the middle of his upper back, and how big the circle is)
+    cy0 = neckB - 0.15; R0 = 0.053                        # (the middle of his upper back, and how big the circle is)
     dx, dy = np.nan_to_num(-pos[..., 0], nan=9), np.nan_to_num(pos[..., 1] - cy0, nan=9)   # (seen from behind: his right is on the left)
-    rr = np.hypot(dx, dy)
-    ring = back & (rr < R0)
+    bk = back & (np.abs(dx) < 0.02) & (np.abs(dy) < 0.02); zb = np.nanmin(pos[bk][:, 2]) if bk.any() else 0
+    dz = np.nan_to_num(pos[..., 2] - zb, nan=9)
+    rr = np.hypot(dx, dy)                                    # (round as seen from behind)
+    ring = (nrm[..., 2] < 0) & ~np.isnan(pos[..., 0]) & (dz < 0.04) & (rr < R0)   # (only on his back, not on his arms)
     base[ring] = ORANGE
     from PIL import ImageDraw, ImageFont
     font = None
@@ -989,18 +1092,6 @@ if SHIRT:
     simg = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8))
     buf = io.BytesIO(); simg.save(buf, 'JPEG', quality=85); STEX = buf.getvalue(); simg.save(out + '.shirt.png')
     SHIRT_MESH = (TPb, TNb, TU, SJ, SW, TI)
-    # the top of the cargo pants, under the shirt, is drawn in snug to him (baggy, it would poke out through the hem)
-    if PANTS_MESH:
-        Q2, Qn, QU, QJ, QW, QI = PANTS_MESH
-        wq = np.clip((Q2[:, 1] - hemB_ - 0.005) / 0.03, 0, 1); wq = wq * wq * (3 - 2 * wq); mq = np.nonzero(wq > 0)[0]
-        if len(mq):
-            BMq = np.nonzero(legw < 0.5)[0]; C = P[BMq]; cc = (C * C).sum(1); X = Q2[mq]
-            o = ((X * X).sum(1)[:, None] - 2 * X @ C.T + cc[None]).argmin(1)
-            nb = N[BMq[o]] / np.maximum(np.linalg.norm(N[BMq[o]], axis=1, keepdims=True), 1e-9)
-            snug = C[o] + nb * 0.0045; dep = ((X - C[o]) * nb).sum(1)
-            Q2 = Q2.copy(); Q2[mq] = np.where((dep > 0.0045)[:, None], X + (snug - X) * wq[mq, None], X)
-            PANTS_MESH = (Q2, Qn, QU, QJ, QW, QI)
-            print('shirt: pants drawn in under it,', len(mq), 'corners')
     # his body under it sits a few millimetres further in, so it never shows through the shirt as he moves
     cov = sum(WE[:, k] * np.array([any(t in n for t in ('Spine', 'Shoulder', 'Arm')) for n in names])[JO[:, k]] for k in range(4))
     tk = np.clip((cov - 0.5) / 0.3, 0, 1) * (P[:, 1] < neckB - 0.015)
