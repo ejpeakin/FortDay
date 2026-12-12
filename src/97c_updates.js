@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-12T16:22Z', kind: 'small', title: 'Redline gets orange cargo pants and sneakers', notes: [
+    'Redline, the dev skin, now wears baggy bright orange cargo pants with side pockets over his black suit, and black sneakers with white soles and laces.',
+    'Both move with him as he walks, runs, jumps and dives.',
+  ] },
   { date: '2026-12-12T01:57Z', kind: 'fix', title: 'Trading with a controller', notes: [
     'With the Barter Bot\'s trades open, the controller\'s stick and D-pad only move the highlight between trades. Your character no longer walks off or turns while you pick one.',
   ] },

@@ -1,8 +1,9 @@
 // =====================================================================
 //  Redline, the dev skin (only for the people making FortDay): a detailed body of his own in one black skintight suit
 //  with red zig-zags down his sides, arms and legs, a red lightning bolt on the chest, red cuffs, a black mask with a red
-//  visor and red high-tops (assets/redline.glb, made by tools/redline_model.py from the uploaded rigged "Realistic Male
-//  Character - Survivor" by alveszzf93 on Sketchfab).
+//  visor, baggy bright orange cargo pants and black sneakers (assets/redline.glb, made by tools/redline_model.py from the
+//  uploaded rigged "Realistic Male Character - Survivor" by alveszzf93 on Sketchfab; the pants and shoes are CC BY models
+//  credited in Settings).
 //  He moves with his own animations from that file wherever it has one: standing, walking, jogging in eight directions,
 //  sprinting, in the air, landing, and falling when he is eliminated. His arms swing with his own run while he carries
 //  the pickaxe (it goes along in his hand). With a gun or an item in his hands his arms reach for it the way everyone's do
@@ -24,6 +25,11 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     let mesh = null; g.scene.traverse(o => { if (!mesh && o.isSkinnedMesh) mesh = o; });
     const raw = mesh.skeleton.bones, at = {}; raw.forEach((b, i) => { at[b.name] = i; });
     this.rq = raw.map(b => b.quaternion.clone()); this.rp = raw.map(b => b.position.clone());   // each bone as made, on its parent
+    // what he wears over the suit (the orange cargo pants, the sneakers): more meshes on the same skeleton, each with its own
+    // look from the file (a texture, or a colour on every corner) instead of the suit's
+    const all = []; g.scene.traverse(o => { if (o.isSkinnedMesh) all.push(o); });
+    this.wear = all.map((m, i) => i && m.material ? { map: m.material.map || null, vc: !!m.geometry.attributes.color } : null);
+    for (const w of this.wear) if (w && w.map) w.map.encoding = THREE.LinearEncoding;   // (as the suit's texture)
     this.speeds = (g.userData && g.userData.speeds) || {};   // how fast each walk, jog and sprint travels (model heights a second)
     // each clip: a sampler for every bone it turns (and the hips' place)
     this.clips = {};
@@ -50,6 +56,11 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   attach(R) {
     JuiceModel.attach.call(this, R);
     const J = R[this.key]; J.mat.side = THREE.DoubleSide;   // (the suit's inside shows black through the old briefs' hairline cracks)
+    J.wear = [];
+    J.meshes.forEach((m, i) => {
+      const w = this.wear && this.wear[i]; if (!w) return;
+      m.material = new THREE.MeshLambertMaterial({ map: w.map, vertexColors: w.vc, skinning: true, side: THREE.DoubleSide }); J.wear.push(m.material);
+    });
     J.w = {}; J.t = {}; J.wo = 0; J.wa = 0; J.ph = 0; J.sprK = 0; J.air = 0; J.land = 0; J.dead = false; J.last = 0; J.yaw = 0;
   },
   pose(R, a) {
@@ -59,8 +70,9 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     this.packFit(R);
     this.carry(R, J);
     const red = !!(a && a.crawl && a.alive);   // the red glow while knocked down
-    J.mat.emissive.setHex(red ? 0x9a0000 : 0); J.mat.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(now / 180) : 1;
+    for (const m of [J.mat].concat(J.wear)) { m.emissive.setHex(red ? 0x9a0000 : 0); m.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(now / 180) : 1; }
   },
+  detach(R) { const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); ElfModel.detach.call(this, R); },
   // which of his clips play, how much of each, and how far along; and how much of him moves on his own (wo) and his arms (wa)
   choose(R, a, J, dt) {
     const st = R.st, cy = Math.cos(st.vy || 0), sy = Math.sin(st.vy || 0);

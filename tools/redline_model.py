@@ -2,7 +2,7 @@
 """Makes Redline's detailed body (assets/redline.glb), the dev skin, from the uploaded "Realistic Male Character - Survivor"
 (alveszzf93 on Sketchfab, Sketchfab Standard licence) as the user re-exported it, rigged and with its own animations.
 
-usage: PYTHONPATH=<folder with numpy> python3 tools/redline_model.py <survivor.glb> <out.glb> [--all-clips]
+usage: PYTHONPATH=<folder with numpy> python3 tools/redline_model.py <survivor.glb> <out.glb> [--all-clips] [--pants <cargo_pants.glb>] [--shoe <shoe.glb>]
 
 The model is a bare base body (skin and black shorts) with a Mixamo skeleton. This paints a black bodysuit over all of
 it in a new texture, worked out from where each texel sits on the body (nothing of the old texture is kept, so the
@@ -17,6 +17,11 @@ It keeps the skeleton (bone names without the "mixamorig" prefix) and the animat
 "Yes", held), the pistol idle and his death. Tracks that never change are dropped, and so are bone moves other than the hips' (Mixamo bones only turn);
 the jogs, walks and sprint have the hips' forward and sideways drift taken out so they run on the spot. How fast each
 of them travels (from how far a planted foot slides back) goes in the file's extras, so the game can match his stride.
+
+With --pants and --shoe he also wears bright orange cargo pants ("Cargo Pants" by Alexandru Jardan, CC BY 4.0) and black
+sneakers ("Shoe" by adityajaiswal9968, CC BY 4.0) fitted to his body, each a mesh of its own on his skeleton (see their
+sections below). The shoes need fast_simplification (pip) and the lines below run without -I so PYTHONPATH counts:
+  PYTHONPATH=<numpy, Pillow, fast_simplification> python3 -P tools/redline_model.py survivor.glb assets/redline.glb --pants cargo_pants.glb --shoe shoe.glb
 """
 import json, struct, sys, io
 import numpy as np
@@ -28,7 +33,7 @@ b = open(src, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]; j = json.load
 CT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
-def read(i):
+def read(i, j=j, BIN=BIN):
     a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; dt = np.dtype(CT[a['componentType']]); n = NC[a['type']]
     off = v.get('byteOffset', 0) + a.get('byteOffset', 0); stride = v.get('byteStride', dt.itemsize * n)
     raw = np.frombuffer(BIN, dtype=np.uint8, count=stride * (a['count'] - 1) + dt.itemsize * n, offset=off)
@@ -186,8 +191,8 @@ vy = 0.9355 - 0.011 * (th / 1.2) ** 2
 visor = head & (np.abs(th) < 1.25) & (np.abs(Y - vy) < 0.0115) & (Z > -0.02)
 paint(visor, RED)
 paint(visor & (Y - vy > 0.004), RED_HI)
-# the sneakers
-for sd in (1, -1):
+# the sneakers (painted on unless he wears real ones: --shoe)
+for sd in (() if '--shoe' in sys.argv else (1, -1)):
     ft, tb = JP['LeftFoot' if sd > 0 else 'RightFoot'], JP['LeftToeBase' if sd > 0 else 'RightToeBase']
     shoe = (np.sign(X) == sd) & (Y < 0.108) & (np.abs(X) > 0.03) & ~((grp == 1) | (grp == 4))
     paint(shoe, RED)
@@ -275,6 +280,264 @@ for a in j['animations']:
     anims.append((a['name'], tracks))
 print('clips', len(anims), 'speeds', {k: round(v, 3) for k, v in speeds.items()}, 'dirs', dirs)
 
+# ---------------------------------------------------------------- sneakers (--shoe <glb>)
+# "Shoe" by adityajaiswal9968 (Sketchfab, CC BY 4.0): one low-top sneaker (a left one, toe +z), in five parts: sole,
+# upper, laces, lace tips and lining. The laces are thinned out to a lighter mesh, and each part is given one flat colour (black canvas
+# upper, white sole and laces; the upper's texture is only canvas grain and a maker's logo, so it isn't kept). It is
+# turned, sized and placed on each of his feet (mirrored for the right one): heel to toe along his foot, a little longer
+# and wider than it, sole on the ground. It takes the skin weights of his foot around it, and the parts of his bare
+# feet inside it are left out.
+SHOE = sys.argv[sys.argv.index('--shoe') + 1] if '--shoe' in sys.argv else None
+SHOE_MESH = None
+def _qm(q):
+    x, y, z, w = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+def _loc(n):
+    if 'matrix' in n: return np.array(n['matrix'], np.float64).reshape(4, 4).T
+    M = np.eye(4); M[:3, :3] = _qm(n.get('rotation', [0, 0, 0, 1])) * np.array(n.get('scale', [1, 1, 1])); M[:3, 3] = n.get('translation', [0, 0, 0]); return M
+if SHOE:
+    import fast_simplification
+    sb = open(SHOE, 'rb').read(); sjl = struct.unpack('<I', sb[12:16])[0]; sj = json.loads(sb[20:20 + sjl]); SBIN = sb[20 + sjl + 8:]
+    spar = {}
+    for i, n in enumerate(sj['nodes']):
+        for c in n.get('children', []): spar[c] = i
+    CANVAS, WHITE_, BLACK_ = (0.10, 0.10, 0.11), (0.94, 0.94, 0.93), (0.04, 0.04, 0.04)
+    SP_, SI_, SC_ = [], [], []
+    for i, n in enumerate(sj['nodes']):
+        if 'mesh' not in n: continue
+        W = _loc(n); k = i
+        while k in spar: k = spar[k]; W = _loc(sj['nodes'][k]) @ W
+        for prm in sj['meshes'][n['mesh']]['primitives']:
+            p0 = read(prm['attributes']['POSITION'], sj, SBIN).astype(np.float64) @ W[:3, :3].T + W[:3, 3]
+            f0 = read(prm['indices'], sj, SBIN).reshape(-1, 3).astype(np.int64)
+            mt = sj['materials'][prm.get('material', 0)]['pbrMetallicRoughness']
+            c = CANVAS if 'baseColorTexture' in mt else tuple(mt.get('baseColorFactor', [1, 1, 1, 1])[:3])
+            if min(c) > 0.9: c = WHITE_
+            elif max(c) < 0.02: c = BLACK_
+            if len(f0) > 6000: p0, f0 = fast_simplification.simplify(p0, f0, target_reduction=1 - 1200 / len(f0))   # (the laces: 10 000 triangles)
+            SI_.append(np.asarray(f0, np.int64) + sum(len(x) for x in SP_)); SP_.append(np.asarray(p0, np.float64)); SC_.append(np.repeat(np.array([c]), len(p0), 0))
+    SPp = np.concatenate(SP_); SIp = np.concatenate(SI_); SCp = np.concatenate(SC_)   # (kept as shown: the game draws colours as they are given, as it does the suit's texture)
+    lo, hi = SPp.min(0), SPp.max(0); slen, swid = hi[2] - lo[2], hi[0] - lo[0]
+    U0, V0, H0 = SPp[:, 0] - (lo[0] + hi[0]) / 2, SPp[:, 2] - lo[2], SPp[:, 1] - lo[1]   # across, heel to toe, up
+    fw = lambda pats: sum(WE[:, k] * np.array([any(t in n for t in pats) for n in names])[JO[:, k]] for k in range(4))
+    S_P, S_N, S_C, S_J, S_W, S_I = [], [], [], [], [], []
+    drop = np.zeros(len(P), bool)
+    for sd, LR in ((1, 'Left'), (-1, 'Right')):
+        footw = fw([LR + 'Foot', LR + 'Toe'])
+        F = P[(footw > 0.5) & (P[:, 1] < JP[LR + 'Foot'][1] + 0.02)]
+        te = JP.get(LR + 'Toe_End', JP[LR + 'ToeBase']); d = np.array([te[0] - JP[LR + 'Foot'][0], 0, te[2] - JP[LR + 'Foot'][2]]); d /= np.linalg.norm(d)
+        pp = np.array([d[2], 0, -d[0]])                   # across his foot, towards his left
+        a, c2 = F @ d, F @ pp; L = a.max() - a.min(); Wd = c2.max() - c2.min()
+        s = L * 1.08 / slen; sx = max(s, Wd * 1.18 / swid)
+        heel = d * (a.min() - 0.03 * L) + pp * ((c2.max() + c2.min()) / 2)
+        u = U0 * sd                                       # (the right shoe is the left one mirrored)
+        X = heel[None] + d[None] * (V0 * s)[:, None] + pp[None] * (u * sx)[:, None]; X[:, 1] = H0 * s
+        tri = SIp if sd > 0 else SIp[:, ::-1]
+        # his bare foot inside the shoe is left out (it would poke through the canvas)
+        collar = np.percentile(X[:, 1], 99)
+        inside = (footw > 0.5) & (P[:, 1] < collar - 0.012)
+        drop |= inside
+        # skin weights from his foot and ankle around it
+        FM = (fw([LR + 'Foot', LR + 'Toe', LR + 'Leg']) > 0.5) & (P[:, 1] < 0.16) & (np.sign(P[:, 0]) == sd)
+        FP, FJ, FW = P[FM], JO[FM], WE[FM]
+        acc = np.zeros((len(X), len(names)))
+        for s0 in range(0, len(X), 1024):
+            d2 = ((X[s0:s0 + 1024, None] - FP[None]) ** 2).sum(-1); o = np.argpartition(d2, 5, 1)[:, :6]; wv = 1 / (np.sqrt(np.take_along_axis(d2, o, 1)) + 0.004)
+            for c in range(6):
+                for k in range(4): np.add.at(acc, (np.arange(s0, s0 + len(o)), FJ[o[:, c], k]), FW[o[:, c], k] * wv[:, c])
+        J4 = np.argsort(-acc, 1)[:, :4]; W4 = np.take_along_axis(acc, J4, 1); W4 /= np.maximum(W4.sum(1, keepdims=True), 1e-12)
+        S_I.append(tri + sum(len(x) for x in S_P)); S_P.append(X); S_C.append(SCp); S_J.append(J4); S_W.append(W4)
+        print('shoe', LR, 'foot length', round(L, 3), 'width', round(Wd, 3), 'scale', round(s, 5), round(sx, 5), 'collar', round(collar, 3))
+    SX = np.concatenate(S_P); SXI = np.concatenate(S_I); SXC = np.concatenate(S_C); SXJ = np.concatenate(S_J); SXW = np.concatenate(S_W)
+    # creased normals: each corner gets its own copy per sharp edge (faces more than 40 degrees apart are not smoothed)
+    fn = np.cross(SX[SXI[:, 1]] - SX[SXI[:, 0]], SX[SXI[:, 2]] - SX[SXI[:, 0]])
+    fu = fn / np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-15)
+    corner_v = SXI.reshape(-1); corner_f = np.repeat(np.arange(len(SXI)), 3)
+    _, grp_ = np.unique(np.round(SX / 1e-6).astype(np.int64), axis=0, return_inverse=True); cg = grp_.ravel()[corner_v]
+    order = np.argsort(cg, kind='stable'); cn = np.zeros((len(corner_v), 3)); cosT = np.cos(np.radians(40))
+    starts = np.r_[0, np.nonzero(np.diff(cg[order]))[0] + 1, len(order)]
+    for g0, g1 in zip(starts[:-1], starts[1:]):
+        cc = order[g0:g1]; fus = fu[corner_f[cc]]; fns = fn[corner_f[cc]]
+        m = (fus @ fus.T) > cosT; cn[cc] = m @ fns
+    cn /= np.maximum(np.linalg.norm(cn, axis=1, keepdims=True), 1e-15)
+    key = np.concatenate([corner_v[:, None].astype(np.float64), np.round(cn * 64)], 1)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+    sv = corner_v[first]
+    SHOE_MESH = (SX[sv], cn[first], SXC[sv], SXJ[sv], SXW[sv], inv.reshape(-1, 3))
+    print('shoes: corners', len(sv), 'triangles', len(SXI), '; his bare feet left out', int(drop.sum()), 'corners')
+    keep_t = ~drop[IDX].all(1)
+    IDX = IDX[keep_t]
+
+# ---------------------------------------------------------------- bright orange cargo pants (--pants <glb>)
+# "Cargo Pants" by Alexandru Jardan (Sketchfab, CC BY 4.0): a static model in metres, front +z like him. Its pieces (the
+# trousers, pockets, flaps and belt loops) are joined into one mesh and fitted to his legs and hips: heights are matched
+# at the hem, crotch and waist, each leg follows his leg (centred on it, turned out as his legs are) and every slice is
+# widened where his body is wider than the trousers would be at his size, with a little room. Anything still inside him
+# is pushed out to just outside his skin (the pockets go along with the cloth under them), and each corner takes the
+# skin weights of the closest parts of his hips and legs so the trousers move with him. Their own fabric texture is
+# recoloured bright orange (the stitching and seams kept, the folds of the normal map shaded in).
+PANTS = sys.argv[sys.argv.index('--pants') + 1] if '--pants' in sys.argv else None
+PANTS_MESH = None
+if PANTS:
+    ORANGE = np.array([1.0, 0.33, 0.0])             # bright orange (as shown in the game, after its cel-shading)
+    pb = open(PANTS, 'rb').read(); pjl = struct.unpack('<I', pb[12:16])[0]; pj = json.loads(pb[20:20 + pjl]); PB = pb[20 + pjl + 8:]
+    def _qm(q):
+        x, y, z, w = q
+        return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    def _loc(n):
+        if 'matrix' in n: return np.array(n['matrix'], np.float64).reshape(4, 4).T
+        M = np.eye(4); M[:3, :3] = _qm(n.get('rotation', [0, 0, 0, 1])) * np.array(n.get('scale', [1, 1, 1])); M[:3, 3] = n.get('translation', [0, 0, 0]); return M
+    ppar = {}
+    for i, n in enumerate(pj['nodes']):
+        for c in n.get('children', []): ppar[c] = i
+    QP, QN, QU, QI, QK = [], [], [], [], []
+    for i, n in enumerate(pj['nodes']):
+        if 'mesh' not in n: continue
+        W = _loc(n); k = i
+        while k in ppar: k = ppar[k]; W = _loc(pj['nodes'][k]) @ W
+        for prm in pj['meshes'][n['mesh']]['primitives']:
+            a = prm['attributes']; p0 = read(a['POSITION'], pj, PB).astype(np.float64); n0 = read(a['NORMAL'], pj, PB).astype(np.float64)
+            nm3 = np.linalg.inv(W[:3, :3]).T; n1 = n0 @ nm3.T; n1 /= np.maximum(np.linalg.norm(n1, axis=1, keepdims=True), 1e-12)
+            QI.append(read(prm['indices'], pj, PB).reshape(-1, 3).astype(np.int64) + sum(len(x) for x in QP))
+            QP.append(p0 @ W[:3, :3].T + W[:3, 3]); QN.append(n1); QU.append(read(a['TEXCOORD_0'], pj, PB).astype(np.float64)); QK.append(np.full(len(p0), len(QK)))
+    QK = np.concatenate(QK); main = int(np.bincount(QK).argmax())
+    QP = np.concatenate(QP); QN = np.concatenate(QN); QU = np.concatenate(QU); QI = np.concatenate(QI)
+    QK = (QK != main)                                  # True for the pockets, flaps and loops sewn onto the trousers
+    QM = QP[~QK]
+    # its hem, crotch and waist, and his
+    hemP, waistP = QM[:, 1].min(), QM[:, 1].max()
+    ys = np.arange(hemP, waistP, 0.004); crotchP = next(y for y in ys if (np.abs(QM[np.abs(QM[:, 1] - y) < 0.006, 0]) < 0.012).any())
+    armw = sum(WE[:, k] * np.array([('Arm' in n or 'Hand' in n or n in ('Head', 'HeadTop_End', 'Neck')) for n in names])[JO[:, k]] for k in range(4))
+    BM = (armw < 0.02) & (P[:, 1] < 0.8)               # his hips and legs (not the hands hanging beside them)
+    PB_ = P[BM]
+    crotchB = next(y for y in np.arange(0.3, 0.6, 0.003) if (np.abs(PB_[np.abs(PB_[:, 1] - y) < 0.004, 0]) < 0.006).any())
+    hemB = JP['LeftFoot'][1] + (0.0 if SHOE_MESH else 0.012); waistB = JP['Hips'][1] + 0.62 * (JP['Spine'][1] - JP['Hips'][1])
+    print('pants: hem/crotch/waist', round(hemP, 3), round(crotchP, 3), round(waistP, 3), '-> his', round(hemB, 3), round(crotchB, 3), round(waistB, 3))
+    xp, xb = [hemP, crotchP, waistP], [hemB, crotchB, waistB]
+    def fy(y):   # heights: piecewise straight, carried on past both ends
+        r = np.interp(y, xp, xb)
+        r = np.where(y < hemP, hemB + (y - hemP) * (crotchB - hemB) / (crotchP - hemP), r)
+        return np.where(y > waistP, waistB + (y - waistP) * (waistB - crotchB) / (waistP - crotchP), r)
+    kU = (crotchB - hemB) / (crotchP - hemP)           # its own size at his height
+    # slices: the middle and half-size of each leg (below the crotch) and of the hips (above), his and its
+    def slices(Q, lo, hi, cr, step):
+        H = np.arange(lo, hi + step, step); out = {s: np.zeros((len(H), 4)) for s in (-1, 0, 1)}
+        for t, y in enumerate(H):
+            sl = Q[np.abs(Q[:, 1] - y) < step * 0.8]
+            for s in (-1, 0, 1):
+                q = sl if s == 0 else sl[sl[:, 0] * s > 0]
+                if len(q) < 3: out[s][t] = np.nan; continue
+                x0, x1, z0, z1 = q[:, 0].min(), q[:, 0].max(), q[:, 2].min(), q[:, 2].max()
+                out[s][t] = ((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2)
+        for s in out:   # (empty slices past either end take the nearest measured one)
+            ok = ~np.isnan(out[s][:, 0])
+            for c in range(4): out[s][:, c] = np.interp(H, H[ok], out[s][ok, c])
+        return H, out
+    Hb, SB = slices(PB_, hemB - 0.05, waistB + 0.05, crotchB, 0.008)
+    Hp, SP = slices(QM, hemP - 0.02, waistP + 0.02, crotchP, 0.012)
+    def at(H, S, y, s, c):
+        return np.interp(y, H, S[s][:, c])
+    y1 = fy(QP[:, 1]); side = np.where(QP[:, 0] >= 0, 1, -1)
+    EASE = 1.18
+    def smooth_k(H, kk, r=3):
+        k2 = np.convolve(np.pad(kk, r, mode='edge'), np.ones(2 * r + 1) / (2 * r + 1), 'valid'); return k2
+    # leg zone and hip zone, each mapped on its own, blended across the crotch
+    Xo = np.zeros_like(QP)
+    for zone in ('leg', 'hip'):
+        R = np.zeros_like(QP)
+        for s in ((-1, 1) if zone == 'leg' else (0,)):
+            m = (side == s) if s else np.ones(len(QP), bool)
+            # how much wider than its own size each slice must be to fit him with room, smoothed up and down
+            kx = np.maximum(kU, EASE * np.maximum(SB[s][:, 2], 1e-3) / np.maximum(np.interp(np.interp(Hb, xb, xp), Hp, SP[s][:, 2]), 1e-3))
+            kz = np.maximum(kU, EASE * np.maximum(SB[s][:, 3], 1e-3) / np.maximum(np.interp(np.interp(Hb, xb, xp), Hp, SP[s][:, 3]), 1e-3))
+            kx, kz = np.minimum(kx, 2.2 * kU), np.minimum(kz, 2.2 * kU)
+            if zone == 'leg':   # (above the crotch his "leg" slice is half his hips: hold the leg's last width there)
+                below = Hb <= crotchB; kx[~below] = kx[below][-1]; kz[~below] = kz[below][-1]
+            kx, kz = smooth_k(Hb, kx), smooth_k(Hb, kz)
+            yy = y1[m]; yp = QP[m, 1]
+            if zone == 'leg':   # (and the middle of each leg carries on straight up past the crotch)
+                yb = np.minimum(yy, crotchB - 0.004); ypc = np.minimum(yp, crotchP - 0.006)
+            else: yb, ypc = yy, yp
+            cxp, czp = at(Hp, SP, ypc, s, 0), at(Hp, SP, ypc, s, 1); cxb, czb = at(Hb, SB, yb, s, 0), at(Hb, SB, yb, s, 1)
+            if zone == 'hip': cxp = cxb = 0
+            R[m, 0] = cxb + (QP[m, 0] - cxp) * np.interp(yy, Hb, kx)
+            R[m, 2] = czb + (QP[m, 2] - czp) * np.interp(yy, Hb, kz)
+        R[:, 1] = y1
+        wl = np.clip((crotchP + 0.06 - QP[:, 1]) / 0.12, 0, 1); wl = wl * wl * (3 - 2 * wl)   # 1 in the legs, 0 at the hips
+        Xo += R * (wl if zone == 'leg' else 1 - wl)[:, None]
+    Q1 = Xo
+    # corners that share a place (seams), and the neighbours along the cloth
+    _, QG = np.unique(np.round(QP / 1e-5).astype(np.int64), axis=0, return_inverse=True); QG = QG.ravel()
+    def nearest(A, B, k=1):   # indices (and squared distances) of the k closest rows of B for each row of A
+        ii = np.zeros((len(A), k), np.int64); dd = np.zeros((len(A), k))
+        for s0 in range(0, len(A), 256):
+            a_ = A[s0:s0 + 256]; d2 = (a_ * a_).sum(1)[:, None] - 2 * a_ @ B.T + (B * B).sum(1)[None]
+            o = np.argpartition(d2, k - 1, axis=1)[:, :k] if k > 1 else d2.argmin(1)[:, None]
+            dd[s0:s0 + 256] = np.maximum(np.take_along_axis(d2, o, 1), 0); ii[s0:s0 + 256] = o
+        return ii, dd
+    BN = N[BM] / np.maximum(np.linalg.norm(N[BM], axis=1, keepdims=True), 1e-9)
+    OB, ON = PB_, BN
+    if SHOE_MESH:   # (the hems also clear the sneakers)
+        sk = SHOE_MESH[0][:, 1] > 0.035   # (their upper part and laces: what the hems rest on)
+        OB = np.concatenate([PB_, SHOE_MESH[0][sk]]); ON = np.concatenate([BN, SHOE_MESH[1][sk]])
+    MARGIN = 0.007
+    def push(X, iters=4):
+        D = np.zeros_like(X)
+        for _ in range(iters):
+            ii, _d = nearest(X + D, OB, 3)
+            nb = ON[ii].mean(1); nb /= np.maximum(np.linalg.norm(nb, axis=1, keepdims=True), 1e-9); bp = OB[ii].mean(1)
+            dep = ((X + D - bp) * nb).sum(1); need = np.clip(MARGIN - dep, 0, None)
+            D += nb * need[:, None]
+            # the same move for every copy of a seam corner, and smoothed a little along the cloth
+            acc = np.zeros((QG.max() + 1, 3)); np.add.at(acc, QG, D); cnt = np.bincount(QG); Dg = acc / cnt[:, None]
+            nbr = np.zeros((QG.max() + 1, 3)); nc = np.zeros(QG.max() + 1)
+            for e0, e1 in ((0, 1), (1, 2), (2, 0)):
+                a0, a1 = QG[QI[:, e0]], QG[QI[:, e1]]
+                np.add.at(nbr, a0, Dg[a1]); np.add.at(nbr, a1, Dg[a0]); np.add.at(nc, a0, 1); np.add.at(nc, a1, 1)
+            Dn = nbr / np.maximum(nc, 1)[:, None]
+            Dg = np.where((np.linalg.norm(Dn, axis=1) > np.linalg.norm(Dg, axis=1))[:, None], 0.5 * (Dg + Dn), Dg)
+            D = Dg[QG]
+        return D
+    D = push(Q1)
+    # the pockets, flaps and loops ride on the cloth under them (and never sink into it)
+    ii, _d = nearest(Q1[QK], Q1[~QK]); Dm = D[~QK][ii[:, 0]]
+    D[QK] = np.where((np.linalg.norm(Dm, axis=1) > np.linalg.norm(D[QK], axis=1))[:, None], Dm, D[QK])
+    Q2 = Q1 + D
+    print('pants: corners', len(Q2), 'pushed out', int((np.linalg.norm(D, axis=1) > 1e-4).sum()), 'most', round(float(np.linalg.norm(D, axis=1).max()), 4))
+    # normals: its own, turned as the cloth around each corner turned
+    def gnorm(X):
+        fa = np.cross(X[QI[:, 1]] - X[QI[:, 0]], X[QI[:, 2]] - X[QI[:, 0]]); acc = np.zeros((QG.max() + 1, 3))
+        for c in range(3): np.add.at(acc, QG[QI[:, c]], fa)
+        acc /= np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-12); return acc[QG]
+    n0, n1 = gnorm(QP), gnorm(Q2)
+    flip = ((n0 * QN).sum(1) < 0)[:, None]; n0 = np.where(flip, -n0, n0); n1 = np.where(flip, -n1, n1)
+    Qn = QN + (n1 - n0); Qn /= np.maximum(np.linalg.norm(Qn, axis=1, keepdims=True), 1e-9)
+    # skin weights: the six closest corners of his hips and legs, nearer ones counting more
+    ii, dd = nearest(Q2, PB_, 6); wv = 1 / (np.sqrt(dd) + 0.004)
+    BJ, BW = JO[BM], WE[BM]; acc = np.zeros((len(Q2), len(names)))
+    for c in range(6):
+        for k in range(4): np.add.at(acc, (np.arange(len(Q2)), BJ[ii[:, c], k]), BW[ii[:, c], k] * wv[:, c])
+    QJ = np.argsort(-acc, 1)[:, :4]; QW = np.take_along_axis(acc, QJ, 1); QW /= np.maximum(QW.sum(1, keepdims=True), 1e-12)
+    # its fabric, bright orange: the brightness of its own texture around its average, with the normal map's folds
+    def pimg(ti):
+        v = pj['bufferViews'][pj['images'][pj['textures'][ti]['source']]['bufferView']]
+        return Image.open(io.BytesIO(bytes(PB[v.get('byteOffset', 0):][:v['byteLength']]))).convert('RGB')
+    pm = pj['materials'][0]; TR = 1024
+    base = np.asarray(pimg(pm['pbrMetallicRoughness']['baseColorTexture']['index']).resize((TR, TR), Image.LANCZOS), np.float64) / 255
+    L = base @ np.array([0.299, 0.587, 0.114]); L = L / np.median(L)
+    shade = np.clip(L, 0.72, 1.4)
+    if 'normalTexture' in pm:
+        nz = np.asarray(pimg(pm['normalTexture']['index']).resize((TR, TR), Image.LANCZOS), np.float64)[..., 2] / 255 * 2 - 1
+        shade = shade * (0.72 + 0.28 * np.clip(nz, 0, 1) ** 2)
+    col = np.where(shade[..., None] <= 1, ORANGE[None, None] * shade[..., None], ORANGE + (1 - ORANGE) * np.clip(shade[..., None] - 1, 0, 1) * 0.8)
+    pimgo = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8))
+    buf = io.BytesIO(); pimgo.save(buf, 'JPEG', quality=85); PTEX = buf.getvalue(); pimgo.save(out + '.pants.png')
+    print('pants texture bytes', len(PTEX))
+    PANTS_MESH = (Q2, Qn, QU, QJ, QW, QI)
+    # his legs and hips under them sit a few millimetres further in, so they never show through the cloth as he moves
+    tk = BM * ((P[:, 1] - hemB - 0.01) / 0.012).clip(0, 1) * ((waistB - 0.01 - P[:, 1]) / 0.012).clip(0, 1)
+    P = P - N * (0.004 * tk)[:, None]
+
 # ---------------------------------------------------------------- write the file
 blob = bytearray(); views = []; accs = []
 def add(arr, target=None, typ=None, ctype=5126, norm=False, mm=False):
@@ -319,6 +582,30 @@ G = {'asset': {'version': '2.0', 'generator': 'FortDay tools/redline_model.py',
      'images': [{'bufferView': iTexView, 'mimeType': 'image/jpeg'}],
      'skins': [{'joints': [jmap[k] for k in joints], 'inverseBindMatrices': iIBM}],
      'animations': [], 'extras': {'speeds': speeds}}
+if PANTS_MESH:   # the trousers: a second mesh on the same skeleton, with their own orange fabric
+    Q2, Qn, QU, QJ, QW, QI = PANTS_MESH
+    a = {'POSITION': add(Q2.astype(np.float32), 34962, 'VEC3', mm=True), 'NORMAL': add(Qn.astype(np.float32), 34962, 'VEC3'),
+         'TEXCOORD_0': add(QU.astype(np.float32), 34962, 'VEC2'), 'JOINTS_0': add(QJ.astype(np.uint8), 34962, 'VEC4', 5121),
+         'WEIGHTS_0': add(np.round(QW * 255).clip(0, 255).astype(np.uint8), 34962, 'VEC4', 5121, norm=True)}
+    ii = add(QI.reshape(-1).astype(np.uint16 if len(Q2) < 65536 else np.uint32), 34963, 'SCALAR', 5123 if len(Q2) < 65536 else 5125)
+    while len(blob) % 4: blob.append(0)
+    o2 = len(blob); blob.extend(PTEX); views.append({'buffer': 0, 'byteOffset': o2, 'byteLength': len(PTEX)})
+    G['images'].append({'bufferView': len(views) - 1, 'mimeType': 'image/jpeg'})
+    G['textures'].append({'source': 1, 'sampler': 1}); G['samplers'].append({'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497})
+    G['materials'].append({'name': 'redline_pants', 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': {'index': 1}, 'metallicFactor': 0, 'roughnessFactor': 0.85}})
+    G['meshes'].append({'name': 'RedlinePants', 'primitives': [{'attributes': a, 'indices': ii, 'material': 1}]})
+    nodes.append({'name': 'RedlinePants', 'mesh': 1, 'skin': 0}); nodes[0]['children'].append(len(nodes) - 1)
+    G['asset']['extras']['pants'] = 'Cargo Pants by Alexandru Jardan (Sketchfab), CC BY 4.0, recoloured orange for FortDay'
+if SHOE_MESH:   # the sneakers: one more mesh on the skeleton, coloured part by part
+    X, Xn, Xc, XJ, XW, XI = SHOE_MESH
+    a = {'POSITION': add(X.astype(np.float32), 34962, 'VEC3', mm=True), 'NORMAL': add(Xn.astype(np.float32), 34962, 'VEC3'),
+         'COLOR_0': add(Xc.astype(np.float32), 34962, 'VEC3'), 'JOINTS_0': add(XJ.astype(np.uint8), 34962, 'VEC4', 5121),
+         'WEIGHTS_0': add(np.round(XW * 255).clip(0, 255).astype(np.uint8), 34962, 'VEC4', 5121, norm=True)}
+    ii = add(XI.reshape(-1).astype(np.uint16 if len(X) < 65536 else np.uint32), 34963, 'SCALAR', 5123 if len(X) < 65536 else 5125)
+    G['materials'].append({'name': 'redline_shoes', 'doubleSided': True, 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}})
+    G['meshes'].append({'name': 'RedlineShoes', 'primitives': [{'attributes': a, 'indices': ii, 'material': len(G['materials']) - 1}]})
+    nodes.append({'name': 'RedlineShoes', 'mesh': len(G['meshes']) - 1, 'skin': 0}); nodes[0]['children'].append(len(nodes) - 1)
+    G['asset']['extras']['shoes'] = 'Shoe by adityajaiswal9968 (Sketchfab), CC BY 4.0, recoloured (logo left out) for FortDay'
 for name, tracks in anims:
     samplers, channels = [], []
     for (tn, path), (T, V) in tracks.items():
