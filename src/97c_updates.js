@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-13T16:23Z', kind: 'small', title: "Redline's jacket swooshes as he moves", notes: [
+    "Redline's red puffer jacket now swings as he moves: the bottom trails out behind him when he runs and the open front flaps out.",
+    'It swings out to the side when he strafes or turns, lifts while he falls, and sways back and forth for a moment after he stops.',
+  ] },
   { date: '2026-12-12T20:14Z', kind: 'small', title: 'Redline has a whole new look', notes: [
     'Redline, the dev skin, is a new character: black dreads with golden orange tips, dark glasses and a gold chain.',
     'He wears a red puffer jacket with a black 999 in a white circle on the back, over a black tee, with black pants and red sneakers with white soles.',

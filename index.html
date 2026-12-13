@@ -1694,7 +1694,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1212-2011';
+const BUILD_ID = '1213-1618';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -10745,7 +10745,8 @@ const GrinchModel = Object.assign(Object.create(ElfModel), {
 //  back over a black tee, a gold chain, black pants and red sneakers with white soles (assets/redline.glb, made by
 //  tools/redline_model.py --model: the uploaded CC BY model by kylenlanghamrap credited in Settings, moved by the tool onto
 //  the skeleton of the uploaded "Realistic Male Character - Survivor" by alveszzf93, whose animations he uses, and
-//  coloured; the jacket is a mesh of its own with its own texture).
+//  coloured; the jacket is a mesh of its own with its own texture). His jacket swings as he moves (swing, swayCoat): its
+//  lower half trails behind him, the open front flaps out when he runs, and it sways for a moment after he stops.
 //  He moves with his own animations from that file wherever it has one: standing, walking, jogging in eight directions,
 //  sprinting, in the air, landing, and falling when he is eliminated. His arms swing with his own run while he carries
 //  the pickaxe (it goes along in his hand). With a gun or an item in his hands his arms reach for it the way everyone's do
@@ -10794,6 +10795,25 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
       this.strS[i] = s; this.strD[i] = new THREE.Vector3(e[best * 4] / k - (best === 0), e[best * 4 + 1] / k - (best === 1), e[best * 4 + 2] / k - (best === 2)).normalize();
     }
     for (let i = 0; i < this.N; i++) if (this.par[i] >= 0 && this.strS[this.par[i]]) this.strBy[i] = this.par[i];   // (the bone whose stretch moves this one)
+    this.coat = this.wear.findIndex(w => w && w.map); if (this.coat > 0) this.swayMarks(this.geos[this.coat]);
+  },
+  // how much each corner of his jacket swings (its lowest edge most, nothing from the chest up, nothing on the sleeves),
+  // and how much it flaps open at the front, - to his right and + to his left (fdSw: [swing, flap])
+  swayMarks(g) {
+    const ps = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = ps.count, ss = x => x * x * (3 - 2 * x);
+    if (!si || !sw) return;
+    _rlM.copy(this.inv[this.idx.Spine2]).invert().decompose(_rlV, _rlQ, _rlS);   // (where his chest bone sits, as made)
+    const s2 = _rlV.clone(), sa = sw.array, sc = sw.normalized ? (sa instanceof Uint8Array ? 255 : sa instanceof Uint16Array ? 65535 : 1) : 1;
+    const armW = v => { let x = 0; for (let k = 0; k < 4; k++) if (this.isArm[si.array[v * 4 + k]]) x += sa[v * 4 + k] / sc; return clamp(x, 0, 1); };
+    let y0 = Infinity; for (let v = 0; v < n; v++) if (armW(v) < 0.2) y0 = Math.min(y0, ps.getY(v));
+    const out = new Float32Array(n * 2), top = s2.y, span = Math.max(0.02, top - y0);
+    for (let v = 0; v < n; v++) {
+      const x = ps.getX(v) - s2.x, y = ps.getY(v), z = ps.getZ(v) - s2.z, free = Math.pow(1 - armW(v), 2);
+      const k = Math.pow(ss(clamp((top - y) / span, 0, 1)), 1.4) * free;
+      const front = ss(clamp((z - 0.01) / 0.06, 0, 1)), open = 1 - ss(clamp(Math.abs(x) / 0.17, 0, 1));
+      out[v * 2] = k; out[v * 2 + 1] = k * front * open * Math.sign(x);
+    }
+    g.setAttribute('fdSw', new THREE.BufferAttribute(out, 2));
   },
   attach(R) {
     JuiceModel.attach.call(this, R);
@@ -10802,19 +10822,72 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     J.meshes.forEach((m, i) => {
       const w = this.wear && this.wear[i]; if (!w) return;
       m.material = new THREE.MeshLambertMaterial({ map: w.map, vertexColors: w.vc, skinning: true, side: THREE.DoubleSide }); J.wear.push(m.material);
+      if (i === this.coat && m.geometry.attributes.fdSw) this.swayCoat(J, m);
     });
     J.w = {}; J.t = {}; J.wo = 0; J.wa = 0; J.ph = 0; J.sprK = 0; J.air = 0; J.land = 0; J.dead = false; J.last = 0; J.yaw = 0;
+  },
+  // his jacket swings: its lower half is pushed about on top of where his bones put it (on the graphics card, so it costs
+  // nothing), and its outline gets the same push so the two stay together
+  swayCoat(J, m) {
+    const U = J.sw = { o: { value: new THREE.Vector4() }, p: { value: new THREE.Vector3() }, f: { value: 0 }, v: new THREE.Vector4(), yaw: null, ph: 0 };
+    const patch = sh => {
+      sh.uniforms.fdSwO = U.o; sh.uniforms.fdSwP = U.p; sh.uniforms.fdSwF = U.f;
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform vec4 fdSwO;\nuniform vec3 fdSwP;\nuniform float fdSwF;\nattribute vec2 fdSw;\nvoid main() {')
+        .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  if ( fdSw.x > 0.0 ) {
+    vec2 fdR = transformed.xz - fdSwP.xz; float fdRl = length( fdR ); vec2 fdRh = fdRl > 1e-4 ? fdR / fdRl : vec2( 0.0 );
+    float fdOl = length( fdSwO.xz ), fdK = fdSw.x * ( fdOl > 1e-5 ? smoothstep( -0.35, 1.0, dot( fdRh, fdSwO.xz / fdOl ) ) : 0.0 );
+    transformed.xz += fdSwO.xz * fdK + fdRh * fdSwO.w * fdSw.x;
+    transformed.y += fdOl * 0.45 * fdK + fdSwO.w * 0.4 * fdSw.x + fdSwO.y * fdSw.x;
+    transformed.x += fdSw.y * fdSwF; transformed.y += abs( fdSw.y ) * fdSwF * 0.35;
+  }`);
+    };
+    m.material.onBeforeCompile = patch;   // (the cel shading adds its bands on top of this, src/79z_toon.js)
+    const ink = J.swInk = new THREE.MeshBasicMaterial({ color: TOON_INK, side: THREE.BackSide, skinning: true, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 24 });
+    ink.onBeforeCompile = sh => { Toon.ink().onBeforeCompile(sh); patch(sh); };
+    ink.customProgramCacheKey = () => 'fdInkSway';
+    const h = new THREE.SkinnedMesh(m.geometry, ink); h.bind(m.skeleton, m.bindMatrix);
+    h.frustumCulled = false; h.castShadow = false; h.receiveShadow = false; h.userData.fdHullOf = m; h.renderOrder = -1;
+    h.onBeforeRender = r => { r.getDrawingBufferSize(Toon._sz); TOON_PX.value.set(TOON_LINE * 2 / Math.max(1, Toon._sz.x), TOON_LINE * 2 / Math.max(1, Toon._sz.y)); };
+    m.add(h); m.userData.fdHull = h;
+  },
+  // the swing itself: a spring that trails behind the way he moves (and flaps the open front out when he runs forward),
+  // swings out as he turns, lifts while he falls, sways a little with every stride, and overshoots when he stops
+  swing(R, a, J, dt) {
+    const U = J.sw; if (!U || !dt) return;
+    const st = R.st, vy = st.vy || 0, cy = Math.cos(vy), sy = Math.sin(vy);
+    const lx = a.vel.x * cy - a.vel.z * sy, lz = a.vel.x * sy + a.vel.z * cy, sp = Math.hypot(lx, lz);
+    const turn = U.yaw == null ? 0 : Math.atan2(Math.sin(vy - U.yaw), Math.cos(vy - U.yaw)) / dt; U.yaw = vy;
+    const run = a.alive && a.onGround ? clamp((sp - 1) / 4, 0, 1) : 0, stride = Math.sin(J.ph * Math.PI * 2) * 0.014 * run;
+    let tx = 0, tz = 0, ty = 0, tw = 0;
+    if (a.alive) {
+      const g = 0.0115, l = Math.min(1, 0.11 / Math.max(1e-4, sp * g));
+      tx = -lx * g * l + clamp(turn * 0.022, -0.06, 0.06) + stride; tz = -lz * g * l;
+      if (!a.onGround) { const fall = clamp(-(a.vel.y || 0), 0, 30); ty = Math.min(0.05, fall * 0.004); tw = Math.min(0.03, fall * 0.002); }
+    }
+    // (a springy pull toward that, about one swing a second, that settles after a couple)
+    const v = U.v, o = U.o.value, kS = 70, kD = 6;
+    for (let t = dt; t > 1e-6; t -= 1 / 60) {
+      const h = Math.min(t, 1 / 60);
+      v.x += ((tx - o.x) * kS - v.x * kD) * h; v.z += ((tz - o.z) * kS - v.z * kD) * h; v.y += ((ty - o.y) * kS - v.y * kD) * h; v.w += ((tw - o.w) * kS - v.w * kD) * h;
+      o.x += v.x * h; o.z += v.z * h; o.y += v.y * h; o.w += v.w * h;
+    }
+    const L = Math.hypot(o.x, o.z); if (L > 0.13) { o.x *= 0.13 / L; o.z *= 0.13 / L; }
+    o.y = clamp(o.y, -0.03, 0.06); o.w = clamp(o.w, -0.01, 0.04);
+    U.f.value = clamp(-o.z * 0.9, 0, 0.07);   // the open front flaps out as the back trails
+    const c = this.idx.Spine1; if (c != null) U.p.value.copy(J.P[c]);
   },
   pose(R, a) {
     const J = R[this.key], now = performance.now(), dt = J.last ? clamp((now - J.last) / 1000, 0, 0.1) : 0; J.last = now;
     this.choose(R, a, J, dt);
     this.blend(R, a, J);
+    this.swing(R, a, J, dt);
     this.packFit(R);
     this.carry(R, J);
     const red = !!(a && a.crawl && a.alive);   // the red glow while knocked down
     for (const m of [J.mat].concat(J.wear)) { m.emissive.setHex(red ? 0x9a0000 : 0); m.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(now / 180) : 1; }
   },
-  detach(R) { const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); ElfModel.detach.call(this, R); },
+  detach(R) { const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); ElfModel.detach.call(this, R); },
   // which of his clips play, how much of each, and how far along; and how much of him moves on his own (wo) and his arms (wa)
   choose(R, a, J, dt) {
     const st = R.st, cy = Math.cos(st.vy || 0), sy = Math.sin(st.vy || 0);
@@ -17402,6 +17475,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-13T16:23Z', kind: 'small', title: "Redline's jacket swooshes as he moves", notes: [
+    "Redline's red puffer jacket now swings as he moves: the bottom trails out behind him when he runs and the open front flaps out.",
+    'It swings out to the side when he strafes or turns, lifts while he falls, and sways back and forth for a moment after he stops.',
+  ] },
   { date: '2026-12-12T20:14Z', kind: 'small', title: 'Redline has a whole new look', notes: [
     'Redline, the dev skin, is a new character: black dreads with golden orange tips, dark glasses and a gold chain.',
     'He wears a red puffer jacket with a black 999 in a white circle on the back, over a black tee, with black pants and red sneakers with white soles.',
