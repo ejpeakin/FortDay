@@ -226,6 +226,7 @@ if BODY:
 # the model's own shoes, red with white soles). The jacket is a mesh of its own with its own texture; everything else is
 # one mesh coloured corner by corner.
 MODEL = sys.argv[sys.argv.index('--model') + 1] if '--model' in sys.argv else None
+HEM_TUCK = 0.08   # (how far below the top of each sneaker his pants hems are cut, as a share of the sneaker's height)
 MODEL_JACKET = None
 if MODEL:
     def _qm2(q):
@@ -430,11 +431,39 @@ if MODEL:
         # where his sole is (its bottom third, a brighter white), and the bits of his pants inside the shoes go (the model's
         # own shoes came higher up his ankle, so the hems reached lower than these collars and poked through at the heel)
         parts[0]['soleK'] = np.concatenate([np.clip((0.33 - (p_[:, 1] - p_[:, 1].min()) / max(np.ptp(p_[:, 1]), 1e-9)) / 0.03, 0, 1) for p_ in NP])
-        q1 = parts[1]; gone = np.zeros(len(q1['I']), bool)
-        for p_ in NP:
-            lo2, hi2 = p_.min(0), p_.max(0); inside = np.all((q1['P'][:, [0, 2]] > lo2[[0, 2]] - 0.004) & (q1['P'][:, [0, 2]] < hi2[[0, 2]] + 0.004), 1) & (q1['P'][:, 1] < hi2[1] - 0.004)
-            gone |= inside[q1['I']].all(1)
-        q1['I'] = q1['I'][~gone]; print('model: pants triangles inside the sneakers left out:', int(gone.sum()))
+        # The hems are cut cleanly, one plane per shoe: fitted to the top of the shoe (higher at the heel, lower toward the
+        # toe, as a collar runs) and a little below it, so the hem tucks just inside the shoe all the way round. A pants
+        # triangle across the plane is cut exactly on it (whole triangles left out made a ragged, zig-zag hem).
+        q1 = parts[1]; s1 = np.full(len(q1['P']), 1.0)
+        for p_, xi in zip(NP, NI):
+            lo2, hi2 = p_.min(0), p_.max(0); h_ = hi2[1] - lo2[1]
+            nr = np.zeros_like(p_); i_ = xi - xi.min(); fn_ = np.cross(p_[i_[:, 1]] - p_[i_[:, 0]], p_[i_[:, 2]] - p_[i_[:, 0]])
+            for k in range(3): np.add.at(nr, i_[:, k], fn_)
+            nr /= np.maximum(np.linalg.norm(nr, axis=1, keepdims=True), 1e-12)
+            top = p_[(nr[:, 1] > 0.6) & (p_[:, 1] > lo2[1] + 0.55 * h_)]
+            A_ = np.c_[top[:, 0], top[:, 2], np.ones(len(top))]; cf = np.linalg.lstsq(A_, top[:, 1], rcond=None)[0]
+            Q1 = q1['P']; near_ = np.all((Q1[:, [0, 2]] > lo2[[0, 2]] - 0.03) & (Q1[:, [0, 2]] < hi2[[0, 2]] + 0.03), 1) & (Q1[:, 1] < hi2[1] + 0.05)
+            cut = Q1[:, 0] * cf[0] + Q1[:, 2] * cf[1] + cf[2] - HEM_TUCK * h_
+            s1 = np.where(near_, np.minimum(s1, Q1[:, 1] - cut), s1)
+            print('model: hem plane', np.round(cf, 4), 'shoe height', round(float(h_), 4), 'pants corners near it', int(near_.sum()))
+        per = [k for k, v in q1.items() if isinstance(v, np.ndarray) and k != 'I' and len(v) == len(q1['P'])]
+        I1 = q1['I']; keep = s1[I1] >= 0; n_in = keep.sum(1); newI = [I1[n_in == 3]]; extra = {k: [] for k in per}; nv = [len(q1['P'])]; memo = {}
+        def mid_(a0, b0):   # (a new corner where the edge from a kept corner a0 to a cut one b0 meets the plane)
+            if (a0, b0) in memo: return memo[(a0, b0)]
+            t = s1[a0] / (s1[a0] - s1[b0])
+            for k in per:
+                v0, v1 = q1[k][a0], q1[k][b0]
+                extra[k].append(v0 + (v1 - v0) * t if k in ('P', 'N', 'UV') else v0)   # (skin weights: the kept corner's)
+            memo[(a0, b0)] = nv[0]; nv[0] += 1; return nv[0] - 1
+        for tri, kp in zip(I1[(n_in > 0) & (n_in < 3)], keep[(n_in > 0) & (n_in < 3)]):
+            r = int(np.argmax(kp)) if kp.sum() == 1 else int(np.argmin(kp)); a0, b0, c0 = tri[r], tri[(r + 1) % 3], tri[(r + 2) % 3]
+            if kp.sum() == 1: newI.append(np.array([[a0, mid_(a0, b0), mid_(a0, c0)]]))
+            else:   # (a0 is the one cut away: a quad of the two kept corners and the two new ones)
+                m1, m2 = mid_(b0, a0), mid_(c0, a0); newI.append(np.array([[b0, c0, m2], [b0, m2, m1]]))
+        for k in per:
+            if extra[k]: q1[k] = np.concatenate([q1[k], np.array(extra[k], dtype=q1[k].dtype)])
+        if 'N' in per: q1['N'] /= np.maximum(np.linalg.norm(q1['N'], axis=1, keepdims=True), 1e-12)
+        q1['I'] = np.concatenate(newI); print('model: pants hems cut: triangles', len(I1), '->', len(q1['I']), 'corners added', nv[0] - len(s1))
         print('model: sneakers', len(X_), 'corners', len(I_), 'triangles (a', 'right' if right_ else 'left', 'shoe, mirrored for the other foot)')
     # colours (as shown in the game: its colours are drawn as they are, with no conversion)
     hx = sys.argv[sys.argv.index('--skin') + 1].lstrip('#') if '--skin' in sys.argv else '5a3825'

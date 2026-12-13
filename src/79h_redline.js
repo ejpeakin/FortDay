@@ -182,11 +182,11 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   detach(R) {
     const pk = R.torsoKit && R.torsoKit.userData.pack; if (pk && pk.userData.q0) { pk.quaternion.copy(pk.userData.q0); pk.userData.q0 = null; }
     const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); this.trailOff(J); ElfModel.detach.call(this, R); },
-  // skydiving: the air pushes his arms and legs up and back, and they shake in it (faster and harder the faster he
-  // falls): each upper arm and thigh swings toward the wind with everything below it, and each forearm and shin
+  // skydiving: the air pushes his arms and legs up and back, and they sway slowly in it (a few times a second, with a
+  // faint ripple on top; harder the faster he falls): each upper arm and thigh swings toward the wind with everything below it, and each forearm and shin
   // flutters on top of that, a beat behind
   flutter(R, a, J) {
-    const P = J.P, Q = J.Q, fall = clamp(-(a.vel.y || 0) / 45, 0, 1.4); if (fall < 0.02) return;
+    const P = J.P, Q = J.Q, fall = clamp(-(a.vel.y || 0) / 45, 0, 1.1); if (fall < 0.02) return;
     if (!this.sub) {   // (each bone with every bone below it)
       this.sub = [];
       for (let i = 0; i < this.N; i++) { const s = []; for (let j = 0; j < this.N; j++) { let p = j; while (p >= 0 && p !== i) p = this.par[p]; if (p === i) s.push(j); } this.sub[i] = s; }
@@ -204,8 +204,8 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     for (const [u, l, e, ph] of RL_FLUTTER) {
       const iu = this.idx[u], il = this.idx[l], ie = this.idx[e]; if (iu == null || il == null || ie == null) continue;
       const leg = u.includes('Leg'), A = (leg ? 0.75 : 1) * fall;
-      turn(iu, il, A * (0.18 + 0.13 * Math.sin(t * 12 + ph) + 0.06 * Math.sin(t * 27 + ph * 2.3)), A * 0.09 * Math.sin(t * 15 + ph * 1.7));
-      turn(il, ie, A * ((leg ? -0.05 : 0.1) + 0.13 * Math.sin(t * 17 + ph + 1.2) + 0.06 * Math.sin(t * 33 + ph)), 0);
+      turn(iu, il, A * (0.2 + 0.06 * Math.sin(t * 3.1 + ph) + 0.02 * Math.sin(t * 7.3 + ph * 2.3)), A * 0.04 * Math.sin(t * 2.3 + ph * 1.7));
+      turn(il, ie, A * ((leg ? -0.04 : 0.08) + 0.045 * Math.sin(t * 3.7 + ph + 1.2) + 0.015 * Math.sin(t * 8.9 + ph)), 0);
     }
   },
   // skydiving: glowing streaks trail up from his hands and feet (and a wide faint one from his chest), white at him,
