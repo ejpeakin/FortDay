@@ -19,6 +19,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-13T19:22Z', kind: 'small', title: 'Redline skydives in style', notes: ['While skydiving, Redline\'s arms and legs push back and shake in the rushing air, harder the faster he falls.', 'Glowing white, cyan and purple streaks trail up from his hands, feet and chest as he dives, and fade away when his glider opens.'] },
   { date: '2026-12-13T19:00Z', kind: 'fix', title: 'Running stays on the ground', notes: ['Every skin used to bound high into the air with each stride when running, like a jump on the moon. Now your feet stay near the ground as you walk, jog and sprint, with just a little spring left in the step.', 'Redline runs the same way with his own moves.'] },
   { date: '2026-12-13T17:40Z', kind: 'small', title: 'Redline gets a new fit', notes: [
     'Redline now wears a black puffer jacket (still with the 999 on the back) over a purple tee, with his gold chain and black pants.',

@@ -17,6 +17,11 @@
 const RL_JOG = [['Jog Forward', 0], ['Jog Forward Left', 45], ['Jog Left', 90], ['Jog Backward Left', 135], ['Jog Backward', 180], ['Jog Backward Right', -135], ['Jog Right', -90], ['Jog Forward Right', -45]];
 const RL_LOCO = ['Walk', 'Walk Backward', 'Sprint'].concat(RL_JOG.map(j => j[0]));
 const _rlQ = new THREE.Quaternion(), _rlQ2 = new THREE.Quaternion(), _rlQ3 = new THREE.Quaternion(), _rlV = new THREE.Vector3(), _rlV2 = new THREE.Vector3(), _rlV3 = new THREE.Vector3();
+// skydiving: [upper bone, lower bone, end, phase] of each limb that shakes in the air; the bones that leave glowing streaks
+// [bone, half width of the glow, strength]; how many points a streak keeps and how long one lasts (seconds)
+const RL_FLUTTER = [['LeftArm', 'LeftForeArm', 'LeftHand', 0], ['RightArm', 'RightForeArm', 'RightHand', 1.7], ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 3.1], ['RightUpLeg', 'RightLeg', 'RightFoot', 4.4]];
+const RL_TRAILS = [['LeftHand', 0.28, 1], ['RightHand', 0.28, 1], ['LeftFoot', 0.26, 0.9], ['RightFoot', 0.26, 0.9], ['Spine2', 0.7, 0.5]];
+const RL_TRAIL_N = 24, RL_TRAIL_LIFE = 0.22, _rlV4 = new THREE.Vector3(), _rlQ4 = new THREE.Quaternion();
 const _rlM = new THREE.Matrix4(), _rlM2 = new THREE.Matrix4(), _rlS = new THREE.Vector3(), _rlX = new THREE.Vector3(1, 0, 0), _rlY = new THREE.Vector3(0, 1, 0);
 const RedlineModel = Object.assign(Object.create(ElfModel), {
   state: 'idle', geos: [], key: 'redlineBody', url: 'assets/redline.glb', height: 1.9, label: 'Redline', map: null, alias: null, ownFeet: false,
@@ -145,6 +150,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     this.swing(R, a, J, dt);
     this.packFit(R);
     this.carry(R, J);
+    this.trail(R, a, J, dt);
     const red = !!(a && a.crawl && a.alive);   // the red glow while knocked down
     for (const m of [J.mat].concat(J.wear)) { m.emissive.setHex(red ? 0x9a0000 : 0); m.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(now / 180) : 1; }
   },
@@ -175,7 +181,99 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   },
   detach(R) {
     const pk = R.torsoKit && R.torsoKit.userData.pack; if (pk && pk.userData.q0) { pk.quaternion.copy(pk.userData.q0); pk.userData.q0 = null; }
-    const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); ElfModel.detach.call(this, R); },
+    const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); this.trailOff(J); ElfModel.detach.call(this, R); },
+  // skydiving: the air pushes his arms and legs up and back, and they shake in it (faster and harder the faster he
+  // falls): each upper arm and thigh swings toward the wind with everything below it, and each forearm and shin
+  // flutters on top of that, a beat behind
+  flutter(R, a, J) {
+    const P = J.P, Q = J.Q, fall = clamp(-(a.vel.y || 0) / 45, 0, 1.4); if (fall < 0.02) return;
+    if (!this.sub) {   // (each bone with every bone below it)
+      this.sub = [];
+      for (let i = 0; i < this.N; i++) { const s = []; for (let j = 0; j < this.N; j++) { let p = j; while (p >= 0 && p !== i) p = this.par[p]; if (p === i) s.push(j); } this.sub[i] = s; }
+    }
+    const wind = _rlV4.set(0, 1, 0).applyQuaternion(R.body.getWorldQuaternion(_rlQ4).invert());   // (the air rushing up past him, as his body sees it)
+    const t = performance.now() / 1000;
+    const turn = (i, j, ang, side) => {   // swing bone i (and all below it) toward the wind, and a little across it
+      const d = _rlV.subVectors(P[j], P[i]); if (d.lengthSq() < 1e-8) return;
+      const ax = _rlV2.crossVectors(d.normalize(), wind); if (ax.lengthSq() < 1e-4) return;
+      _rlQ3.setFromAxisAngle(ax.normalize(), ang);
+      if (side) _rlQ3.premultiply(_rlQ4.setFromAxisAngle(wind, side));
+      const o = _rlV3.copy(P[i]);
+      for (const k of this.sub[i]) { P[k].sub(o).applyQuaternion(_rlQ3).add(o); Q[k].premultiply(_rlQ3); }
+    };
+    for (const [u, l, e, ph] of RL_FLUTTER) {
+      const iu = this.idx[u], il = this.idx[l], ie = this.idx[e]; if (iu == null || il == null || ie == null) continue;
+      const leg = u.includes('Leg'), A = (leg ? 0.75 : 1) * fall;
+      turn(iu, il, A * (0.18 + 0.13 * Math.sin(t * 12 + ph) + 0.06 * Math.sin(t * 27 + ph * 2.3)), A * 0.09 * Math.sin(t * 15 + ph * 1.7));
+      turn(il, ie, A * ((leg ? -0.05 : 0.1) + 0.13 * Math.sin(t * 17 + ph + 1.2) + 0.06 * Math.sin(t * 33 + ph)), 0);
+    }
+  },
+  // skydiving: glowing streaks trail up from his hands and feet (and a wide faint one from his chest), white at him,
+  // then cyan, then purple, fading away above, like a hero diving in an anime. They fade out when the glider opens.
+  trail(R, a, J, dt) {
+    const on = a.state === 'sky' && a.alive && !R.lite && !!R.root.parent;
+    let T = J.tr; if (!on && !T) return;
+    if (!T) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: 'attribute vec4 fdC; varying vec4 vC; void main() { vC = fdC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec4 vC; void main() { gl_FragColor = vC; }',
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      });
+      T = J.tr = { k: 0, dt: 1 / 60, mat, rb: [] };
+      for (const [n, w, s] of RL_TRAILS) {
+        const i = this.idx[n]; if (i == null) continue;
+        const N = RL_TRAIL_N, g = new THREE.BufferGeometry(), ix = [];
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 5 * 3), 3));
+        g.setAttribute('fdC', new THREE.BufferAttribute(new Float32Array(N * 5 * 4), 4));
+        // each point has five corners across: the glow's two edges and middle (soft: clear at the edges), then the core's two edges
+        for (const [x, y] of [[0, 1], [1, 2], [3, 4]]) for (let p = 0; p < N - 1; p++) { const a0 = p * 5 + x, a1 = p * 5 + y; ix.push(a0, a1, a0 + 5, a1, a1 + 5, a0 + 5); }   // (the wide glow first, the bright core over it)
+        g.setIndex(ix);
+        const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 3; m.visible = false;
+        R.root.parent.add(m);
+        T.rb.push({ i, w, s, m, pts: [], ts: [] });
+      }
+    }
+    T.k = clamp(T.k + (on ? dt * 5 : -dt * 3), 0, 1);
+    if (dt > 0) T.dt += (dt - T.dt) * 0.1;
+    const life = Math.max(RL_TRAIL_LIFE, T.dt * 5);   // (a slow computer keeps a few points, so the streaks never vanish)
+    if (!on && T.k <= 0) { this.trailOff(J); return; }
+    const now = performance.now() / 1000, cam = typeof camera !== 'undefined' && camera ? camera.position : null;
+    R.root.updateMatrixWorld(true);
+    for (const r of T.rb) {
+      // the newest point where the bone is now; the oldest ones drop off
+      let p; if (r.pts.length >= RL_TRAIL_N) { p = r.pts.pop(); r.ts.pop(); } else p = new THREE.Vector3();
+      J.bones[r.i].getWorldPosition(p); r.pts.unshift(p); r.ts.unshift(now);
+      while (r.pts.length > 2 && now - r.ts[r.ts.length - 1] > life) { r.pts.pop(); r.ts.pop(); }
+      const n = r.pts.length, pos = r.m.geometry.attributes.position, col = r.m.geometry.attributes.fdC, PA = pos.array, CA = col.array;
+      r.m.visible = n > 1;
+      for (let q = 0; q < RL_TRAIL_N; q++) {
+        const c = Math.min(q, n - 1), P0 = r.pts[c], P1 = r.pts[Math.min(c + 1, n - 1)], P2 = r.pts[Math.max(c - 1, 0)];
+        const u = n > 1 ? clamp((now - r.ts[c]) / life, 0, 1) : 1, live = q < n ? 1 : 0;
+        // across the streak, facing the camera
+        _rlV.subVectors(P2, P1); if (_rlV.lengthSq() < 1e-8) _rlV.set(0, 1, 0);
+        if (cam) _rlV2.subVectors(cam, P0); else _rlV2.set(0, 0, 1);
+        _rlV3.crossVectors(_rlV, _rlV2); if (_rlV3.lengthSq() < 1e-8) _rlV3.set(1, 0, 0); _rlV3.normalize();
+        const taper = (1 - u) * (0.35 + 0.65 * Math.min(1, u * 6));   // (thin at his hand, fullest just behind it, to a point at the end)
+        const m = Math.min(1, u * 3), base = q * 5;
+        // colour along it: white, cyan, purple, gone (the glow a deeper purple, softer)
+        const cr = u < 0.33 ? lerp(1, 0.25, m) : lerp(0.25, 0.75, (u - 0.33) * 1.5), cg = u < 0.33 ? lerp(1, 0.92, m) : lerp(0.92, 0.2, (u - 0.33) * 1.5);
+        const gr = lerp(0.35, 0.62, Math.min(1, u * 2)), gg = lerp(0.55, 0.08, Math.min(1, u * 2));
+        const ca = live * T.k * r.s * Math.pow(1 - u, 1.1), ga = live * T.k * r.s * 0.62 * Math.pow(1 - u, 1.4);
+        const hw = r.w * taper, hc = hw * 0.3;
+        for (const [v, off, R0, G0, al] of [[0, -hw, gr, gg, 0], [1, 0, gr, gg, ga], [2, hw, gr, gg, 0], [3, -hc, cr, cg, ca], [4, hc, cr, cg, ca]]) {
+          const o = (base + v) * 3, oc = (base + v) * 4;
+          PA[o] = P0.x + _rlV3.x * off; PA[o + 1] = P0.y + _rlV3.y * off; PA[o + 2] = P0.z + _rlV3.z * off;
+          CA[oc] = R0; CA[oc + 1] = G0; CA[oc + 2] = 1; CA[oc + 3] = al;
+        }
+      }
+      pos.needsUpdate = true; col.needsUpdate = true;
+    }
+  },
+  trailOff(J) {
+    const T = J && J.tr; if (!T) return; J.tr = null;
+    for (const r of T.rb) { if (r.m.parent) r.m.parent.remove(r.m); r.m.geometry.dispose(); }
+    T.mat.dispose();
+  },
   // which of his clips play, how much of each, and how far along; and how much of him moves on his own (wo) and his arms (wa)
   choose(R, a, J, dt) {
     const st = R.st, cy = Math.cos(st.vy || 0), sy = Math.sin(st.vy || 0);
@@ -314,6 +412,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
       }
       if (w <= 0) Q[i].copy(_rlQ); else if (w >= 1) Q[i].copy(_rlQ2); else Q[i].slerpQuaternions(_rlQ, _rlQ2, w);
     }
+    if (a.state === 'sky' && a.alive) this.flutter(R, a, J);
     // his run keeps him near the ground: its clips bound high (the hips rise and fall about a quarter of a metre and both
     // feet leave the ground for half of each stride, like a jump on the moon), so while he runs his lowest foot is held
     // down by most of how far it would lift (a little of the hop stays)
