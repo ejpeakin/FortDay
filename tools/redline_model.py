@@ -221,7 +221,7 @@ if BODY:
 # no colours. It is moved onto the survivor's skeleton (whose animations he keeps): each of its bones is matched to the
 # survivor's bone in the same place, the survivor is posed to stand the way it stands (arms, legs, neck turned to point
 # the same ways), and every corner keeps its own skin weights, on the matching survivor bones. Each piece is coloured:
-# brown skin, black dreads with golden orange tips, dark glasses, a red puffer jacket with a black 999 in a white circle on
+# brown skin, black dreads with golden orange tips, a black goatee, dark glasses, a red puffer jacket with a black 999 in a white circle on
 # the back, a black tee, a gold chain, black pants and red sneakers with white soles. The jacket is a mesh of its
 # own with its own texture; everything else is one mesh coloured corner by corner.
 MODEL = sys.argv[sys.argv.index('--model') + 1] if '--model' in sys.argv else None
@@ -345,7 +345,19 @@ if MODEL:
         elif pi == 1: c[:] = BLK                                     # pants
         elif pi == 2: c[:] = BLK                                     # tee
         elif pi == 4: c[:] = GOLD                                    # chain
-        elif pi in (5, 7): c[:] = SKIN_                              # head and hands
+        elif pi in (5, 7):   # head and hands; the little goatee under his chin (the head's loose pieces below his glasses): black
+            c[:] = SKIN_
+            if pi == 5:
+                _, G_ = np.unique(np.round(X / 1e-6).astype(np.int64), axis=0, return_inverse=True); G_ = G_.ravel()
+                lab = np.arange(G_.max() + 1); E_ = np.concatenate([q['I'][:, [0, 1]], q['I'][:, [1, 2]], q['I'][:, [2, 0]]]); E_ = G_[E_]
+                for _ in range(500):
+                    l2 = lab.copy(); np.minimum.at(l2, E_[:, 0], lab[E_[:, 1]]); np.minimum.at(l2, E_[:, 1], lab[E_[:, 0]])
+                    if (l2 == lab).all(): break
+                    lab = l2
+                comp = lab[G_]; ids, cnt = np.unique(comp, return_counts=True); main = ids[cnt.argmax()]; gy = parts[8]['P'][:, 1].min()
+                for cid in ids:
+                    m = comp == cid
+                    if cid != main and X[m][:, 1].max() < gy: c[m] = np.array([0.04, 0.035, 0.03]); print('model: goatee piece', int(m.sum()), 'corners')
         elif pi == 6:   # dreads: each one black at its root to golden orange at its tip
             _, G_ = np.unique(np.round(X / 1e-6).astype(np.int64), axis=0, return_inverse=True); G_ = G_.ravel()
             lab = np.arange(G_.max() + 1); E_ = np.concatenate([q['I'][:, [0, 1]], q['I'][:, [1, 2]], q['I'][:, [2, 0]]]); E_ = G_[E_]

@@ -1694,7 +1694,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1213-1618';
+const BUILD_ID = '1213-1640';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -10741,7 +10741,7 @@ const GrinchModel = Object.assign(Object.create(ElfModel), {
 
 // =====================================================================
 //  Redline, the dev skin (only for the people making FortDay): a detailed character of his own with brown skin, black
-//  dreads with golden orange tips and dark glasses, in a red puffer jacket with a black 999 in a white circle on the
+//  dreads with golden orange tips, a black goatee and dark glasses, in a red puffer jacket with a black 999 in a white circle on the
 //  back over a black tee, a gold chain, black pants and red sneakers with white soles (assets/redline.glb, made by
 //  tools/redline_model.py --model: the uploaded CC BY model by kylenlanghamrap credited in Settings, moved by the tool onto
 //  the skeleton of the uploaded "Realistic Male Character - Survivor" by alveszzf93, whose animations he uses, and
@@ -10761,7 +10761,7 @@ const _rlQ = new THREE.Quaternion(), _rlQ2 = new THREE.Quaternion(), _rlQ3 = new
 const _rlM = new THREE.Matrix4(), _rlM2 = new THREE.Matrix4(), _rlS = new THREE.Vector3(), _rlX = new THREE.Vector3(1, 0, 0), _rlY = new THREE.Vector3(0, 1, 0);
 const RedlineModel = Object.assign(Object.create(ElfModel), {
   state: 'idle', geos: [], key: 'redlineBody', url: 'assets/redline.glb', height: 1.9, label: 'Redline', map: null, alias: null, ownFeet: false,
-  packScale: 1, packBack: 0.03, packDown: 0,
+  packScale: 1, packBack: 0.03, packDown: 0, armFwd: 0.2, shFwd: 0.15,
   wanted(R) { return !R.lite && R.outfitId === 'redline'; },
   prepare(g) {
     JuiceModel.prepare.call(this, g);
@@ -10887,7 +10887,34 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     const red = !!(a && a.crawl && a.alive);   // the red glow while knocked down
     for (const m of [J.mat].concat(J.wear)) { m.emissive.setHex(red ? 0x9a0000 : 0); m.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(now / 180) : 1; }
   },
-  detach(R) { const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); ElfModel.detach.call(this, R); },
+  // the backpack hangs on the hidden normal body's chest: while his own clips move him, it rides on his own chest instead,
+  // where it sits on him when both stand as made (otherwise it leans and twists out of step with his back as he runs,
+  // and his elbows swing through it)
+  packFit(R) {
+    ElfModel.packFit.call(this, R);
+    const pk = R.torsoKit && R.torsoKit.userData.pack, J = R[this.key], i = this.idx.Spine2;
+    if (!pk || !pk.parent || i == null || !R.B.spine_03) return;
+    const u = pk.userData; if (!u.q0) u.q0 = pk.quaternion.clone(); pk.quaternion.copy(u.q0);
+    if (!(J.wo > 0.01)) return;
+    if (J.pkFor !== pk) { J.pkFor = pk; J.pkOff = this.packRest(R, pk); }
+    _rlM.compose(pk.position, pk.quaternion, pk.scale).premultiply(pk.parent.matrixWorld).decompose(_rlV, _rlQ, _rlS);   // where it hangs now
+    _rlM2.compose(J.P[i], J.Q[i], _rlV3.set(1, 1, 1)).premultiply(R.body.matrixWorld).multiply(J.pkOff).decompose(_rlV2, _rlQ2, _rlV3);   // on his chest
+    _rlV.lerp(_rlV2, J.wo); _rlQ.slerp(_rlQ2, J.wo);
+    _rlM.compose(_rlV, _rlQ, _rlS).premultiply(_rlM2.copy(pk.parent.matrixWorld).invert()).decompose(pk.position, pk.quaternion, pk.scale);
+  },
+  // where the backpack sits on his chest bone: on the normal body standing as made, moved over to his neck and out by
+  // packBack (as ElfModel.packFit places it), measured from his chest standing as made
+  packRest(R, pk) {
+    const u = pk.userData, B = R.B.spine_03, T = CharModel.restRig('average'), n = this.idx.Neck;
+    const loc = new THREE.Matrix4().compose(u.p0, u.q0, _rlS.copy(u.s0).multiplyScalar(this.packScale));
+    const onChest = new THREE.Matrix4().copy(B.matrixWorld).invert().multiply(pk.parent.matrixWorld).multiply(loc);   // (the pack on the normal chest)
+    const m = new THREE.Matrix4().copy(T.B.spine_03.matrixWorld).multiply(onChest);
+    _rlV.setFromMatrixPosition(m).add(this.P[n]).sub(this.gP.neck_01); _rlV.z -= this.packBack; m.setPosition(_rlV);
+    return new THREE.Matrix4().compose(this.P[this.idx.Spine2], this.Q[this.idx.Spine2], _rlV2.set(1, 1, 1)).invert().multiply(m);
+  },
+  detach(R) {
+    const pk = R.torsoKit && R.torsoKit.userData.pack; if (pk && pk.userData.q0) { pk.quaternion.copy(pk.userData.q0); pk.userData.q0 = null; }
+    const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); ElfModel.detach.call(this, R); },
   // which of his clips play, how much of each, and how far along; and how much of him moves on his own (wo) and his arms (wa)
   choose(R, a, J, dt) {
     const st = R.st, cy = Math.cos(st.vy || 0), sy = Math.sin(st.vy || 0);
@@ -11010,6 +11037,14 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
       if (w > 0) {
         if (p < 0) _rlQ2.copy(J.lq[i]); else _rlQ2.multiplyQuaternions(Q[p], J.lq[i]);
         if (i === this.hips && J.yaw) _rlQ2.premultiply(_rlQ3.setFromAxisAngle(_rlY, J.yaw));   // walking sideways: the hips turn toward it
+        // his arms hang a little further forward than the clips put them (they were made on a body without his puffer
+        // jacket, and on him they hung behind his sides): the shoulders come forward and the upper arms swing forward
+        const sh = i === this.idx.LeftShoulder ? 1 : i === this.idx.RightShoulder ? -1 : 0, ua = i === this.idx.LeftArm || i === this.idx.RightArm;
+        if ((sh && this.shFwd) || (ua && this.armFwd)) {
+          _rlQ3.copy(this.Q[this.idx.Spine2]).invert().premultiply(Q[this.idx.Spine2]);   // (the chest's turn from how it was made)
+          _rlV.copy(sh ? _rlY : _rlX).applyQuaternion(_rlQ3);
+          _rlQ2.premultiply(_rlQ3.setFromAxisAngle(_rlV, sh ? -sh * this.shFwd : -this.armFwd));
+        }
         if (this.spine.includes(i)) {   // the chest follows the aim (with a gun) and leans back into the walk's hip turn, as everyone's does
           const ang = -pitch * 0.33 * (st.aim || 0); if (ang) _rlQ2.premultiply(_rlQ3.setFromAxisAngle(_rlX, ang));
           if (J.yaw) _rlQ2.premultiply(_rlQ3.setFromAxisAngle(_rlY, -J.yaw / 3));
@@ -17475,6 +17510,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-13T16:44Z', kind: 'small', title: 'Redline: arms, backpack and a black goatee', notes: [
+    "Redline's arms hang at his sides instead of behind him, so they no longer swing through his backpack.",
+    'His backpack now rides on his own back as he runs, instead of leaning and twisting out of step with him.',
+    'The little goatee on his chin is black now.',
+  ] },
   { date: '2026-12-13T16:23Z', kind: 'small', title: "Redline's jacket swooshes as he moves", notes: [
     "Redline's red puffer jacket now swings as he moves: the bottom trails out behind him when he runs and the open front flaps out.",
     'It swings out to the side when he strafes or turns, lifts while he falls, and sways back and forth for a moment after he stops.',

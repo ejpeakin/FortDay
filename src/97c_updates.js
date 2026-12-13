@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-13T16:44Z', kind: 'small', title: 'Redline: arms, backpack and a black goatee', notes: [
+    "Redline's arms hang at his sides instead of behind him, so they no longer swing through his backpack.",
+    'His backpack now rides on his own back as he runs, instead of leaning and twisting out of step with him.',
+    'The little goatee on his chin is black now.',
+  ] },
   { date: '2026-12-13T16:23Z', kind: 'small', title: "Redline's jacket swooshes as he moves", notes: [
     "Redline's red puffer jacket now swings as he moves: the bottom trails out behind him when he runs and the open front flaps out.",
     'It swings out to the side when he strafes or turns, lifts while he falls, and sways back and forth for a moment after he stops.',
