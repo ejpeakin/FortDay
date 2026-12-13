@@ -1695,7 +1695,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1213-1736';
+const BUILD_ID = '1213-1856';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -9884,6 +9884,21 @@ const CharModel = {
       for (const sd of ['_l', '_r']) { bend(B['thigh' + sd], -th); bend(B['calf' + sd], 2 * th); bend(B['foot' + sd], -th); }
       oy -= R.legLen * (1 - Math.cos(th));
     }
+    // ---- running stays on the ground: the walk, jog and sprint clips bound high (the hips rise and fall up to a quarter of
+    // a metre and both feet leave the ground for much of each stride, like a jump on the moon), so while running the lower
+    // foot is held down by most of how far it lifts (a little of the hop stays). Redline's own run does the same for him
+    // (src/79h_redline.js), so this eases off while his clips lead; BIG CHUNGUS runs on his own model.
+    {
+      const run = !full && a.alive && a.state === 'ground' && a.onGround && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !R.bunny && (base === 'Walk' || base === 'Jog' || base === 'Sprint');
+      st.runK = (st.runK || 0) + ((run ? 1 : 0) - (st.runK || 0)) * Math.min(1, dt * 8);
+      const k = st.runK * RUN_HOP_KEEP * (1 - (R.redlineBody ? R.redlineBody.wo || 0 : 0));
+      if (k > 0.005 && B.foot_l && B.foot_r) {
+        R.body.position.set(0, oy, 0); R.body.rotation.x = 0; R.root.updateMatrixWorld(true);
+        const sc = R.root.scale.y, ground = R.root.matrixWorld.elements[13] + LEAP_ANKLE * sc;
+        const lift = Math.min(B.foot_l.getWorldPosition(_cmV).y, B.foot_r.getWorldPosition(_cmV2).y) - ground;
+        if (lift > 0) oy -= lift / sc * k;
+      }
+    }
     // ---- emote moves layered on the clip (spins, hops, head nods, flexes)
     if (a.emote && a.alive && this.emoteSpeed[a.emote] != null) {
       const mv = this.emoteMove(a.emote, a.emoteT || 0); R.root.updateMatrixWorld(true);
@@ -10132,6 +10147,7 @@ function armIK(up, lo, hand, target, pole) {
 const X_AXIS = new THREE.Vector3(1, 0, 0), Y_AXIS = new THREE.Vector3(0, 1, 0);
 // the sprint-jump's key poses, at these points of the flight (radians; see the sprint-jump in CharModel.animate)
 const LEAP_U = [0, 0.28, 0.52, 0.78, 1], LEAP_LAND = 0.38, LEAP_ANKLE = 0.098;   // (the ankle's height when a foot stands flat)
+const RUN_HOP_KEEP = 0.75;   // how much of the run clips' hop is taken out (1: the lower foot never leaves the ground)
 const LEAP_KEYS = [
   //  spine  chest  neck   leadThigh leadCalf trailThigh trailCalf leadFoot trailFoot armTrail armLead foreTrail foreLead armsOut pitch
   [0.32,  0.08, -0.2,  -1.35, 1.5,  0.6,   0.18, -0.15, 0.55, -1.35, 0.9,  -1.1,  -0.25, 0.08, 0.1],     // take-off: lean in, knee up, push leg back
@@ -10762,7 +10778,7 @@ const _rlQ = new THREE.Quaternion(), _rlQ2 = new THREE.Quaternion(), _rlQ3 = new
 const _rlM = new THREE.Matrix4(), _rlM2 = new THREE.Matrix4(), _rlS = new THREE.Vector3(), _rlX = new THREE.Vector3(1, 0, 0), _rlY = new THREE.Vector3(0, 1, 0);
 const RedlineModel = Object.assign(Object.create(ElfModel), {
   state: 'idle', geos: [], key: 'redlineBody', url: 'assets/redline.glb', height: 1.9, label: 'Redline', map: null, alias: null, ownFeet: false,
-  packScale: 1, packBack: 0.03, packDown: 0, armFwd: 0.2, shFwd: 0.15,
+  packScale: 1, packBack: 0.03, packDown: 0, armFwd: 0.2, shFwd: 0.15, hopKeep: RUN_HOP_KEEP,
   wanted(R) { return !R.lite && R.outfitId === 'redline'; },
   prepare(g) {
     JuiceModel.prepare.call(this, g);
@@ -10796,6 +10812,8 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
       this.strS[i] = s; this.strD[i] = new THREE.Vector3(e[best * 4] / k - (best === 0), e[best * 4 + 1] / k - (best === 1), e[best * 4 + 2] / k - (best === 2)).normalize();
     }
     for (let i = 0; i < this.N; i++) if (this.par[i] >= 0 && this.strS[this.par[i]]) this.strBy[i] = this.par[i];   // (the bone whose stretch moves this one)
+    this.feet = ['LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase'].map(n => this.idx[n]).filter(i => i != null);
+    this.footY = Math.min(...this.feet.map(i => this.P[i].y));   // (his feet standing as made, on the ground)
     this.coat = this.wear.findIndex(w => w && w.map); if (this.coat > 0) this.swayMarks(this.geos[this.coat]);
   },
   // how much each corner of his jacket swings (its lowest edge most, nothing from the chest up, nothing on the sleeves),
@@ -11053,6 +11071,16 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
         if (i === this.neck && a.alive) { const ang = -pitch * 0.45 * (1 - (st.aim || 0)); if (ang) _rlQ2.premultiply(_rlQ3.setFromAxisAngle(_rlX, ang)); }   // looking up and down
       }
       if (w <= 0) Q[i].copy(_rlQ); else if (w >= 1) Q[i].copy(_rlQ2); else Q[i].slerpQuaternions(_rlQ, _rlQ2, w);
+    }
+    // his run keeps him near the ground: its clips bound high (the hips rise and fall about a quarter of a metre and both
+    // feet leave the ground for half of each stride, like a jump on the moon), so while he runs his lowest foot is held
+    // down by most of how far it would lift (a little of the hop stays)
+    let lw = 0, tw = 0; for (const n in J.w) { tw += J.w[n]; if (RL_LOCO.includes(n)) lw += J.w[n]; }
+    const keep = lw > 0 && tw > 0 ? J.wo * lw / tw : 0;
+    if (keep > 0.001) {
+      let lo = Infinity; for (const f of this.feet) lo = Math.min(lo, P[f].y);
+      const drop = Math.max(0, lo - this.footY) * this.hopKeep * keep;
+      if (drop > 0) for (let i = 0; i < this.N; i++) P[i].y -= drop;
     }
     // onto the bones (the stretched arm bones carry their stretch in their matrix)
     const ws = 1 - J.wo * J.wa, k = this.k;
@@ -17511,6 +17539,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-13T19:00Z', kind: 'fix', title: 'Running stays on the ground', notes: ['Every skin used to bound high into the air with each stride when running, like a jump on the moon. Now your feet stay near the ground as you walk, jog and sprint, with just a little spring left in the step.', 'Redline runs the same way with his own moves.'] },
   { date: '2026-12-13T17:40Z', kind: 'small', title: 'Redline gets a new fit', notes: [
     'Redline now wears a black puffer jacket (still with the 999 on the back) over a purple tee, with his gold chain and black pants.',
     'He has new white low-top sneakers.',

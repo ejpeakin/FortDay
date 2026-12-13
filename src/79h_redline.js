@@ -20,7 +20,7 @@ const _rlQ = new THREE.Quaternion(), _rlQ2 = new THREE.Quaternion(), _rlQ3 = new
 const _rlM = new THREE.Matrix4(), _rlM2 = new THREE.Matrix4(), _rlS = new THREE.Vector3(), _rlX = new THREE.Vector3(1, 0, 0), _rlY = new THREE.Vector3(0, 1, 0);
 const RedlineModel = Object.assign(Object.create(ElfModel), {
   state: 'idle', geos: [], key: 'redlineBody', url: 'assets/redline.glb', height: 1.9, label: 'Redline', map: null, alias: null, ownFeet: false,
-  packScale: 1, packBack: 0.03, packDown: 0, armFwd: 0.2, shFwd: 0.15,
+  packScale: 1, packBack: 0.03, packDown: 0, armFwd: 0.2, shFwd: 0.15, hopKeep: RUN_HOP_KEEP,
   wanted(R) { return !R.lite && R.outfitId === 'redline'; },
   prepare(g) {
     JuiceModel.prepare.call(this, g);
@@ -54,6 +54,8 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
       this.strS[i] = s; this.strD[i] = new THREE.Vector3(e[best * 4] / k - (best === 0), e[best * 4 + 1] / k - (best === 1), e[best * 4 + 2] / k - (best === 2)).normalize();
     }
     for (let i = 0; i < this.N; i++) if (this.par[i] >= 0 && this.strS[this.par[i]]) this.strBy[i] = this.par[i];   // (the bone whose stretch moves this one)
+    this.feet = ['LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase'].map(n => this.idx[n]).filter(i => i != null);
+    this.footY = Math.min(...this.feet.map(i => this.P[i].y));   // (his feet standing as made, on the ground)
     this.coat = this.wear.findIndex(w => w && w.map); if (this.coat > 0) this.swayMarks(this.geos[this.coat]);
   },
   // how much each corner of his jacket swings (its lowest edge most, nothing from the chest up, nothing on the sleeves),
@@ -311,6 +313,16 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
         if (i === this.neck && a.alive) { const ang = -pitch * 0.45 * (1 - (st.aim || 0)); if (ang) _rlQ2.premultiply(_rlQ3.setFromAxisAngle(_rlX, ang)); }   // looking up and down
       }
       if (w <= 0) Q[i].copy(_rlQ); else if (w >= 1) Q[i].copy(_rlQ2); else Q[i].slerpQuaternions(_rlQ, _rlQ2, w);
+    }
+    // his run keeps him near the ground: its clips bound high (the hips rise and fall about a quarter of a metre and both
+    // feet leave the ground for half of each stride, like a jump on the moon), so while he runs his lowest foot is held
+    // down by most of how far it would lift (a little of the hop stays)
+    let lw = 0, tw = 0; for (const n in J.w) { tw += J.w[n]; if (RL_LOCO.includes(n)) lw += J.w[n]; }
+    const keep = lw > 0 && tw > 0 ? J.wo * lw / tw : 0;
+    if (keep > 0.001) {
+      let lo = Infinity; for (const f of this.feet) lo = Math.min(lo, P[f].y);
+      const drop = Math.max(0, lo - this.footY) * this.hopKeep * keep;
+      if (drop > 0) for (let i = 0; i < this.N; i++) P[i].y -= drop;
     }
     // onto the bones (the stretched arm bones carry their stretch in their matrix)
     const ws = 1 - J.wo * J.wa, k = this.k;

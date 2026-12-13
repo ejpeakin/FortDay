@@ -947,6 +947,21 @@ const CharModel = {
       for (const sd of ['_l', '_r']) { bend(B['thigh' + sd], -th); bend(B['calf' + sd], 2 * th); bend(B['foot' + sd], -th); }
       oy -= R.legLen * (1 - Math.cos(th));
     }
+    // ---- running stays on the ground: the walk, jog and sprint clips bound high (the hips rise and fall up to a quarter of
+    // a metre and both feet leave the ground for much of each stride, like a jump on the moon), so while running the lower
+    // foot is held down by most of how far it lifts (a little of the hop stays). Redline's own run does the same for him
+    // (src/79h_redline.js), so this eases off while his clips lead; BIG CHUNGUS runs on his own model.
+    {
+      const run = !full && a.alive && a.state === 'ground' && a.onGround && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !R.bunny && (base === 'Walk' || base === 'Jog' || base === 'Sprint');
+      st.runK = (st.runK || 0) + ((run ? 1 : 0) - (st.runK || 0)) * Math.min(1, dt * 8);
+      const k = st.runK * RUN_HOP_KEEP * (1 - (R.redlineBody ? R.redlineBody.wo || 0 : 0));
+      if (k > 0.005 && B.foot_l && B.foot_r) {
+        R.body.position.set(0, oy, 0); R.body.rotation.x = 0; R.root.updateMatrixWorld(true);
+        const sc = R.root.scale.y, ground = R.root.matrixWorld.elements[13] + LEAP_ANKLE * sc;
+        const lift = Math.min(B.foot_l.getWorldPosition(_cmV).y, B.foot_r.getWorldPosition(_cmV2).y) - ground;
+        if (lift > 0) oy -= lift / sc * k;
+      }
+    }
     // ---- emote moves layered on the clip (spins, hops, head nods, flexes)
     if (a.emote && a.alive && this.emoteSpeed[a.emote] != null) {
       const mv = this.emoteMove(a.emote, a.emoteT || 0); R.root.updateMatrixWorld(true);
@@ -1195,6 +1210,7 @@ function armIK(up, lo, hand, target, pole) {
 const X_AXIS = new THREE.Vector3(1, 0, 0), Y_AXIS = new THREE.Vector3(0, 1, 0);
 // the sprint-jump's key poses, at these points of the flight (radians; see the sprint-jump in CharModel.animate)
 const LEAP_U = [0, 0.28, 0.52, 0.78, 1], LEAP_LAND = 0.38, LEAP_ANKLE = 0.098;   // (the ankle's height when a foot stands flat)
+const RUN_HOP_KEEP = 0.75;   // how much of the run clips' hop is taken out (1: the lower foot never leaves the ground)
 const LEAP_KEYS = [
   //  spine  chest  neck   leadThigh leadCalf trailThigh trailCalf leadFoot trailFoot armTrail armLead foreTrail foreLead armsOut pitch
   [0.32,  0.08, -0.2,  -1.35, 1.5,  0.6,   0.18, -0.15, 0.55, -1.35, 0.9,  -1.1,  -0.25, 0.08, 0.1],     // take-off: lean in, knee up, push leg back
