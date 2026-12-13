@@ -1,8 +1,8 @@
 // =====================================================================
 //  Redline, the dev skin (only for the people making FortDay): a detailed character of his own with brown skin, black
-//  dreads with golden orange tips, a black goatee and dark glasses, in a red puffer jacket with a black 999 in a white circle on the
-//  back over a black tee, a gold chain, black pants and red sneakers with white soles (assets/redline.glb, made by
-//  tools/redline_model.py --model: the uploaded CC BY model by kylenlanghamrap credited in Settings, moved by the tool onto
+//  dreads with golden orange tips, a black goatee and dark glasses, in a black puffer jacket with a black 999 in a white
+//  circle on the back over a purple tee, a gold chain, black pants and white sneakers (assets/redline.glb, made by
+//  tools/redline_model.py --model --sneakers: the uploaded CC BY models by kylenlanghamrap and SimplHD credited in Settings, moved by the tool onto
 //  the skeleton of the uploaded "Realistic Male Character - Survivor" by alveszzf93, whose animations he uses, and
 //  coloured; the jacket is a mesh of its own with its own texture). His jacket swings as he moves (swing, swayCoat): its
 //  lower half trails behind him, the open front flaps out when he runs, and it sways for a moment after he stops.

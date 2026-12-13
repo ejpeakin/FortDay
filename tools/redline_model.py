@@ -2,7 +2,7 @@
 """Makes Redline's detailed body (assets/redline.glb), the dev skin, from the uploaded "Realistic Male Character - Survivor"
 (alveszzf93 on Sketchfab, Sketchfab Standard licence) as the user re-exported it, rigged and with its own animations.
 
-usage: PYTHONPATH=<folder with numpy> python3 tools/redline_model.py <survivor.glb> <out.glb> [--all-clips] [--model <model.glb> [--skin <hex>]] [--body <man.glb> [--skin <hex>] [--dreads]] [--pants <cargo_pants.glb>] [--shoe <shoe.glb>] [--shirt <shirt.glb>]
+usage: PYTHONPATH=<folder with numpy> python3 tools/redline_model.py <survivor.glb> <out.glb> [--all-clips] [--model <model.glb> [--skin <hex>] [--sneakers <sneaker.glb>]] [--body <man.glb> [--skin <hex>] [--dreads]] [--pants <cargo_pants.glb>] [--shoe <shoe.glb>] [--shirt <shirt.glb>]
 
 The model is a bare base body (skin and black shorts) with a Mixamo skeleton. This paints a black bodysuit over all of
 it in a new texture, worked out from where each texel sits on the body (nothing of the old texture is kept, so the
@@ -28,7 +28,7 @@ sections below). The shoes need fast_simplification (pip) and the lines below ru
   PYTHONPATH=<numpy, Pillow, fast_simplification> python3 -P tools/redline_model.py survivor.glb assets/redline.glb --body man_rigged.glb --skin 5a3825 --dreads --pants cargo_pants.glb --shoe shoe.glb --shirt long_sleeve_shirt.glb
 With --model the survivor again gives only its skeleton and animations, and the whole of him (body, hair, clothes) is
 another rigged model (his current look: the uploaded model by kylenlanghamrap, CC BY 4.0; see its section below):
-  PYTHONPATH=<numpy, Pillow> python3 -P tools/redline_model.py survivor.glb assets/redline.glb --model model.glb --skin 5a3825
+  PYTHONPATH=<numpy, Pillow, fast_simplification, scikit-image> python3 -P tools/redline_model.py survivor.glb assets/redline.glb --model model.glb --skin 5a3825 --sneakers sneaker.glb
 """
 import json, struct, sys, io
 import numpy as np
@@ -221,9 +221,10 @@ if BODY:
 # no colours. It is moved onto the survivor's skeleton (whose animations he keeps): each of its bones is matched to the
 # survivor's bone in the same place, the survivor is posed to stand the way it stands (arms, legs, neck turned to point
 # the same ways), and every corner keeps its own skin weights, on the matching survivor bones. Each piece is coloured:
-# brown skin, black dreads with golden orange tips, a black goatee, dark glasses, a red puffer jacket with a black 999 in a white circle on
-# the back, a black tee, a gold chain, black pants and red sneakers with white soles. The jacket is a mesh of its
-# own with its own texture; everything else is one mesh coloured corner by corner.
+# brown skin, black dreads with golden orange tips, a black goatee, dark glasses, a black puffer jacket with a black 999 in
+# a white circle on the back, a purple tee, a gold chain, black pants, and white sneakers (--sneakers, below; without it
+# the model's own shoes, red with white soles). The jacket is a mesh of its own with its own texture; everything else is
+# one mesh coloured corner by corner.
 MODEL = sys.argv[sys.argv.index('--model') + 1] if '--model' in sys.argv else None
 MODEL_JACKET = None
 if MODEL:
@@ -331,19 +332,126 @@ if MODEL:
         acc = np.zeros((len(q['P']), len(names)))
         for k in range(4): np.add.at(acc, (np.arange(len(q['P'])), MAP[q['J'][:, k]]), q['W'][:, k])
         q['SJ'] = np.argsort(-acc, 1)[:, :4]; q['SW'] = np.take_along_axis(acc, q['SJ'], 1); q['SW'] /= np.maximum(q['SW'].sum(1, keepdims=True), 1e-12)
+    # his sneakers (--sneakers <glb>): the uploaded CC BY "Air Force 1 [Download]" by SimplHD in place of the model's own
+    # shoes. Only its shape is used, all in plain white: no textures, and its maker's marks (the leather logo on the side,
+    # the tag on the laces, the stripe on the sole) left out. Its stitches and holes go, the rest is cut down to a few
+    # thousand triangles, and a copy is fitted over each of the model's shoes (as long, wide and tall, turned the same
+    # way, the other foot's mirrored), each corner taking the skin weights of the closest corner of that shoe.
+    SNEAKERS = sys.argv[sys.argv.index('--sneakers') + 1] if '--sneakers' in sys.argv else None
+    if SNEAKERS:
+        import fast_simplification
+        sb = open(SNEAKERS, 'rb').read(); sjl = struct.unpack('<I', sb[12:16])[0]; sj = json.loads(sb[20:20 + sjl]); SBIN = sb[20 + sjl + 8:]
+        spar = {}
+        for i, n in enumerate(sj['nodes']):
+            for c in n.get('children', []): spar[c] = i
+        def sworld(k):
+            W = _loc2(sj['nodes'][k])
+            while k in spar: k = spar[k]; W = _loc2(sj['nodes'][k]) @ W
+            return W
+        def pieces(P_, I_):   # (which joined piece each corner is on)
+            lab = np.arange(len(P_)); E_ = np.concatenate([I_[:, [0, 1]], I_[:, [1, 2]], I_[:, [2, 0]]])
+            for _ in range(3000):
+                l2 = lab.copy(); np.minimum.at(l2, E_[:, 0], lab[E_[:, 1]]); np.minimum.at(l2, E_[:, 1], lab[E_[:, 0]])
+                if (l2 == lab).all(): break
+                lab = l2
+            return lab
+        def tidy(I_):   # (no flat or repeated triangles)
+            I_ = I_[(I_[:, 0] != I_[:, 1]) & (I_[:, 1] != I_[:, 2]) & (I_[:, 2] != I_[:, 0])]
+            return I_[np.sort(np.unique(np.sort(I_, 1), axis=0, return_index=True)[1])]
+        DROP_MATS = ('black_leather', 'Material.021')   # the leather logo on its side, the metal tag on the laces
+        objs = []
+        for k, n in enumerate(sj['nodes']):
+            if 'mesh' not in n: continue
+            W = sworld(k)
+            for prm in sj['meshes'][n['mesh']]['primitives']:
+                mt = sj['materials'][prm['material']] if 'material' in prm else {}
+                pbr = mt.get('pbrMetallicRoughness', {})
+                # its marks: those, and the stripes on the sole (plain dark colours)
+                if mt.get('name') in DROP_MATS or ('baseColorTexture' not in pbr and max(pbr.get('baseColorFactor', [1])[:3]) < 0.2): continue
+                P_ = read(prm['attributes']['POSITION'], sj, SBIN).astype(np.float64); P_ = P_ @ W[:3, :3].T + W[:3, 3]
+                I_ = read(prm['indices'], sj, SBIN).reshape(-1, 3).astype(np.int64)
+                _, first, inv = np.unique(np.round(P_ / 1e-4).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
+                P_ = P_[first]; I_ = tidy(inv[I_])
+                lab = pieces(P_, I_); _, pc = np.unique(lab, return_inverse=True); pc = pc.ravel()
+                mn = np.full((pc.max() + 1, 3), 1e9); mx = np.full((pc.max() + 1, 3), -1e9); np.minimum.at(mn, pc, P_); np.maximum.at(mx, pc, P_)
+                I_ = I_[(np.linalg.norm(mx - mn, axis=1) > 3.0)[pc[I_[:, 0]]]]   # (pieces under a tenth of its length go)
+                used = np.unique(I_); re = -np.ones(len(P_), np.int64); re[used] = np.arange(len(used))
+                if len(used): objs.append((P_[used], re[I_]))
+        # one clean closed shape from all that (its many layers, lining and laces would each catch the outline): its
+        # surface marked on a grid of small cubes, made solid from its sole up (the opening at the top closed), smoothed and wrapped
+        from scipy import ndimage
+        from skimage.measure import marching_cubes
+        AP = np.concatenate([o[0] for o in objs]); AT = np.concatenate([o[0][o[1]] for o in objs])   # (corners; triangles' corners)
+        lo_, hi_ = AP.min(0), AP.max(0); h_ = (hi_ - lo_).max() / 130; pad = 6
+        dims = np.ceil((hi_ - lo_) / h_).astype(int) + 2 * pad; G = np.zeros(dims, bool)
+        ar = np.linalg.norm(np.cross(AT[:, 1] - AT[:, 0], AT[:, 2] - AT[:, 0]), axis=1) / 2; ns = np.clip(np.ceil(ar / (h_ * h_ * 0.25)), 1, 400).astype(int)
+        rng_ = np.random.default_rng(7); tri = np.repeat(np.arange(len(AT)), ns); r1, r2 = rng_.random(len(tri)), rng_.random(len(tri)); fl = r1 + r2 > 1; r1[fl], r2[fl] = 1 - r1[fl], 1 - r2[fl]
+        pts = np.concatenate([AT[tri, 0] + r1[:, None] * (AT[tri, 1] - AT[tri, 0]) + r2[:, None] * (AT[tri, 2] - AT[tri, 0]), AP])
+        ix = np.floor((pts - lo_) / h_).astype(int) + pad; G[ix[:, 0], ix[:, 1], ix[:, 2]] = True
+        ball = lambda r: np.linalg.norm(np.mgrid[-r:r + 1, -r:r + 1, -r:r + 1], axis=0) <= r
+        G = ndimage.binary_closing(ndimage.binary_dilation(G, ball(1)), ball(3))
+        yy = np.arange(dims[1])[None, :, None]; lo_y = G.argmax(1)[:, None, :]; hi_y = (dims[1] - 1 - G[:, ::-1, :].argmax(1))[:, None, :]
+        G = G.any(1)[:, None, :] & (yy >= lo_y) & (yy <= hi_y)   # (solid from the bottom of the sole to the top, the opening closed)
+        G = ndimage.binary_erosion(G, ball(1)); lab_, nl_ = ndimage.label(G)   # (back to its size)
+        if nl_ > 1: G = lab_ == (np.bincount(lab_.ravel())[1:].argmax() + 1)   # (one piece)
+        F = ndimage.gaussian_filter(G.astype(np.float32), 1.3)
+        V_, F_, _, _ = marching_cubes(F, 0.5); SP_ = (V_ - pad) * h_ + lo_; SI_ = F_[:, ::-1].astype(np.int64)
+        SP_, SI_ = fast_simplification.simplify(SP_.astype(np.float32), SI_.astype(np.int32), target_reduction=1 - 3500 / len(SI_)); SP_ = SP_.astype(np.float64); SI_ = SI_.astype(np.int64)
+        fc = np.cross(SP_[SI_[:, 1]] - SP_[SI_[:, 0]], SP_[SI_[:, 2]] - SP_[SI_[:, 0]])
+        if (fc * (SP_[SI_].mean(1) - SP_.mean(0))).sum() < 0: SI_ = SI_[:, ::-1]   # (its triangles facing out)
+        # its own way round: length along z, the toe at the lower end, and which foot (the toe's tip leans to the big toe)
+        if SP_[SP_[:, 2] > SP_[:, 2].mean(), 1].max() > SP_[SP_[:, 2] < SP_[:, 2].mean(), 1].max(): SP_[:, 2] *= -1; SP_[:, 0] *= -1   # (toe to +z)
+        ext = SP_.max(0) - SP_.min(0); mid = (SP_.max(0) + SP_.min(0)) / 2
+        tip = SP_[SP_[:, 2] > SP_[:, 2].max() - 0.04 * ext[2]].mean(0)
+        right_ = tip[0] > mid[0]   # (its big toe to its left: a right shoe)
+        q0 = parts[0]; side = np.sign(q0['P'][:, 0] - JN[ni['Hips']][0])
+        NP, NI, NJ, NW = [], [], [], []; base_ = 0
+        for sd in (1, -1):   # his left foot (+x), then his right
+            m = side == sd; Q_ = q0['P'][m]
+            c2 = Q_[:, [0, 2]].mean(0); C2 = np.cov((Q_[:, [0, 2]] - c2).T); ev, evec = np.linalg.eigh(C2); ax = evec[:, 1]
+            if ax[1] < 0: ax = -ax   # (pointing forward)
+            perp = np.array([ax[1], -ax[0]])   # (+x when he points along +z)
+            u = (Q_[:, [0, 2]] - c2) @ ax; v = (Q_[:, [0, 2]] - c2) @ perp
+            L_, W_, H_ = u.max() - u.min(), v.max() - v.min(), Q_[:, 1].max() - Q_[:, 1].min()
+            S_ = (SP_ - mid) / ext; flip = (sd > 0) == right_   # (his left foot wears a left shoe)
+            if flip: S_[:, 0] *= -1
+            x_ = S_[:, 0] * W_ + (v.max() + v.min()) / 2; z_ = S_[:, 2] * L_ + (u.max() + u.min()) / 2
+            X_ = np.zeros((len(S_), 3)); X_[:, [0, 2]] = c2 + np.outer(x_, perp) + np.outer(z_, ax); X_[:, 1] = Q_[:, 1].min() + (S_[:, 1] + 0.5) * H_
+            I2 = SI_[:, ::-1] if flip else SI_
+            # skin weights: from the closest corner of the shoe it covers
+            near = np.zeros(len(X_), np.int64)
+            for a0 in range(0, len(X_), 2000):
+                near[a0:a0 + 2000] = (((X_[a0:a0 + 2000, None, :] - Q_[None, :, :]) ** 2).sum(-1)).argmin(1)
+            NP.append(X_); NI.append(I2 + base_); NJ.append(q0['SJ'][m][near]); NW.append(q0['SW'][m][near]); base_ += len(X_)
+        X_ = np.concatenate(NP); I_ = np.concatenate(NI); N_ = np.zeros_like(X_); fn = np.cross(X_[I_[:, 1]] - X_[I_[:, 0]], X_[I_[:, 2]] - X_[I_[:, 0]])
+        for k in range(3): np.add.at(N_, I_[:, k], fn)
+        N_ /= np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-12)
+        parts[0] = dict(P=X_, N=N_, UV=np.zeros((len(X_), 2)), I=I_, SJ=np.concatenate(NJ), SW=np.concatenate(NW), sneaker=True)
+        # where his sole is (its bottom third, a brighter white), and the bits of his pants inside the shoes go (the model's
+        # own shoes came higher up his ankle, so the hems reached lower than these collars and poked through at the heel)
+        parts[0]['soleK'] = np.concatenate([np.clip((0.33 - (p_[:, 1] - p_[:, 1].min()) / max(np.ptp(p_[:, 1]), 1e-9)) / 0.03, 0, 1) for p_ in NP])
+        q1 = parts[1]; gone = np.zeros(len(q1['I']), bool)
+        for p_ in NP:
+            lo2, hi2 = p_.min(0), p_.max(0); inside = np.all((q1['P'][:, [0, 2]] > lo2[[0, 2]] - 0.004) & (q1['P'][:, [0, 2]] < hi2[[0, 2]] + 0.004), 1) & (q1['P'][:, 1] < hi2[1] - 0.004)
+            gone |= inside[q1['I']].all(1)
+        q1['I'] = q1['I'][~gone]; print('model: pants triangles inside the sneakers left out:', int(gone.sum()))
+        print('model: sneakers', len(X_), 'corners', len(I_), 'triangles (a', 'right' if right_ else 'left', 'shoe, mirrored for the other foot)')
     # colours (as shown in the game: its colours are drawn as they are, with no conversion)
     hx = sys.argv[sys.argv.index('--skin') + 1].lstrip('#') if '--skin' in sys.argv else '5a3825'
     SKIN_ = np.array([int(hx[i:i + 2], 16) for i in (0, 2, 4)]) / 255
     ORANGE = np.array([1.0, 0.33, 0.0]); BLK = np.array([0.07, 0.07, 0.075]); WHT = np.array([0.93, 0.93, 0.92]); GOLD = np.array([0.95, 0.72, 0.25])
-    RED_ = np.array([0.86, 0.05, 0.09])
+    RED_ = np.array([0.86, 0.05, 0.09]); PURPLE = np.array([0.42, 0.13, 0.66])
     rng = np.random.default_rng(999); cols = []
     hd = WN[ni['Head']][:3, 3]
     for pi, q in enumerate(parts):
         X = q['P']; c = np.zeros((len(X), 3))
-        if pi == 0:     # sneakers: red, with white soles
+        if pi == 0 and q.get('sneaker'):   # his sneakers: white, the sole a little brighter, a thin grey line where it meets the upper
+            k_ = q['soleK'][:, None]; c[:] = np.array([0.88, 0.88, 0.87]) * (1 - k_) + np.array([0.98, 0.98, 0.97]) * k_
+            c[(k_[:, 0] > 0.05) & (k_[:, 0] < 0.95)] = np.array([0.55, 0.55, 0.56])
+        elif pi == 0:     # the model's own sneakers: red, with white soles
             c[:] = RED_; c[X[:, 1] < X[:, 1].min() + 0.011] = WHT
         elif pi == 1: c[:] = BLK                                     # pants
-        elif pi == 2: c[:] = BLK                                     # tee
+        elif pi == 2: c[:] = PURPLE                                  # tee
         elif pi == 4: c[:] = GOLD                                    # chain
         elif pi in (5, 7):   # head and hands; the little goatee under his chin (the head's loose pieces below his glasses): black
             c[:] = SKIN_
@@ -381,7 +489,7 @@ if MODEL:
     P, N, JO, WE, IDX = np.concatenate(PP), np.concatenate(NN), np.concatenate(JJ), np.concatenate(WW), np.concatenate(II)
     MODEL_COL = np.concatenate(CC); UV = np.zeros((len(P), 2))
     IBM = np.linalg.inv(WN); JP = {nm: JN[i] for i, nm in enumerate(names)}
-    # the jacket's fabric: red, with a black 999 in a thin font in a white circle on his upper back. Its own layout of the
+    # the jacket's fabric: black, with a black 999 in a thin font in a white circle on his upper back. Its own layout of the
     # texture is all but empty, so it gets a new one: every triangle facing back is laid flat as seen from behind on the
     # right half, every other one as seen from the front on the left half (corners on both get one copy for each)
     q = parts[3]; X3, I3 = q['P'], q['I']
@@ -392,7 +500,7 @@ if MODEL:
     xs, ys = (X3[src_, 0] - lo[0]) / (hi[0] - lo[0]), (hi[1] - X3[src_, 1]) / (hi[1] - lo[1])
     JU = np.stack([np.where(isb, 0.5 + 0.5 * (1 - xs), 0.5 * xs), ys], 1) * np.array([0.98, 0.98]) + 0.01
     H_ = W_ = 1024
-    base = (0.94 + 0.08 * rng.random((H_, W_)))[..., None] * RED_
+    base = (0.94 + 0.08 * rng.random((H_, W_)))[..., None] * np.array([0.075, 0.075, 0.085])   # (black)
     neck_ = JN[ni['Neck']][1]; cy0 = neck_ - 0.16; R0 = 0.055; cx0 = JN[ni['Spine2']][0]
     U_ = (np.arange(W_) + 0.5)[None] / W_; V_ = (np.arange(H_) + 0.5)[:, None] / H_
     xw = hi[0] - ((U_ - 0.01) / 0.98 - 0.5) / 0.5 * (hi[0] - lo[0]); yw = hi[1] - (V_ - 0.01) / 0.98 * (hi[1] - lo[1])   # (where each texel of the back half is)

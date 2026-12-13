@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-13T17:40Z', kind: 'small', title: 'Redline gets a new fit', notes: [
+    'Redline now wears a black puffer jacket (still with the 999 on the back) over a purple tee, with his gold chain and black pants.',
+    'He has new white low-top sneakers.',
+  ] },
   { date: '2026-12-13T16:44Z', kind: 'small', title: 'Redline: arms, backpack and a black goatee', notes: [
     "Redline's arms hang at his sides instead of behind him, so they no longer swing through his backpack.",
     'His backpack now rides on his own back as he runs, instead of leaning and twisting out of step with him.',
