@@ -19,6 +19,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T00:33Z', kind: 'fix', title: 'Redline runs smoothly', notes: ['Redline\'s legs were cycling too fast when he sprinted (and a little when he jogged), so his feet slid along the ground like he was running on a treadmill. His steps now match how fast he goes, so each foot stays planted.'] },
   { date: '2026-12-13T22:13Z', kind: 'fix', title: 'Redline: neat pant hems and a calmer skydive', notes: ['Redline\'s pant legs now end in a clean, even hem along the top of his sneakers instead of a ragged edge.', 'While skydiving, his arms and legs now sway slowly in the wind instead of shaking fast.'] },
   { date: '2026-12-13T19:22Z', kind: 'small', title: 'Redline skydives in style', notes: ['While skydiving, Redline\'s arms and legs push back and shake in the rushing air, harder the faster he falls.', 'Glowing white, cyan and purple streaks trail up from his hands, feet and chest as he dives, and fade away when his glider opens.'] },
   { date: '2026-12-13T19:00Z', kind: 'fix', title: 'Running stays on the ground', notes: ['Every skin used to bound high into the air with each stride when running, like a jump on the moon. Now your feet stay near the ground as you walk, jog and sprint, with just a little spring left in the step.', 'Redline runs the same way with his own moves.'] },

@@ -1695,7 +1695,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1213-2209';
+const BUILD_ID = '1214-0029';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -10774,6 +10774,9 @@ const GrinchModel = Object.assign(Object.create(ElfModel), {
 // his jogs, and which way each one travels (degrees from straight ahead, + to his left: the game's atan2(lx, lz))
 const RL_JOG = [['Jog Forward', 0], ['Jog Forward Left', 45], ['Jog Left', 90], ['Jog Backward Left', 135], ['Jog Backward', 180], ['Jog Backward Right', -135], ['Jog Right', -90], ['Jog Forward Right', -45]];
 const RL_LOCO = ['Walk', 'Walk Backward', 'Sprint'].concat(RL_JOG.map(j => j[0]));
+// how much further each run's feet really travel in a step than its measured speed says (the sprint's stride is long for
+// how far its hips move): its pace is slowed by this so a planted foot stays put instead of sweeping back along the ground
+const RL_STRIDE = { Sprint: 1.42, 'Jog Forward': 1.08, 'Jog Forward Left': 1.08, 'Jog Forward Right': 1.08, 'Jog Backward': 0.86 };
 const _rlQ = new THREE.Quaternion(), _rlQ2 = new THREE.Quaternion(), _rlQ3 = new THREE.Quaternion(), _rlV = new THREE.Vector3(), _rlV2 = new THREE.Vector3(), _rlV3 = new THREE.Vector3();
 // skydiving: [upper bone, lower bone, end, phase] of each limb that shakes in the air; the bones that leave glowing streaks
 // [bone, half width of the glow, strength]; how many points a streak keeps and how long one lasts (seconds)
@@ -11074,7 +11077,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     }
     // the walks, jogs and sprint share one step cycle, at the pace that matches how fast he really goes
     let cyc = 0, lw = 0;
-    for (const n of RL_LOCO) { const w = T[n] || 0; if (!w || !this.clips[n]) continue; const v = (this.speeds[n] || 3) * k * sc; cyc += w * clamp(sp / v, 0.55, 1.9) / this.clips[n].dur; lw += w; }
+    for (const n of RL_LOCO) { const w = T[n] || 0; if (!w || !this.clips[n]) continue; const v = (this.speeds[n] || 3) * (RL_STRIDE[n] || 1) * k * sc; cyc += w * clamp(sp / v, 0.55, 1.9) / this.clips[n].dur; lw += w; }
     if (lw > 0) J.ph = (J.ph + dt * cyc / lw) % 1;
     for (const n of RL_LOCO) if (this.clips[n]) J.t[n] = J.ph * this.clips[n].dur;
     for (const [n, r, once] of [['Idle', 1], ['Pistol Idle', 1], ['Jump', 1], ['Jump Land', 1.3, 1], ['Death 02', 1.2, 1]]) {
@@ -17638,6 +17641,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T00:33Z', kind: 'fix', title: 'Redline runs smoothly', notes: ['Redline\'s legs were cycling too fast when he sprinted (and a little when he jogged), so his feet slid along the ground like he was running on a treadmill. His steps now match how fast he goes, so each foot stays planted.'] },
   { date: '2026-12-13T22:13Z', kind: 'fix', title: 'Redline: neat pant hems and a calmer skydive', notes: ['Redline\'s pant legs now end in a clean, even hem along the top of his sneakers instead of a ragged edge.', 'While skydiving, his arms and legs now sway slowly in the wind instead of shaking fast.'] },
   { date: '2026-12-13T19:22Z', kind: 'small', title: 'Redline skydives in style', notes: ['While skydiving, Redline\'s arms and legs push back and shake in the rushing air, harder the faster he falls.', 'Glowing white, cyan and purple streaks trail up from his hands, feet and chest as he dives, and fade away when his glider opens.'] },
   { date: '2026-12-13T19:00Z', kind: 'fix', title: 'Running stays on the ground', notes: ['Every skin used to bound high into the air with each stride when running, like a jump on the moon. Now your feet stay near the ground as you walk, jog and sprint, with just a little spring left in the step.', 'Redline runs the same way with his own moves.'] },

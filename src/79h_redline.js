@@ -16,6 +16,9 @@
 // his jogs, and which way each one travels (degrees from straight ahead, + to his left: the game's atan2(lx, lz))
 const RL_JOG = [['Jog Forward', 0], ['Jog Forward Left', 45], ['Jog Left', 90], ['Jog Backward Left', 135], ['Jog Backward', 180], ['Jog Backward Right', -135], ['Jog Right', -90], ['Jog Forward Right', -45]];
 const RL_LOCO = ['Walk', 'Walk Backward', 'Sprint'].concat(RL_JOG.map(j => j[0]));
+// how much further each run's feet really travel in a step than its measured speed says (the sprint's stride is long for
+// how far its hips move): its pace is slowed by this so a planted foot stays put instead of sweeping back along the ground
+const RL_STRIDE = { Sprint: 1.42, 'Jog Forward': 1.08, 'Jog Forward Left': 1.08, 'Jog Forward Right': 1.08, 'Jog Backward': 0.86 };
 const _rlQ = new THREE.Quaternion(), _rlQ2 = new THREE.Quaternion(), _rlQ3 = new THREE.Quaternion(), _rlV = new THREE.Vector3(), _rlV2 = new THREE.Vector3(), _rlV3 = new THREE.Vector3();
 // skydiving: [upper bone, lower bone, end, phase] of each limb that shakes in the air; the bones that leave glowing streaks
 // [bone, half width of the glow, strength]; how many points a streak keeps and how long one lasts (seconds)
@@ -316,7 +319,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     }
     // the walks, jogs and sprint share one step cycle, at the pace that matches how fast he really goes
     let cyc = 0, lw = 0;
-    for (const n of RL_LOCO) { const w = T[n] || 0; if (!w || !this.clips[n]) continue; const v = (this.speeds[n] || 3) * k * sc; cyc += w * clamp(sp / v, 0.55, 1.9) / this.clips[n].dur; lw += w; }
+    for (const n of RL_LOCO) { const w = T[n] || 0; if (!w || !this.clips[n]) continue; const v = (this.speeds[n] || 3) * (RL_STRIDE[n] || 1) * k * sc; cyc += w * clamp(sp / v, 0.55, 1.9) / this.clips[n].dur; lw += w; }
     if (lw > 0) J.ph = (J.ph + dt * cyc / lw) % 1;
     for (const n of RL_LOCO) if (this.clips[n]) J.t[n] = J.ph * this.clips[n].dur;
     for (const [n, r, once] of [['Idle', 1], ['Pistol Idle', 1], ['Jump', 1], ['Jump Land', 1.3, 1], ['Death 02', 1.2, 1]]) {
