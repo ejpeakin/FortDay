@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T05:09Z', kind: 'small', title: 'Redline: relaxed flying, normal skydive', notes: [
+    'Redline skydives in the normal pose again (no more head-first hero dive), with his arms and legs swaying in the wind and his gold fire around him.',
+    'When he flies, he stays upright and relaxed, like standing idle in the air.',
+  ] },
   { date: '2026-12-14T04:19Z', kind: 'small', title: 'Redline can fly', notes: [
     'Press B (change it in Settings) while wearing Redline to take off. He flies head-first in his hero pose, with his gold fire streaming from his hands and feet.',
     'He flies where you look. Hold forward to go, Sprint to go much faster, Jump to rise and Crouch to sink.',

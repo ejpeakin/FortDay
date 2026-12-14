@@ -1,5 +1,5 @@
 // =====================================================================
-//  Redline flies: the fly key (B) lifts the player wearing Redline into the air in his hero's dive, with his gold
+//  Redline flies: the fly key (B) lifts the player wearing Redline into the air, upright and relaxed on his idle (src/79h_redline.js `choose`), with his gold
 //  skydive fire (src/79j_redlinesky.js) streaming from his hands and feet. He flies where the camera looks (hold
 //  forward; Sprint for full speed, Jump to rise, Crouch to sink). Press the key again and his glider opens to land;
 //  touching the ground or water also lands him. Flight is the 'sky' state with a.rlFly set (src/50_physics.js).
@@ -17,7 +17,7 @@ const RedlineFly = {
   // the 'sky' state while flying: [speed, accel], and the climb or dive set on a.vel.y
   move(a, inp, dt) {
     const p = a.pitch || 0, go = inp.f > 0.1, sp = inp.sprint ? RL_FLY_FAST : RL_FLY_SPEED;
-    a.dive = lerp(a.dive || 0, go ? 1 : 0.3, Math.min(1, dt * 4));
+    a.dive = lerp(a.dive || 0, go ? 0.04 : 0, Math.min(1, dt * 4));   // upright and relaxed (the tilt is 0.08 + 1.05 x this, src/79_charmodel.js)
     const vy = (go ? Math.sin(p) * sp * inp.f : 0) + (inp.jump ? RL_FLY_LIFT : 0) - (inp.crouch ? RL_FLY_LIFT : 0);
     a.vel.y = lerp(a.vel.y, vy, Math.min(1, dt * 3));
     return [go ? sp * Math.max(0.15, Math.cos(p)) : sp * 0.5, 3];

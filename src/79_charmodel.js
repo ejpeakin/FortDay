@@ -869,7 +869,7 @@ const CharModel = {
     const it = a.inv[a.slot], gun = !!it && it.kind === 'weapon', held = (it && it.hid) || null;
     let base = 'Idle_A', ts = 1, full = null, legYaw = 0, aim = false, showGun = false, showPick = false, showHeld = false, glider = false, oy = 0;
     if (!a.alive) full = 'Death_A';
-    else if (a.state === 'sky') full = 'Flying_Forward';
+    else if (a.state === 'sky' && !a.rlFly) full = 'Flying_Forward';   // (flying Redline floats on his idle instead: src/79l_redlinefly.js)
     else if (a.state === 'glide') { full = 'Glide'; glider = true; oy = 0.04; }
     else if (a.emote) { full = this.emoteClip[a.emote] || 'Dance_Simple'; ts = this.emoteSpeed[a.emote] || 1; }
     else if (a.mantleT > 0) full = 'ClimbUp_1m_RM';

@@ -157,7 +157,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   pose(R, a) {
     const J = R[this.key], now = performance.now(), dt = J.last ? clamp((now - J.last) / 1000, 0, 0.1) : 0; J.last = now;
     this.choose(R, a, J, dt);
-    J.skyK = clamp((J.skyK || 0) + (a && a.alive && a.state === 'sky' ? dt * 3 : -dt * 4), 0, 1);   // (his hero's dive, skyPose)
+    J.skyK = clamp((J.skyK || 0) - dt * 4, 0, 1);   // (the hero's dive, skyPose, is off: he skydives in the normal pose, swaying in the air)
     this.blend(R, a, J);
     this.swing(R, a, J, dt);
     this.packFit(R);
@@ -261,14 +261,16 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     const st = R.st, cy = Math.cos(st.vy || 0), sy = Math.sin(st.vy || 0);
     const lx = a.vel.x * cy - a.vel.z * sy, lz = a.vel.x * sy + a.vel.z * cy, sp = Math.hypot(lx, lz);
     const ground = a.alive && a.state === 'ground' && !a.emote && !(a.mantleT > 0) && !a.crawl && !a.inWater && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !((st.leap || 0) > 0.01) && (a.crouchK || 0) < 0.05 && !R.bunny;
-    const own = !a.alive || ground, sc = R.root.scale.x || 1, k = this.k, T = {};
+    const fly = a.alive && a.rlFly && a.state === 'sky';   // flying (src/79l_redlinefly.js): upright and relaxed, on his own idle
+    const own = !a.alive || ground || fly, sc = R.root.scale.x || 1, k = this.k, T = {};
     let yaw = 0;
     if (!a.alive) {
       if (!J.dead) { J.dead = true; J.t['Death 02'] = 0; for (const n in J.w) J.w[n] = 0; }   // (straight into the fall)
       T['Death 02'] = 1;
     } else {
       J.dead = false;
-      if (!a.onGround) { T.Jump = 1; J.air += dt; }
+      if (fly) { T.Idle = 1; J.air = 0; }
+      else if (!a.onGround) { T.Jump = 1; J.air += dt; }
       else {
         if (J.air > 0.3 && sp < 3.5) { J.land = 0.5; J.t['Jump Land'] = 0.04; }   // a landing from a real jump: the knees soak it up
         J.air = 0;
@@ -395,7 +397,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
       if (w <= 0) Q[i].copy(_rlQ); else if (w >= 1) Q[i].copy(_rlQ2); else Q[i].slerpQuaternions(_rlQ, _rlQ2, w);
     }
     if ((J.skyK || 0) > 0.001) this.skyPose(R, a, J);
-    if (a.state === 'sky' && a.alive) this.flutter(R, a, J);
+    if (a.state === 'sky' && a.alive && !a.rlFly) this.flutter(R, a, J);
     // his run keeps him near the ground: its clips bound high (the hips rise and fall about a quarter of a metre and both
     // feet leave the ground for half of each stride, like a jump on the moon), so while he runs his lowest foot is held
     // down by most of how far it would lift (a little of the hop stays)
