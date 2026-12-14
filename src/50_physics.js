@@ -79,7 +79,8 @@ function physicsActor(a, dt) {
   let mx = sy * inp.f - cy * inp.r, mz = cy * inp.f + sy * inp.r;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   let speed, accel, sprint = false;
-  if (a.state === 'sky') {
+  if (a.state === 'sky' && a.rlFly) [speed, accel] = RedlineFly.move(a, inp, dt);   // Redline flying (src/79l_redlinefly.js)
+  else if (a.state === 'sky') {
     const dive = inp.f > 0.3; a.dive = lerp(a.dive || 0, dive ? 1 : 0, Math.min(1, dt * 4));   // hold forward to tip nose-down and fall faster
     speed = dive ? 24 : 20; accel = 2.5; a.vel.y = lerp(a.vel.y, dive ? -62 : -40, Math.min(1, dt * 1.5));
   }
@@ -161,7 +162,7 @@ function physicsActor(a, dt) {
   const g = groundAt(a.pos.x, a.pos.z, Math.max(a.pos.y, prevY), a.radius * 0.7);
   const snap = wasGround && a.vel.y <= 0 && a.pos.y - g < 0.7 && a.state === 'ground';
   if (a.pos.y <= g || snap) {
-    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; onLand(a); }
+    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; onLand(a); }
     else if (!wasGround && !a.inWater && a.vel.y < -23 && !(a.noFallT > Match.time)) damageActor(a, (-a.vel.y - 23) * 4.5, null, { raw: true, fall: true });
     a.pos.y = g; if (a.vel.y < 0) a.vel.y = 0; a.onGround = true;
   } else a.onGround = false;
@@ -169,12 +170,12 @@ function physicsActor(a, dt) {
   a.inWater = false;
   const floatY = W.waterY - 1.05;
   if (g < floatY && a.pos.y < floatY) {
-    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; onLand(a); }
+    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; onLand(a); }
     a.pos.y = floatY; if (a.vel.y < 0) a.vel.y = 0; a.inWater = true; a.onGround = false;
   }
   if (!Number.isFinite(a.pos.x + a.pos.y + a.pos.z + a.vel.x + a.vel.y + a.vel.z)) { a.vel.set(0, 0, 0); a.pos.set(clamp(a.pos.x || 0, -W.half, W.half), 0, clamp(a.pos.z || 0, -W.half, W.half)); a.pos.y = topSurface(a.pos.x, a.pos.z); }
   // auto-glider
-  if (a.state === 'sky' && a.pos.y - g < GLIDER_AUTO) a.state = 'glide';   // the glider opens by itself this high above the ground
+  if (a.state === 'sky' && !a.rlFly && a.pos.y - g < GLIDER_AUTO) a.state = 'glide';   // the glider opens by itself this high above the ground
 }
 // landing a sprint-jump: a ring of dust, a thud and a little shake
 function leapLand(a) {

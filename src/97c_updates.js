@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T04:19Z', kind: 'small', title: 'Redline can fly', notes: [
+    'Press B (change it in Settings) while wearing Redline to take off. He flies head-first in his hero pose, with his gold fire streaming from his hands and feet.',
+    'He flies where you look. Hold forward to go, Sprint to go much faster, Jump to rise and Crouch to sink.',
+    'Press B again to open your glider and land, or just fly into the ground.',
+  ] },
   { date: '2026-12-14T04:06Z', kind: 'small', title: "Redline's M4 has a working scope", notes: [
     "Aiming with Redline's M4 now looks through its scope: a round sight with a medium zoom, closer than an SMG's and wider than a sniper's.",
   ] },

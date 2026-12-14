@@ -1695,7 +1695,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1214-0402';
+const BUILD_ID = '1214-0415';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1907,7 +1907,7 @@ const KEY_ACTIONS = [
   ['slot1', 'Harvesting tool', 'Digit1'], ['slot2', 'Slot 2', 'Digit2'], ['slot3', 'Slot 3', 'Digit3'], ['slot4', 'Slot 4', 'Digit4'], ['slot5', 'Slot 5', 'Digit5'], ['slot6', 'Slot 6', 'Digit6'],
   ['build', 'Build mode on / off', 'KeyQ'], ['wall', 'Build wall', 'KeyZ'], ['ramp', 'Build ramp', 'KeyX'], ['floor', 'Build floor', 'KeyC'], ['cone', 'Build cone (roof)', 'KeyF'], ['material', 'Switch material', 'KeyG'],
   ['map', 'Full map', 'KeyM'], ['inventory', 'Inventory: items, stats, ammo and materials', 'Tab'], ['drop', 'Drop held item', 'KeyY'],
-  ['talk', 'Team voice: push to talk (hold)', 'KeyT'], ['ability', 'Weapon ability (Shadow Shroud)', 'KeyH'],
+  ['talk', 'Team voice: push to talk (hold)', 'KeyT'], ['ability', 'Weapon ability (Shadow Shroud)', 'KeyH'], ['fly', 'Fly (Redline)', 'KeyB'],
 ];
 const KEY_DEF = Object.fromEntries(KEY_ACTIONS.map(k => [k[0], k[2]]));
 const Keys = {
@@ -6712,7 +6712,8 @@ function physicsActor(a, dt) {
   let mx = sy * inp.f - cy * inp.r, mz = cy * inp.f + sy * inp.r;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   let speed, accel, sprint = false;
-  if (a.state === 'sky') {
+  if (a.state === 'sky' && a.rlFly) [speed, accel] = RedlineFly.move(a, inp, dt);   // Redline flying (src/79l_redlinefly.js)
+  else if (a.state === 'sky') {
     const dive = inp.f > 0.3; a.dive = lerp(a.dive || 0, dive ? 1 : 0, Math.min(1, dt * 4));   // hold forward to tip nose-down and fall faster
     speed = dive ? 24 : 20; accel = 2.5; a.vel.y = lerp(a.vel.y, dive ? -62 : -40, Math.min(1, dt * 1.5));
   }
@@ -6794,7 +6795,7 @@ function physicsActor(a, dt) {
   const g = groundAt(a.pos.x, a.pos.z, Math.max(a.pos.y, prevY), a.radius * 0.7);
   const snap = wasGround && a.vel.y <= 0 && a.pos.y - g < 0.7 && a.state === 'ground';
   if (a.pos.y <= g || snap) {
-    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; onLand(a); }
+    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; onLand(a); }
     else if (!wasGround && !a.inWater && a.vel.y < -23 && !(a.noFallT > Match.time)) damageActor(a, (-a.vel.y - 23) * 4.5, null, { raw: true, fall: true });
     a.pos.y = g; if (a.vel.y < 0) a.vel.y = 0; a.onGround = true;
   } else a.onGround = false;
@@ -6802,12 +6803,12 @@ function physicsActor(a, dt) {
   a.inWater = false;
   const floatY = W.waterY - 1.05;
   if (g < floatY && a.pos.y < floatY) {
-    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; onLand(a); }
+    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; onLand(a); }
     a.pos.y = floatY; if (a.vel.y < 0) a.vel.y = 0; a.inWater = true; a.onGround = false;
   }
   if (!Number.isFinite(a.pos.x + a.pos.y + a.pos.z + a.vel.x + a.vel.y + a.vel.z)) { a.vel.set(0, 0, 0); a.pos.set(clamp(a.pos.x || 0, -W.half, W.half), 0, clamp(a.pos.z || 0, -W.half, W.half)); a.pos.y = topSurface(a.pos.x, a.pos.z); }
   // auto-glider
-  if (a.state === 'sky' && a.pos.y - g < GLIDER_AUTO) a.state = 'glide';   // the glider opens by itself this high above the ground
+  if (a.state === 'sky' && !a.rlFly && a.pos.y - g < GLIDER_AUTO) a.state = 'glide';   // the glider opens by itself this high above the ground
 }
 // landing a sprint-jump: a ring of dust, a thud and a little shake
 function leapLand(a) {
@@ -11875,6 +11876,32 @@ varying vec4 vFdSh;
 };
 
 // =====================================================================
+//  Redline flies: the fly key (B) lifts the player wearing Redline into the air in his hero's dive, with his gold
+//  skydive fire (src/79j_redlinesky.js) streaming from his hands and feet. He flies where the camera looks (hold
+//  forward; Sprint for full speed, Jump to rise, Crouch to sink). Press the key again and his glider opens to land;
+//  touching the ground or water also lands him. Flight is the 'sky' state with a.rlFly set (src/50_physics.js).
+// =====================================================================
+const RL_FLY_SPEED = 38, RL_FLY_FAST = 70, RL_FLY_LIFT = 18;
+const RedlineFly = {
+  toggle(a) {
+    if (!a || !a.alive || !rlFast(a) || a.vehicle || a.winP || Match.state !== 'play' || a.state === 'bus') return;
+    if (a.rlFly) { a.rlFly = false; if (a.state === 'sky') a.state = 'glide'; return; }
+    a.rlFly = true; a.state = 'sky'; a.onGround = false; a.crouch = false; a.emote = null; a.longJ = false;
+    a.vel.y = Math.max(a.vel.y, 22); a.noFallT = Match.time + 3;
+    FX.burst(a.pos.x, a.pos.y + 0.3, a.pos.z, 0xffd34a, 18, 6, 0.6, 0.16, -1);
+    Sfx.tone(320, 0.25, 'triangle', 0.08, 600); Cam.shake = Math.max(Cam.shake || 0, 0.08);
+  },
+  // the 'sky' state while flying: [speed, accel], and the climb or dive set on a.vel.y
+  move(a, inp, dt) {
+    const p = a.pitch || 0, go = inp.f > 0.1, sp = inp.sprint ? RL_FLY_FAST : RL_FLY_SPEED;
+    a.dive = lerp(a.dive || 0, go ? 1 : 0.3, Math.min(1, dt * 4));
+    const vy = (go ? Math.sin(p) * sp * inp.f : 0) + (inp.jump ? RL_FLY_LIFT : 0) - (inp.crouch ? RL_FLY_LIFT : 0);
+    a.vel.y = lerp(a.vel.y, vy, Math.min(1, dt * 3));
+    return [go ? sp * Math.max(0.15, Math.cos(p)) : sp * 0.5, 3];
+  },
+};
+
+// =====================================================================
 //  Cel-shaded characters: every character (players, bots, bosses and the detailed skins, in matches and in the
 //  lobby) is lit in three flat bands of light instead of a smooth fade, and has a dark outline drawn around them.
 //  The rest of the world keeps its normal look.
@@ -16360,7 +16387,7 @@ function updatePlayer(dt) {
   { const w = a.inv[a.slot]; if (Input.scoped && (!w || w.kind !== 'weapon' || Build.active || a.crawl || a.vehicle || a.state !== 'ground' || (H('sprint') && f > 0.3) || a.slot !== Input.scopeSlot)) Input.scoped = false; Input.scopeSlot = a.slot; }
   inp.ads = H('ads') || tc.ads || (pd.ads && !!padK) || Input.scoped;
   if (a.state === 'bus') { inp.f = inp.r = 0; inp.fire = false; if (P.has('Space')) busJump(a); }
-  else if (a.state === 'sky') { if (P.has('Space')) a.state = 'glide'; }
+  else if (a.state === 'sky') { if (P.has('Space') && !a.rlFly) a.state = 'glide'; }   // (flying Redline rises on Space instead)
   else if (a.state === 'glide') { if (P.has('Space') && a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) > GLIDER_AUTO + 1) a.state = 'sky'; }   // above the auto-open height you can close the glider and dive again
   for (let i = 1; i <= 6; i++) if (P.has('Digit' + i)) { switchSlot(a, i - 1); Build.active = false; }
   if (Input.wheel) {
@@ -16370,6 +16397,7 @@ function updatePlayer(dt) {
   }
   if (P.has('KeyR')) startReload(a);
   if (P.has('KeyH')) VoidG.ability(a);
+  if (P.has('KeyB')) RedlineFly.toggle(a);   // Redline flies (src/79l_redlinefly.js)
   if (P.has('KeyE')) { if (Trader.on) Trader.close(); else Interact.use(); }
   if (P.has('KeyZ')) setBuildPiece('wall');
   if (P.has('KeyX')) setBuildPiece('ramp');
@@ -16947,6 +16975,7 @@ const HUD = {
     // prompt
     const pr = $('prompt'), c = Interact.cur;
     if (a.alive && a.state === 'bus') { pr.style.display = 'block'; pr.innerHTML = '<kbd>' + (Input.pad.on ? 'A' : Input.touch.on ? 'JUMP' : esc(Keys.of('jump')).toUpperCase()) + '</kbd>Jump from the bus'; pr.style.setProperty('--pc', '#4fb0ff'); this.last.pr = null; }
+    else if (a.alive && a.state === 'sky' && a.rlFly) { pr.style.display = 'block'; pr.innerHTML = '<kbd>' + esc(Keys.of('fly')).toUpperCase() + '</kbd>Land · ' + esc(Keys.of('jump')) + ' up · ' + esc(Keys.of('crouch')) + ' down · ' + esc(Keys.of('sprint')) + ' faster'; pr.style.setProperty('--pc', '#ffd34a'); this.last.pr = null; }
     else if (a.alive && a.state === 'sky') { pr.style.display = 'block'; pr.innerHTML = '<kbd>' + (Input.pad.on ? 'A' : Input.touch.on ? 'JUMP' : esc(Keys.of('jump')).toUpperCase()) + '</kbd>Open glider early'; pr.style.setProperty('--pc', '#3aa8ff'); this.last.pr = null; }
     else if (a.alive && a.state === 'glide' && a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) > GLIDER_AUTO + 1) { pr.style.display = 'block'; const k = (Input.pad.on ? 'A' : Input.touch.on ? 'JUMP' : esc(Keys.of('jump')).toUpperCase()); if (this.last.pr !== 'gl' + k) { this.last.pr = 'gl' + k; pr.innerHTML = '<kbd>' + k + '</kbd>Close glider and skydive · opens for good at ' + GLIDER_AUTO + ' m'; } pr.style.setProperty('--pc', '#3aa8ff'); }
     else if (c && a.alive) { pr.style.display = 'block'; const k = (Input.pad.on ? 'X' : Input.touch.on ? 'USE' : Keys.of('use')); if (this.last.pr !== c.label + k) { this.last.pr = c.label + k; pr.innerHTML = '<kbd>' + k + '</kbd>' + esc(c.label); } pr.style.setProperty('--pc', c.color); }
@@ -18296,6 +18325,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T04:19Z', kind: 'small', title: 'Redline can fly', notes: [
+    'Press B (change it in Settings) while wearing Redline to take off. He flies head-first in his hero pose, with his gold fire streaming from his hands and feet.',
+    'He flies where you look. Hold forward to go, Sprint to go much faster, Jump to rise and Crouch to sink.',
+    'Press B again to open your glider and land, or just fly into the ground.',
+  ] },
   { date: '2026-12-14T04:06Z', kind: 'small', title: "Redline's M4 has a working scope", notes: [
     "Aiming with Redline's M4 now looks through its scope: a round sight with a medium zoom, closer than an SMG's and wider than a sniper's.",
   ] },
