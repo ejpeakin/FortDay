@@ -161,7 +161,7 @@ function fireWeapon(a) {
   if (st.melee) { slash(a, it, st); return; }
   if (st.voidg) { VoidG.volley(a, it); return; }   // Gauntlets of the Void Whisperer (src/86c_voidgauntlets.js)
   if (it.mag <= 0) { startReload(a); return; }
-  it.mag--; a.fireCD = 1 / st.rate; a.emote = null; a.lastShotT = Match.time; SHOT_N++;
+  if (!st.inf) it.mag--; a.fireCD = 1 / st.rate;   // (inf: Redline's M4 never runs out, src/41b_redlinem4.js) a.emote = null; a.lastShotT = Match.time; SHOT_N++;
   aimRay(a, AIM);
   const moving = Math.hypot(a.vel.x, a.vel.z) > 1.5;
   let spread = a.input.ads ? st.ads : st.spread;

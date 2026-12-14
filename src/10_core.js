@@ -75,7 +75,7 @@ const WEAPONS = {
   // Shadow Shroud (ability key). No ammo and no reload; every ability has its own cooldown.
   voidgauntlets: { name: 'Gauntlets of the Void Whisperer', short: 'MYTHIC', type: 'void', dmg: 25, pellets: 3, rate: 0.5, mag: 1, reload: 0.01, spread: 0.012, ads: 0.006, range: 140, ammo: 'light', auto: true, struct: 1.2, head: 1, mythic: true, voidg: true },
   // Redline's own rifle (src/41b_redlinem4.js): only the player wearing Redline has it, every match, and it never leaves him
-  rlm4: { name: "Redline's M4", short: 'M4', type: 'ar', dmg: 36, rate: 7, mag: 30, reload: 1.9, spread: 0.02, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true, personal: true, m4: true },
+  rlm4: { name: "Redline's M4", short: 'M4', type: 'ar', dmg: 36, rate: 11, inf: true, mag: 30, reload: 1.9, spread: 0.02, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true, personal: true, m4: true },
   sledge: { name: "Maria's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 22, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
   frostbite: { name: 'Frostbite Rifle', short: 'EXOTIC', type: 'ar', dmg: 44, rate: 2.6, mag: 10, reload: 2.2, spread: 0.02, ads: 0.002, range: 300, ammo: 'heavy', auto: false, struct: 1, head: 2, slow: 2.5, exotic: true },
   // fun gun: fires a charged energy orb; the shockwave launches everyone caught in it up and away

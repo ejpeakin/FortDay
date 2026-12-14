@@ -1,12 +1,11 @@
 // =====================================================================
 //  Redline's M4: his own Mythic rifle, only for the player wearing Redline. He gets it at the start of every match
-//  and every time he comes back (respawn, Comeback Tower), with RL_M4_AMMO medium ammo, and it never leaves him:
+//  and every time he comes back (respawn, Comeback Tower). It fires fast and never runs out (`inf`: no ammo, no reload), and it never leaves him:
 //  it can't be dropped, swapped for something on the floor or on a Playground stand, traded to the Barter Bot or left
 //  behind when he's eliminated (the item is `locked`; lootOf skips it, and Pickups.spawn won't put it on the ground).
 //  Its model is the uploaded M4 carbine with its launcher and scope, made by tools/m4_model.py into
 //  assets/redline_m4.glb. Until that has loaded, and on hosts that can't serve it, it looks like the game's rifle.
 // =====================================================================
-const RL_M4_AMMO = 90;
 const RedlineM4 = {
   state: 'idle', geo: null, url: 'assets/redline_m4.glb',
   mat: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x4a4a52, side: THREE.DoubleSide }),
@@ -51,7 +50,6 @@ const RedlineM4 = {
       if (old) Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.4, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.4, { drop: true });
     }
     a.inv[s] = Object.assign(makeWeapon('rlm4', 5), { locked: true });
-    if (a.ammo) a.ammo.medium = Math.min(999, (a.ammo.medium || 0) + RL_M4_AMMO);
     HUD.dirty = true; InvPanel.dirty = true; if (HUD.slots) for (const sl of HUD.slots) sl._k = null;
   },
 };

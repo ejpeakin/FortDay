@@ -1695,7 +1695,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1214-0332';
+const BUILD_ID = '1214-0348';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1773,7 +1773,7 @@ const WEAPONS = {
   // Shadow Shroud (ability key). No ammo and no reload; every ability has its own cooldown.
   voidgauntlets: { name: 'Gauntlets of the Void Whisperer', short: 'MYTHIC', type: 'void', dmg: 25, pellets: 3, rate: 0.5, mag: 1, reload: 0.01, spread: 0.012, ads: 0.006, range: 140, ammo: 'light', auto: true, struct: 1.2, head: 1, mythic: true, voidg: true },
   // Redline's own rifle (src/41b_redlinem4.js): only the player wearing Redline has it, every match, and it never leaves him
-  rlm4: { name: "Redline's M4", short: 'M4', type: 'ar', dmg: 36, rate: 7, mag: 30, reload: 1.9, spread: 0.02, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true, personal: true, m4: true },
+  rlm4: { name: "Redline's M4", short: 'M4', type: 'ar', dmg: 36, rate: 11, inf: true, mag: 30, reload: 1.9, spread: 0.02, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true, personal: true, m4: true },
   sledge: { name: "Maria's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 22, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
   frostbite: { name: 'Frostbite Rifle', short: 'EXOTIC', type: 'ar', dmg: 44, rate: 2.6, mag: 10, reload: 2.2, spread: 0.02, ads: 0.002, range: 300, ammo: 'heavy', auto: false, struct: 1, head: 2, slow: 2.5, exotic: true },
   // fun gun: fires a charged energy orb; the shockwave launches everyone caught in it up and away
@@ -6569,13 +6569,12 @@ function gunModel(it, wrapHex, simple) {
 
 // =====================================================================
 //  Redline's M4: his own Mythic rifle, only for the player wearing Redline. He gets it at the start of every match
-//  and every time he comes back (respawn, Comeback Tower), with RL_M4_AMMO medium ammo, and it never leaves him:
+//  and every time he comes back (respawn, Comeback Tower). It fires fast and never runs out (`inf`: no ammo, no reload), and it never leaves him:
 //  it can't be dropped, swapped for something on the floor or on a Playground stand, traded to the Barter Bot or left
 //  behind when he's eliminated (the item is `locked`; lootOf skips it, and Pickups.spawn won't put it on the ground).
 //  Its model is the uploaded M4 carbine with its launcher and scope, made by tools/m4_model.py into
 //  assets/redline_m4.glb. Until that has loaded, and on hosts that can't serve it, it looks like the game's rifle.
 // =====================================================================
-const RL_M4_AMMO = 90;
 const RedlineM4 = {
   state: 'idle', geo: null, url: 'assets/redline_m4.glb',
   mat: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x4a4a52, side: THREE.DoubleSide }),
@@ -6620,7 +6619,6 @@ const RedlineM4 = {
       if (old) Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.4, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.4, { drop: true });
     }
     a.inv[s] = Object.assign(makeWeapon('rlm4', 5), { locked: true });
-    if (a.ammo) a.ammo.medium = Math.min(999, (a.ammo.medium || 0) + RL_M4_AMMO);
     HUD.dirty = true; InvPanel.dirty = true; if (HUD.slots) for (const sl of HUD.slots) sl._k = null;
   },
 };
@@ -7024,7 +7022,7 @@ function fireWeapon(a) {
   if (st.melee) { slash(a, it, st); return; }
   if (st.voidg) { VoidG.volley(a, it); return; }   // Gauntlets of the Void Whisperer (src/86c_voidgauntlets.js)
   if (it.mag <= 0) { startReload(a); return; }
-  it.mag--; a.fireCD = 1 / st.rate; a.emote = null; a.lastShotT = Match.time; SHOT_N++;
+  if (!st.inf) it.mag--; a.fireCD = 1 / st.rate;   // (inf: Redline's M4 never runs out, src/41b_redlinem4.js) a.emote = null; a.lastShotT = Match.time; SHOT_N++;
   aimRay(a, AIM);
   const moving = Math.hypot(a.vel.x, a.vel.z) > 1.5;
   let spread = a.input.ads ? st.ads : st.spread;
@@ -16447,9 +16445,11 @@ const InvPanel = {
       [s.voidg ? 'Volleys' : melee ? 'Swings' : 'Fire rate', f1(s.rate) + '/s'],
       ['DPS', f1(shot * s.rate)],
     ];
-    if (!melee) rows.push(['Magazine', (it.mag ?? s.mag) + ' / ' + s.mag], ['Reload', f1(s.reload) + ' s']);
+    if (s.inf) rows.push(['Magazine', 'never runs out']);
+    else if (!melee) rows.push(['Magazine', (it.mag ?? s.mag) + ' / ' + s.mag], ['Reload', f1(s.reload) + ' s']);
     rows.push(['Range', Math.round(s.range) + ' m']);
-    if (!melee) rows.push(['Accuracy', acc(s.spread) + ' / ' + acc(s.ads)], ['Ammo', AMMO[s.ammo] ? AMMO[s.ammo].name + ': ' + (player.ammo[s.ammo] || 0) + ' left' : '—', 1]);
+    if (s.inf) rows.push(['Accuracy', acc(s.spread) + ' / ' + acc(s.ads)], ['Ammo', 'unlimited', 1]);
+    else if (!melee) rows.push(['Accuracy', acc(s.spread) + ' / ' + acc(s.ads)], ['Ammo', AMMO[s.ammo] ? AMMO[s.ammo].name + ': ' + (player.ammo[s.ammo] || 0) + ' left' : '—', 1]);
     else rows.push(['Ammo', 'none needed', 1]);
     return rows;
   },
@@ -16469,7 +16469,7 @@ const InvPanel = {
     const w = WEAPONS[it.wid], r = RARITY[it.rarity], info = (typeof ARM_INFO !== 'undefined' && ARM_INFO[it.wid]) || {};
     const rows = this.stats(it).map(([k, v, wide]) => '<div' + (wide ? ' class="ip-w"' : '') + '><span>' + k + '</span><b>' + esc(v) + '</b></div>').join('')
       + '<p class="ip-key2">DPS: damage per second · Accuracy: hip / aimed, out of 100</p>';
-    const ab = info.ab ? '<p class="ip-ab"><b>' + esc(info.ab[0]) + ':</b> ' + esc(info.ab[1]) + '</p>' : it.locked ? '<p class="ip-ab"><b>Always yours:</b> you start every match with it, and it can never be dropped, swapped, traded or lost.</p>' : '';
+    const ab = info.ab ? '<p class="ip-ab"><b>' + esc(info.ab[0]) + ':</b> ' + esc(info.ab[1]) + '</p>' : it.locked ? '<p class="ip-ab"><b>Always yours:</b> you start every match with it, it never runs out of ammo, and it can never be dropped, swapped, traded or lost.</p>' : '';
     return '<div class="ip-card" style="--rc:' + r.css + '">' + key + icon + '<div class="ip-body"><h3>' + esc(w.name) + '</h3><span class="ip-rar">' + r.name + (info.cat ? ' ' + esc(info.cat) : '') + '</span>'
       + (info.desc ? '<p class="ip-desc">' + esc(info.desc) + '</p>' : '') + '<div class="ip-stats">' + rows + '</div>' + ab + (it.locked ? '' : drop) + '</div></div>';
   },
@@ -16867,7 +16867,7 @@ const HUD = {
     if (!it) { el.classList.remove('r'); ic.textContent = ''; ct.textContent = ''; return; }
     if (it.kind === 'pick') { el.classList.remove('r'); ic.textContent = 'TOOL'; ct.textContent = ''; return; }
     el.classList.add('r'); el.style.setProperty('--rc', RARITY[itemRarity(it)].css);
-    if (it.kind === 'weapon') { ic.textContent = WEAPONS[it.wid].short; ct.textContent = WEAPONS[it.wid].melee || WEAPONS[it.wid].voidg ? '' : it.mag; }
+    if (it.kind === 'weapon') { ic.textContent = WEAPONS[it.wid].short; ct.textContent = WEAPONS[it.wid].melee || WEAPONS[it.wid].voidg ? '' : WEAPONS[it.wid].inf ? '∞' : it.mag; }
     else { ic.textContent = HEALS[it.hid].short; ct.textContent = it.count; }
   },
   update(dt) {
@@ -16905,7 +16905,7 @@ const HUD = {
     if (it && it.kind === 'weapon') {
       const st = wstat(it);
       txt('wName', itemName(it)); $('wName').style.color = RARITY[it.rarity].css;
-      txt('magTxt', st.melee || st.voidg ? '' : String(it.mag)); txt('resTxt', st.melee || st.voidg ? '' : v.isPlayer ? '/ ' + v.ammo[st.ammo] : '');
+      txt('magTxt', st.melee || st.voidg ? '' : st.inf ? '∞' : String(it.mag)); txt('resTxt', st.melee || st.voidg || st.inf ? '' : v.isPlayer ? '/ ' + v.ammo[st.ammo] : '');
     } else if (it && it.kind === 'heal') { txt('wName', HEALS[it.hid].name); $('wName').style.color = RARITY[HEALS[it.hid].rarity].css; txt('magTxt', String(it.count)); txt('resTxt', ''); }
     else { txt('wName', v.vehicle ? 'Driving · ' + Math.round(Math.abs(v.vehicle.speed) * 3.6) + ' km/h' : 'Harvesting Tool'); $('wName').style.color = '#fff'; txt('magTxt', ''); txt('resTxt', ''); }
     if (Match.build) {
@@ -18296,6 +18296,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T03:52Z', kind: 'small', title: "Redline's M4: faster and never runs out", notes: [
+    "Redline's M4 fires faster: 11 shots a second instead of 7.",
+    'It never runs out of ammo and never needs reloading. The ammo counter shows ∞.',
+  ] },
   { date: '2026-12-14T03:38Z', kind: 'small', title: "Redline's own M4", notes: [
     'Redline has his own gun: an M4 carbine with a grenade launcher slung under the barrel and a scope on top, in black with gold touches.',
     'He starts every match with it, Mythic, with a full magazine and 90 medium ammo. In modes where you come back, he gets it back every time.',

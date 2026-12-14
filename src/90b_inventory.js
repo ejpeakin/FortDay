@@ -51,9 +51,11 @@ const InvPanel = {
       [s.voidg ? 'Volleys' : melee ? 'Swings' : 'Fire rate', f1(s.rate) + '/s'],
       ['DPS', f1(shot * s.rate)],
     ];
-    if (!melee) rows.push(['Magazine', (it.mag ?? s.mag) + ' / ' + s.mag], ['Reload', f1(s.reload) + ' s']);
+    if (s.inf) rows.push(['Magazine', 'never runs out']);
+    else if (!melee) rows.push(['Magazine', (it.mag ?? s.mag) + ' / ' + s.mag], ['Reload', f1(s.reload) + ' s']);
     rows.push(['Range', Math.round(s.range) + ' m']);
-    if (!melee) rows.push(['Accuracy', acc(s.spread) + ' / ' + acc(s.ads)], ['Ammo', AMMO[s.ammo] ? AMMO[s.ammo].name + ': ' + (player.ammo[s.ammo] || 0) + ' left' : '—', 1]);
+    if (s.inf) rows.push(['Accuracy', acc(s.spread) + ' / ' + acc(s.ads)], ['Ammo', 'unlimited', 1]);
+    else if (!melee) rows.push(['Accuracy', acc(s.spread) + ' / ' + acc(s.ads)], ['Ammo', AMMO[s.ammo] ? AMMO[s.ammo].name + ': ' + (player.ammo[s.ammo] || 0) + ' left' : '—', 1]);
     else rows.push(['Ammo', 'none needed', 1]);
     return rows;
   },
@@ -73,7 +75,7 @@ const InvPanel = {
     const w = WEAPONS[it.wid], r = RARITY[it.rarity], info = (typeof ARM_INFO !== 'undefined' && ARM_INFO[it.wid]) || {};
     const rows = this.stats(it).map(([k, v, wide]) => '<div' + (wide ? ' class="ip-w"' : '') + '><span>' + k + '</span><b>' + esc(v) + '</b></div>').join('')
       + '<p class="ip-key2">DPS: damage per second · Accuracy: hip / aimed, out of 100</p>';
-    const ab = info.ab ? '<p class="ip-ab"><b>' + esc(info.ab[0]) + ':</b> ' + esc(info.ab[1]) + '</p>' : it.locked ? '<p class="ip-ab"><b>Always yours:</b> you start every match with it, and it can never be dropped, swapped, traded or lost.</p>' : '';
+    const ab = info.ab ? '<p class="ip-ab"><b>' + esc(info.ab[0]) + ':</b> ' + esc(info.ab[1]) + '</p>' : it.locked ? '<p class="ip-ab"><b>Always yours:</b> you start every match with it, it never runs out of ammo, and it can never be dropped, swapped, traded or lost.</p>' : '';
     return '<div class="ip-card" style="--rc:' + r.css + '">' + key + icon + '<div class="ip-body"><h3>' + esc(w.name) + '</h3><span class="ip-rar">' + r.name + (info.cat ? ' ' + esc(info.cat) : '') + '</span>'
       + (info.desc ? '<p class="ip-desc">' + esc(info.desc) + '</p>' : '') + '<div class="ip-stats">' + rows + '</div>' + ab + (it.locked ? '' : drop) + '</div></div>';
   },

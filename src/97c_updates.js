@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T03:52Z', kind: 'small', title: "Redline's M4: faster and never runs out", notes: [
+    "Redline's M4 fires faster: 11 shots a second instead of 7.",
+    'It never runs out of ammo and never needs reloading. The ammo counter shows ∞.',
+  ] },
   { date: '2026-12-14T03:38Z', kind: 'small', title: "Redline's own M4", notes: [
     'Redline has his own gun: an M4 carbine with a grenade launcher slung under the barrel and a scope on top, in black with gold touches.',
     'He starts every match with it, Mythic, with a full magazine and 90 medium ammo. In modes where you come back, he gets it back every time.',
