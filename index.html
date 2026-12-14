@@ -1695,7 +1695,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1214-0224';
+const BUILD_ID = '1214-0307';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -6567,7 +6567,8 @@ function gunModel(it, wrapHex, simple) {
 // =====================================================================
 //  Physics: ground, collision, movement, mantling, water
 // =====================================================================
-const GRAV = 42, JUMP = 11.5, FALL_K = 1.3, STEP = 0.6, SPRINT_BOOST = 1.3;
+const GRAV = 42, JUMP = 11.5, FALL_K = 1.3, STEP = 0.6, SPRINT_BOOST = 1.3, RL_SPRINT_K = 3;
+const rlFast = a => a === player && !!PlayerRig && PlayerRig.outfitId === 'redline';   // (you, wearing Redline: bots never wear him)
 const JUMP_REST = 0.45, LONG_JUMP_COST = 30, LONG_JUMP_K = 2.0;   // time on the ground between jumps; a sprint-jump costs 30 stamina and goes twice as fast (it has less hang time since jumps got snappier, so it lands as far as before)   // sprinting is 20% faster than it used to be (about 10 m/s)
 const _cands = [], _cands2 = [], _cands3 = [];
 
@@ -6657,6 +6658,7 @@ function physicsActor(a, dt) {
     else { a.stamRest = (a.stamRest || 0) - dt; if (a.stamRest <= 0) a.stamina = Math.min(100, a.stamina + 20 * dt); }
     if (a.exhausted && a.stamina >= 25) a.exhausted = false;
     speed = sprint ? (Match.build ? 8.4 : 8.9) * SPRINT_BOOST : 6.6;   // running 6.6 m/s (was 6.0)
+    if (sprint && rlFast(a)) speed *= RL_SPRINT_K;   // Redline, the dev skin, sprints three times as fast (src/79i_redlinesprint.js blazes around him)
     if (inp.ads) speed = 4.0;
     if (a.useT > 0) speed = Math.min(speed, 3.0);
     if (a.inWater) speed *= 0.6;
@@ -6680,7 +6682,7 @@ function physicsActor(a, dt) {
     const hs0 = Math.hypot(a.vel.x, a.vel.z);
     if (!a.inWater && sprint && hs0 > 7 && a.stamina >= LONG_JUMP_COST) {
       // sprint-jump: launch forward, much further than a standing jump, for a big chunk of stamina
-      const dl = Math.hypot(mx, mz) || 1, v = Math.max(hs0, speed) * LONG_JUMP_K;
+      const dl = Math.hypot(mx, mz) || 1, v = Math.max(hs0, speed) * (rlFast(a) ? 1.2 : LONG_JUMP_K);   // (Redline at his speed: a leap twice as fast would fly him 40 m)
       a.vel.x = mx / dl * v; a.vel.z = mz / dl * v; a.vel.y = JUMP * 1.08; a.longJ = true; a.leapSide = !a.leapSide;
       a.stamina -= LONG_JUMP_COST; a.stamRest = 1.2;
       if (a === player || Sfx.vol(a.pos.x, a.pos.y, a.pos.z) > 0.25) { FX.burst(a.pos.x, a.pos.y + 0.1, a.pos.z, 0xcbbd9a, 8, 3, 0.45, 0.1, 1); }   // a kick of dust from the take-off
@@ -6694,7 +6696,7 @@ function physicsActor(a, dt) {
   if (CabinWin.tryDive(a)) return;   // in the air, heading at a cabin window you're in front of: dive through it
   const wasGround = a.onGround, prevY = a.pos.y;
   const hs = Math.hypot(a.vel.x, a.vel.z);
-  const n = Math.min(5, Math.max(1, Math.ceil(hs * dt / 0.3)));
+  const n = Math.min(12, Math.max(1, Math.ceil(hs * dt / 0.3)));   // (short steps, so even Redline's sprint can't pass through a wall)
   a.blocked = false; a.blockTop = -1e9;
   for (let i = 0; i < n; i++) { a.pos.x += a.vel.x * dt / n; a.pos.z += a.vel.z * dt / n; collideXZ(a); }
   a.pos.x = clamp(a.pos.x, -W.half + 3, W.half - 3); a.pos.z = clamp(a.pos.z, -W.half + 3, W.half - 3);
@@ -10781,8 +10783,10 @@ const _rlQ = new THREE.Quaternion(), _rlQ2 = new THREE.Quaternion(), _rlQ3 = new
 // skydiving: [upper bone, lower bone, end, phase] of each limb that shakes in the air; the bones that leave glowing streaks
 // [bone, half width of the glow, strength]; how many points a streak keeps and how long one lasts (seconds)
 const RL_FLUTTER = [['LeftArm', 'LeftForeArm', 'LeftHand', 0], ['RightArm', 'RightForeArm', 'RightHand', 1.7], ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 3.1], ['RightUpLeg', 'RightLeg', 'RightFoot', 4.4]];
-const RL_TRAILS = [['LeftHand', 0.28, 1], ['RightHand', 0.28, 1], ['LeftFoot', 0.26, 0.9], ['RightFoot', 0.26, 0.9], ['Spine2', 0.7, 0.5]];
-const RL_TRAIL_N = 24, RL_TRAIL_LIFE = 0.22, _rlV4 = new THREE.Vector3(), _rlQ4 = new THREE.Quaternion();
+const _rlV4 = new THREE.Vector3(), _rlQ4 = new THREE.Quaternion();
+// skydiving like a hero: [upper bone, lower bone, end, side (+1 his left)]
+const RL_SUPER = [['LeftArm', 'LeftForeArm', 'LeftHand', 1], ['RightArm', 'RightForeArm', 'RightHand', -1], ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 1], ['RightUpLeg', 'RightLeg', 'RightFoot', -1]];
+const _rlV6 = new THREE.Vector3(), _rlV7 = new THREE.Vector3(), _rlV8 = new THREE.Vector3(), _rlV9 = new THREE.Vector3(), _rlQ5 = new THREE.Quaternion(), _rlQ6 = new THREE.Quaternion();
 const _rlM = new THREE.Matrix4(), _rlM2 = new THREE.Matrix4(), _rlS = new THREE.Vector3(), _rlX = new THREE.Vector3(1, 0, 0), _rlY = new THREE.Vector3(0, 1, 0);
 const RedlineModel = Object.assign(Object.create(ElfModel), {
   state: 'idle', geos: [], key: 'redlineBody', url: 'assets/redline.glb', height: 1.9, label: 'Redline', map: null, alias: null, ownFeet: false,
@@ -10844,12 +10848,17 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   },
   attach(R) {
     JuiceModel.attach.call(this, R);
-    const J = R[this.key]; J.mat.side = THREE.DoubleSide;   // (the suit's inside shows black through the old briefs' hairline cracks)
+    const J = R[this.key];
+    // his finer cel-shaded look (src/79k_redlinelook.js), two-sided (the suit's inside shows black through the old briefs'
+    // hairline cracks)
+    const body = RedlineLook.mat({ vertexColors: true });
+    J.meshes.forEach(m => { if (m.material === J.mat) { RedlineLook.marks(m.geometry, this); m.material = body; } });
+    J.mat.dispose(); J.mat = body;
     J.wear = [];
     J.meshes.forEach((m, i) => {
       const w = this.wear && this.wear[i]; if (!w) return;
-      m.material = new THREE.MeshLambertMaterial({ map: w.map, vertexColors: w.vc, skinning: true, side: THREE.DoubleSide }); J.wear.push(m.material);
-      if (i === this.coat && m.geometry.attributes.fdSw) this.swayCoat(J, m);
+      const sway = i === this.coat && m.geometry.attributes.fdSw ? this.swayCoat(J, m) : null;
+      m.material = RedlineLook.mat({ map: w.map, vertexColors: w.vc }, i === this.coat ? [0.2, 0.32, 0, 0] : [0.15, 0.3, 0, 0], sway); J.wear.push(m.material);   // (the puffer jacket: a broad satin sheen)
     });
     J.w = {}; J.t = {}; J.wo = 0; J.wa = 0; J.ph = 0; J.sprK = 0; J.air = 0; J.land = 0; J.dead = false; J.last = 0; J.yaw = 0;
   },
@@ -10869,7 +10878,6 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     transformed.x += fdSw.y * fdSwF; transformed.y += abs( fdSw.y ) * fdSwF * 0.35;
   }`);
     };
-    m.material.onBeforeCompile = patch;   // (the cel shading adds its bands on top of this, src/79z_toon.js)
     J.swPatch = patch;   // (Redline's sprint aura swings with it too, src/79i_redlinesprint.js)
     const ink = J.swInk = new THREE.MeshBasicMaterial({ color: TOON_INK, side: THREE.BackSide, skinning: true, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 24 });
     ink.onBeforeCompile = sh => { Toon.ink().onBeforeCompile(sh); patch(sh); };
@@ -10878,6 +10886,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     h.frustumCulled = false; h.castShadow = false; h.receiveShadow = false; h.userData.fdHullOf = m; h.renderOrder = -1;
     h.onBeforeRender = r => { r.getDrawingBufferSize(Toon._sz); TOON_PX.value.set(TOON_LINE * 2 / Math.max(1, Toon._sz.x), TOON_LINE * 2 / Math.max(1, Toon._sz.y)); };
     m.add(h); m.userData.fdHull = h;
+    return patch;   // (his jacket's material swings with it, attach)
   },
   // the swing itself: a spring that trails behind the way he moves (and flaps the open front out when he runs forward),
   // swings out as he turns, lifts while he falls, sways a little with every stride, and overshoots when he stops
@@ -10908,12 +10917,13 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   pose(R, a) {
     const J = R[this.key], now = performance.now(), dt = J.last ? clamp((now - J.last) / 1000, 0, 0.1) : 0; J.last = now;
     this.choose(R, a, J, dt);
+    J.skyK = clamp((J.skyK || 0) + (a && a.alive && a.state === 'sky' ? dt * 3 : -dt * 4), 0, 1);   // (his hero's dive, skyPose)
     this.blend(R, a, J);
     this.swing(R, a, J, dt);
     this.packFit(R);
     this.carry(R, J);
-    this.trail(R, a, J, dt);
     Guard.run('redline sprint aura', () => RedlineSprint.update(R, a, J, dt));   // (src/79i_redlinesprint.js)
+    Guard.run('redline sky fire', () => RedlineSky.update(R, a, J, dt));   // (src/79j_redlinesky.js)
     const red = !!(a && a.crawl && a.alive);   // the red glow while knocked down
     for (const m of [J.mat].concat(J.wear)) { m.emissive.setHex(red ? 0x9a0000 : 0); m.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(now / 180) : 1; }
   },
@@ -10944,16 +10954,51 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   },
   detach(R) {
     const pk = R.torsoKit && R.torsoKit.userData.pack; if (pk && pk.userData.q0) { pk.quaternion.copy(pk.userData.q0); pk.userData.q0 = null; }
-    const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); this.trailOff(J); RedlineSprint.off(J); ElfModel.detach.call(this, R); },
+    const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); RedlineSprint.off(J); RedlineSky.off(J); ElfModel.detach.call(this, R); },
+  subs() {   // each bone with every bone below it
+    if (!this.sub) {
+      this.sub = [];
+      for (let i = 0; i < this.N; i++) { const s = []; for (let j = 0; j < this.N; j++) { let p = j; while (p >= 0 && p !== i) p = this.par[p]; if (p === i) s.push(j); } this.sub[i] = s; }
+    }
+    return this.sub;
+  },
+  // skydiving like a hero, as gold fire streams from his hands and feet (src/79j_redlinesky.js): his arms reach out
+  // straight ahead past his head and his legs stream out straight behind him (the right knee a little bent). Eased in
+  // and out by J.skyK; the air still sways his arms and legs a little on top (flutter).
+  skyPose(R, a, J) {
+    const k0 = J.skyK || 0, k = k0 * k0 * (3 - 2 * k0); if (k < 0.001) return;
+    const P = J.P, x = this.idx, sub = this.subs();
+    if (x.Head == null || x.Hips == null || x.LeftArm == null || x.RightArm == null) return;
+    const hd = _rlV6.subVectors(P[x.Head], P[x.Hips]).normalize();   // (the way his head points)
+    const ac = _rlV7.subVectors(P[x.LeftArm], P[x.RightArm]); ac.addScaledVector(hd, -ac.dot(hd)).normalize();   // (across him, to his left)
+    const fr = _rlV8.crossVectors(ac, hd);   // (the way his chest faces)
+    const turn = (i, from, to) => {   // turn bone i and everything below it about where it sits, carrying 'from' toward 'to'
+      if (from.lengthSq() < 1e-8) return;
+      _rlQ5.setFromUnitVectors(from.normalize(), to); _rlQ6.identity().slerp(_rlQ5, k);
+      const o = _rlV9.copy(P[i]);
+      for (const j of sub[i]) { P[j].sub(o).applyQuaternion(_rlQ6).add(o); J.Q[j].premultiply(_rlQ6); }
+    };
+    for (const [u, l, e, s] of RL_SUPER) {
+      const iu = x[u], il = x[l], ie = x[e]; if (iu == null || il == null || ie == null) continue;
+      const leg = u.includes('Leg');
+      // the elbow or knee straightens (a little bend stays: the knees bend back, the elbows toward his chest's side)
+      const b = leg ? (s < 0 ? 0.6 : 0.14) : 0.12, up = _rlV.subVectors(P[il], P[iu]).normalize();
+      const pp = _rlV2.copy(fr).multiplyScalar(leg ? -1 : 1); pp.addScaledVector(up, -pp.dot(up));
+      if (pp.lengthSq() > 1e-6) pp.normalize(); else pp.copy(fr);
+      const lo = _rlV3.copy(up).multiplyScalar(Math.cos(b)).addScaledVector(pp, Math.sin(b));
+      turn(il, _rlV2.subVectors(P[ie], P[il]), lo);
+      // the whole arm reaches ahead past his head (a little apart, toward his chest's side); the legs stream behind
+      const to = leg ? _rlV3.copy(hd).multiplyScalar(-1).addScaledVector(ac, s * 0.06).addScaledVector(fr, s < 0 ? -0.06 : 0).normalize()
+        : _rlV3.copy(hd).addScaledVector(ac, s * 0.1).addScaledVector(fr, 0.1 + (s < 0 ? 0.07 : 0)).normalize();
+      turn(iu, _rlV2.subVectors(P[ie], P[iu]), to);
+    }
+  },
   // skydiving: the air pushes his arms and legs up and back, and they sway slowly in it (a few times a second, with a
   // faint ripple on top; harder the faster he falls): each upper arm and thigh swings toward the wind with everything below it, and each forearm and shin
   // flutters on top of that, a beat behind
   flutter(R, a, J) {
     const P = J.P, Q = J.Q, fall = clamp(-(a.vel.y || 0) / 45, 0, 1.1); if (fall < 0.02) return;
-    if (!this.sub) {   // (each bone with every bone below it)
-      this.sub = [];
-      for (let i = 0; i < this.N; i++) { const s = []; for (let j = 0; j < this.N; j++) { let p = j; while (p >= 0 && p !== i) p = this.par[p]; if (p === i) s.push(j); } this.sub[i] = s; }
-    }
+    this.subs();
     const wind = _rlV4.set(0, 1, 0).applyQuaternion(R.body.getWorldQuaternion(_rlQ4).invert());   // (the air rushing up past him, as his body sees it)
     const t = performance.now() / 1000;
     const turn = (i, j, ang, side) => {   // swing bone i (and all below it) toward the wind, and a little across it
@@ -10966,76 +11011,10 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     };
     for (const [u, l, e, ph] of RL_FLUTTER) {
       const iu = this.idx[u], il = this.idx[l], ie = this.idx[e]; if (iu == null || il == null || ie == null) continue;
-      const leg = u.includes('Leg'), A = (leg ? 0.75 : 1) * fall;
+      const leg = u.includes('Leg'), A = (leg ? 0.75 : 1) * fall * (1 - 0.6 * (J.skyK || 0));   // (gentler while he holds his hero's dive)
       turn(iu, il, A * (0.2 + 0.06 * Math.sin(t * 3.1 + ph) + 0.02 * Math.sin(t * 7.3 + ph * 2.3)), A * 0.04 * Math.sin(t * 2.3 + ph * 1.7));
       turn(il, ie, A * ((leg ? -0.04 : 0.08) + 0.045 * Math.sin(t * 3.7 + ph + 1.2) + 0.015 * Math.sin(t * 8.9 + ph)), 0);
     }
-  },
-  // skydiving: glowing streaks trail up from his hands and feet (and a wide faint one from his chest), white at him,
-  // then cyan, then purple, fading away above, like a hero diving in an anime. They fade out when the glider opens.
-  trail(R, a, J, dt) {
-    const on = a.state === 'sky' && a.alive && !R.lite && !!R.root.parent;
-    let T = J.tr; if (!on && !T) return;
-    if (!T) {
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: 'attribute vec4 fdC; varying vec4 vC; void main() { vC = fdC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'varying vec4 vC; void main() { gl_FragColor = vC; }',
-        transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      });
-      T = J.tr = { k: 0, dt: 1 / 60, mat, rb: [] };
-      for (const [n, w, s] of RL_TRAILS) {
-        const i = this.idx[n]; if (i == null) continue;
-        const N = RL_TRAIL_N, g = new THREE.BufferGeometry(), ix = [];
-        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 5 * 3), 3));
-        g.setAttribute('fdC', new THREE.BufferAttribute(new Float32Array(N * 5 * 4), 4));
-        // each point has five corners across: the glow's two edges and middle (soft: clear at the edges), then the core's two edges
-        for (const [x, y] of [[0, 1], [1, 2], [3, 4]]) for (let p = 0; p < N - 1; p++) { const a0 = p * 5 + x, a1 = p * 5 + y; ix.push(a0, a1, a0 + 5, a1, a1 + 5, a0 + 5); }   // (the wide glow first, the bright core over it)
-        g.setIndex(ix);
-        const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 3; m.visible = false;
-        R.root.parent.add(m);
-        T.rb.push({ i, w, s, m, pts: [], ts: [] });
-      }
-    }
-    T.k = clamp(T.k + (on ? dt * 5 : -dt * 3), 0, 1);
-    if (dt > 0) T.dt += (dt - T.dt) * 0.1;
-    const life = Math.max(RL_TRAIL_LIFE, T.dt * 5);   // (a slow computer keeps a few points, so the streaks never vanish)
-    if (!on && T.k <= 0) { this.trailOff(J); return; }
-    const now = performance.now() / 1000, cam = typeof camera !== 'undefined' && camera ? camera.position : null;
-    R.root.updateMatrixWorld(true);
-    for (const r of T.rb) {
-      // the newest point where the bone is now; the oldest ones drop off
-      let p; if (r.pts.length >= RL_TRAIL_N) { p = r.pts.pop(); r.ts.pop(); } else p = new THREE.Vector3();
-      J.bones[r.i].getWorldPosition(p); r.pts.unshift(p); r.ts.unshift(now);
-      while (r.pts.length > 2 && now - r.ts[r.ts.length - 1] > life) { r.pts.pop(); r.ts.pop(); }
-      const n = r.pts.length, pos = r.m.geometry.attributes.position, col = r.m.geometry.attributes.fdC, PA = pos.array, CA = col.array;
-      r.m.visible = n > 1;
-      for (let q = 0; q < RL_TRAIL_N; q++) {
-        const c = Math.min(q, n - 1), P0 = r.pts[c], P1 = r.pts[Math.min(c + 1, n - 1)], P2 = r.pts[Math.max(c - 1, 0)];
-        const u = n > 1 ? clamp((now - r.ts[c]) / life, 0, 1) : 1, live = q < n ? 1 : 0;
-        // across the streak, facing the camera
-        _rlV.subVectors(P2, P1); if (_rlV.lengthSq() < 1e-8) _rlV.set(0, 1, 0);
-        if (cam) _rlV2.subVectors(cam, P0); else _rlV2.set(0, 0, 1);
-        _rlV3.crossVectors(_rlV, _rlV2); if (_rlV3.lengthSq() < 1e-8) _rlV3.set(1, 0, 0); _rlV3.normalize();
-        const taper = (1 - u) * (0.35 + 0.65 * Math.min(1, u * 6));   // (thin at his hand, fullest just behind it, to a point at the end)
-        const m = Math.min(1, u * 3), base = q * 5;
-        // colour along it: white, cyan, purple, gone (the glow a deeper purple, softer)
-        const cr = u < 0.33 ? lerp(1, 0.25, m) : lerp(0.25, 0.75, (u - 0.33) * 1.5), cg = u < 0.33 ? lerp(1, 0.92, m) : lerp(0.92, 0.2, (u - 0.33) * 1.5);
-        const gr = lerp(0.35, 0.62, Math.min(1, u * 2)), gg = lerp(0.55, 0.08, Math.min(1, u * 2));
-        const ca = live * T.k * r.s * Math.pow(1 - u, 1.1), ga = live * T.k * r.s * 0.62 * Math.pow(1 - u, 1.4);
-        const hw = r.w * taper, hc = hw * 0.3;
-        for (const [v, off, R0, G0, al] of [[0, -hw, gr, gg, 0], [1, 0, gr, gg, ga], [2, hw, gr, gg, 0], [3, -hc, cr, cg, ca], [4, hc, cr, cg, ca]]) {
-          const o = (base + v) * 3, oc = (base + v) * 4;
-          PA[o] = P0.x + _rlV3.x * off; PA[o + 1] = P0.y + _rlV3.y * off; PA[o + 2] = P0.z + _rlV3.z * off;
-          CA[oc] = R0; CA[oc + 1] = G0; CA[oc + 2] = 1; CA[oc + 3] = al;
-        }
-      }
-      pos.needsUpdate = true; col.needsUpdate = true;
-    }
-  },
-  trailOff(J) {
-    const T = J && J.tr; if (!T) return; J.tr = null;
-    for (const r of T.rb) { if (r.m.parent) r.m.parent.remove(r.m); r.m.geometry.dispose(); }
-    T.mat.dispose();
   },
   // which of his clips play, how much of each, and how far along; and how much of him moves on his own (wo) and his arms (wa)
   choose(R, a, J, dt) {
@@ -11079,7 +11058,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     }
     // the walks, jogs and sprint share one step cycle, at the pace that matches how fast he really goes
     let cyc = 0, lw = 0;
-    for (const n of RL_LOCO) { const w = T[n] || 0; if (!w || !this.clips[n]) continue; const v = (this.speeds[n] || 3) * (RL_STRIDE[n] || 1) * k * sc; cyc += w * clamp(sp / v, 0.55, 1.9) / this.clips[n].dur; lw += w; }
+    for (const n of RL_LOCO) { const w = T[n] || 0; if (!w || !this.clips[n]) continue; const v = (this.speeds[n] || 3) * (RL_STRIDE[n] || 1) * k * sc; cyc += w * clamp(sp / v, 0.55, n === 'Sprint' ? 3.6 : 1.9) / this.clips[n].dur; lw += w; }   // (his sprint's pace goes up to 3.6 times: he sprints three times as fast, src/50_physics.js)
     if (lw > 0) J.ph = (J.ph + dt * cyc / lw) % 1;
     for (const n of RL_LOCO) if (this.clips[n]) J.t[n] = J.ph * this.clips[n].dur;
     for (const [n, r, once] of [['Idle', 1], ['Pistol Idle', 1], ['Jump', 1], ['Jump Land', 1.3, 1], ['Death 02', 1.2, 1]]) {
@@ -11175,6 +11154,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
       }
       if (w <= 0) Q[i].copy(_rlQ); else if (w >= 1) Q[i].copy(_rlQ2); else Q[i].slerpQuaternions(_rlQ, _rlQ2, w);
     }
+    if ((J.skyK || 0) > 0.001) this.skyPose(R, a, J);
     if (a.state === 'sky' && a.alive) this.flutter(R, a, J);
     // his run keeps him near the ground: its clips bound high (the hips rise and fall about a quarter of a metre and both
     // feet leave the ground for half of each stride, like a jump on the moon), so while he runs his lowest foot is held
@@ -11229,14 +11209,14 @@ const DevSkins = {
 
 // =====================================================================
 //  Redline's sprint aura: while he sprints he blazes along like a comet.
-//  - A green flame wraps his whole body: a glowing copy of each piece of him, bound to his bones, pushed out along its
+//  - A gold flame wraps his whole body: a glowing copy of each piece of him, bound to his bones, pushed out along its
 //    surface and licking backwards, flickering with rising flame noise, brightest at its rim (an inner glow and a wider,
 //    softer outer one).
-//  - A long ragged green tail streams out behind him from his chest: a ribbon through where he has just been, facing
+//  - A long ragged gold tail streams out behind him from his chest: a ribbon through where he has just been, facing
 //    the camera, with flames racing along it, a white-hot core and darker inked edges (to match the cel-shaded look).
 //    Close to the camera it fades away, so your own tail never blocks your view when you sprint.
-//  - Green and white sparks fly off him.
-//  - Breaking into a sprint ignites it: a green shockwave ring bursts out at his feet with a burst of sparks.
+//  - Gold and white sparks fly off him.
+//  - Breaking into a sprint ignites it: a gold shockwave ring bursts out at his feet with a burst of sparks.
 //  It all fades out over a moment when he stops sprinting. Only Redline has it (RedlineModel.pose calls update).
 // =====================================================================
 const RLS_N = 40, RLS_LIFE = 0.55, RLS_SPARKS = 220;
@@ -11291,11 +11271,11 @@ const RedlineSprint = {
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', outer ? `
   float fdR = 1.0 - abs( dot( normalize( fdN ), normalize( fdV ) ) );
   float fdA = clamp( fdK, 0.0, 1.0 ) * smoothstep( 0.25, 0.8, fdR + ( fdF - 0.5 ) * 0.6 ) * 0.6;
-  vec3 fdC = mix( vec3( 0.0, 0.62, 0.3 ), vec3( 0.2, 1.0, 0.42 ), smoothstep( 0.35, 0.75, fdF ) );
+  vec3 fdC = mix( vec3( 0.85, 0.48, 0.0 ), vec3( 1.0, 0.82, 0.2 ), smoothstep( 0.35, 0.75, fdF ) );
   vec4 diffuseColor = vec4( fdC, fdA );` : `
   float fdR = 1.0 - abs( dot( normalize( fdN ), normalize( fdV ) ) );
   float fdA = clamp( fdK, 0.0, 1.5 ) * ( 0.03 + 1.1 * pow( fdR, 2.4 ) ) * ( 0.55 + 0.7 * fdF );
-  vec3 fdC = mix( vec3( 0.12, 1.0, 0.38 ), vec3( 0.8, 1.0, 0.85 ), smoothstep( 0.55, 0.9, fdF ) );
+  vec3 fdC = mix( vec3( 1.0, 0.74, 0.12 ), vec3( 1.0, 0.97, 0.8 ), smoothstep( 0.55, 0.9, fdF ) );
   vec4 diffuseColor = vec4( fdC, fdA );`);
     };
     m.customProgramCacheKey = () => 'fdRlAura' + (outer ? 'O' : 'I') + (sway ? 'S' : '');
@@ -11341,9 +11321,9 @@ void main() {
   float body = 1.0 - smoothstep( 0.66, 0.78, edge );
   float ink = smoothstep( 0.52, 0.66, edge );
   float core = 1.0 - smoothstep( 0.0, 0.42, e + ( n - 0.5 ) * 0.45 + u * 0.7 );
-  vec3 col = mix( vec3( 0.0, 0.7, 0.3 ), vec3( 0.22, 1.0, 0.42 ), smoothstep( 0.35, 0.75, n ) );
-  col = mix( col, vec3( 0.88, 1.0, 0.9 ), core );
-  col = mix( col, vec3( 0.0, 0.32, 0.2 ), ink * 0.75 );
+  vec3 col = mix( vec3( 0.86, 0.5, 0.0 ), vec3( 1.0, 0.82, 0.22 ), smoothstep( 0.35, 0.75, n ) );
+  col = mix( col, vec3( 1.0, 0.97, 0.85 ), core );
+  col = mix( col, vec3( 0.42, 0.2, 0.0 ), ink * 0.75 );
   float a = body * ( 1.0 - smoothstep( 0.6, 1.0, u ) ) * smoothstep( 0.0, 0.04, u + 0.02 ) * clamp( fdK, 0.0, 1.0 ) * vCam * fdVis;
   if ( a < 0.01 ) discard;
   gl_FragColor = vec4( col, a * 0.94 );
@@ -11364,7 +11344,7 @@ void main() {
 void main() { vA = fdA.x * fdVis; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); gl_PointSize = fdA.y * 300.0 / max( -mv.z, 0.5 ); gl_Position = projectionMatrix * mv; }`,
         fragmentShader: `varying float vA;
 void main() { float d = length( gl_PointCoord - 0.5 ) * 2.0; if ( d > 1.0 || vA < 0.01 ) discard;
-  vec3 c = mix( vec3( 0.95, 1.0, 0.95 ), vec3( 0.2, 1.0, 0.45 ), smoothstep( 0.0, 0.7, d ) );
+  vec3 c = mix( vec3( 1.0, 0.98, 0.9 ), vec3( 1.0, 0.72, 0.12 ), smoothstep( 0.0, 0.7, d ) );
   gl_FragColor = vec4( c * vA, vA * ( 1.0 - d * d ) ); }`,
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       });
@@ -11389,7 +11369,7 @@ ${RLS_NOISE}
 void main() { vec2 c = vUv - 0.5; float d = length( c ) * 2.0, ang = atan( c.y, c.x );
   float w = fdFbm( vec2( ang * 3.0, fdT * 4.0 ) ) * 0.12;
   float ring = smoothstep( 0.62 + w, 0.86, d ) * ( 1.0 - smoothstep( 0.9, 1.0, d ) );
-  vec3 col = mix( vec3( 0.1, 1.0, 0.4 ), vec3( 0.9, 1.0, 0.92 ), smoothstep( 0.86, 0.93, d ) );
+  vec3 col = mix( vec3( 1.0, 0.7, 0.08 ), vec3( 1.0, 0.97, 0.85 ), smoothstep( 0.86, 0.93, d ) );
   float a = ring * fdA * fdVis; if ( a < 0.01 ) discard; gl_FragColor = vec4( col, a ); }`,
         transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       });
@@ -11486,6 +11466,342 @@ void main() { vec2 c = vUv - 0.5; float d = length( c ) * 2.0, ang = atan( c.y, 
     for (const m of S.aura) if (m.parent) m.parent.remove(m);
     for (const o of [S.tl, S.pt].concat(S.rg.map(r => r.m))) if (o) { if (o.parent) o.parent.remove(o); o.geometry.dispose(); }
     for (const m of S.mats) m.dispose();
+  },
+};
+
+// =====================================================================
+//  Redline's skydive: he dives like a hero (RedlineModel.skyPose: arms reaching out straight ahead, legs streaming
+//  behind) and gold fire streams from his hands and feet.
+//  - A long wavy ribbon of gold flame streams back from each hand and foot through the air he falls through: white-hot
+//    at its heart, darker inked edges (to match the cel-shaded look), ragged flickering tongues toward its end and a
+//    soft gold glow around it. They sweep out to his sides, so they never hide him, and ripple as they go.
+//  - A glowing white-gold orb engulfs each hand and foot, and two glowing rings spin around each wrist and ankle.
+//  - Four-point star sparkles twinkle around him as he falls (they stay with him, drifting slowly up and away).
+//  It grows in as he leaves the coach and fades when his glider opens. Only Redline has it (RedlineModel.pose calls
+//  update). Its pieces live in the world, not on him: if he stops being moved (out of sight, gone, or his body handed
+//  to someone else) they hide instead of hanging frozen in the air (check).
+// =====================================================================
+const RLK_N = 30, RLK_STARS = 70;
+const RLK_LIMBS = [   // [bone, the bone before it (to aim the rings along), flame length (m), flame width (m), wave phase, ring size (m)]
+  ['LeftHand', 'LeftForeArm', 3.6, 0.19, 0, 0.12], ['RightHand', 'RightForeArm', 3.6, 0.19, 2.1, 0.12],
+  ['LeftFoot', 'LeftLeg', 3.0, 0.16, 3.7, 0.14], ['RightFoot', 'RightLeg', 3.0, 0.16, 5.2, 0.14]];
+const _rlkV = new THREE.Vector3(), _rlkV2 = new THREE.Vector3(), _rlkV3 = new THREE.Vector3(), _rlkV4 = new THREE.Vector3(), _rlkV5 = new THREE.Vector3(), _rlkV6 = new THREE.Vector3(), _rlkV7 = new THREE.Vector3();
+const _rlkQ = new THREE.Quaternion(), _rlkZ = new THREE.Vector3(0, 0, 1);
+const RedlineSky = {
+  update(R, a, J, dt) {
+    let S = J.hsky;
+    const want = !!(a && a.alive && !R.lite && R.root.parent && a.state === 'sky');
+    if (!S) { if (!want) return; S = J.hsky = this.build(R, J); if (!S) return; }
+    S.last = performance.now();
+    if (dt > 0) { S.t += dt; S.tU.value = S.t % 1000; }
+    S.k = clamp(S.k + (want ? dt * 2.2 : -dt * 3), 0, 1);
+    S.kU.value = S.k;
+    // (how big a point of light looks: the screen's height over the view's width at one metre away)
+    const cam = typeof camera !== 'undefined' && camera ? camera : null, cv = typeof renderer !== 'undefined' && renderer ? renderer.domElement : null;
+    S.pxU.value = (cv ? cv.height : 700) * 0.5 / Math.tan(((cam && cam.fov) || 70) * Math.PI / 360);
+    // the way the air rushes past him (against his fall, eased): the flames stream that way
+    const v = a.vel, sp = v ? v.length() : 0;
+    if (sp > 1) S.dir.lerp(_rlkV.copy(v).multiplyScalar(-1 / sp), Math.min(1, dt * 6)).normalize();
+    R.root.updateMatrixWorld(true);
+    const on = S.k > 0.002;
+    for (const o of S.objs) o.visible = on;
+    if (on) { this.flames(R, J, S, cam); this.rings(J, S); this.orbs(J, S); }
+    this.stars(R, a, J, S, dt, want);
+    if (!want && S.k <= 0 && !S.live) this.off(J);   // all gone: freed (it is built again for the next dive)
+  },
+  build(R, J) {
+    const sc = R.root.parent; if (!sc) return null;
+    const S = { k: 0, t: Math.random() * 50, kU: { value: 0 }, visU: { value: 1 }, tU: { value: 0 }, pxU: { value: 500 }, last: 0, dir: new THREE.Vector3(0, 1, 0),
+      fl: [], rg: [], mats: [], geos: [], objs: [], live: 0, acc: 0 };
+    S.check = () => { S.visU.value = R.root.visible && R.root.parent && J.hsky === S && performance.now() - S.last < 250 ? 1 : 0; };
+    const add = (o, mat, order) => { o.onBeforeRender = S.check; o.frustumCulled = false; o.visible = false; o.renderOrder = order; sc.add(o); S.objs.push(o); S.mats.push(mat); S.geos.push(o.geometry); return o; };
+    const idx = RedlineModel.idx;
+    // ---- the flame ribbons
+    RLK_LIMBS.forEach(([n, pn, len, wid, ph], li) => {
+      const i = idx[n], pi = idx[pn]; if (i == null || pi == null) return;
+      const N = RLK_N, g = new THREE.BufferGeometry(), uv = new Float32Array(N * 4), ix = [];
+      for (let q = 0; q < N; q++) { const u = q / (N - 1); uv[q * 4] = u; uv[q * 4 + 1] = 0; uv[q * 4 + 2] = u; uv[q * 4 + 3] = 1; }
+      for (let q = 0; q < N - 1; q++) { const a0 = q * 2; ix.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3));
+      g.setAttribute('fdUv', new THREE.BufferAttribute(uv, 2));
+      g.setAttribute('fdE', new THREE.BufferAttribute(new Float32Array(N * 2).fill(1), 1));
+      g.setIndex(ix);
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { fdT: S.tU, fdK: S.kU, fdVis: S.visU, fdSeed: { value: li * 7.31 + 1.7 } },
+        vertexShader: `attribute vec2 fdUv; attribute float fdE; varying vec2 vUv; varying float vCam;
+void main() { vUv = fdUv; vCam = smoothstep( 1.0, 2.6, distance( position, cameraPosition ) ) * fdE; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+        fragmentShader: `uniform float fdT; uniform float fdK; uniform float fdVis; uniform float fdSeed; varying vec2 vUv; varying float vCam;
+${RLS_NOISE}
+void main() {
+  float u = vUv.x, e = abs( vUv.y * 2.0 - 1.0 ) / 0.6;   // (the flame fills the middle of the ribbon; its glow the rest)
+  float n = fdFbm( vec2( u * 7.0 - fdT * 8.5 + fdSeed, vUv.y * 2.4 ) ), n2 = fdFbm( vec2( u * 22.0 - fdT * 17.0 + fdSeed * 3.0, vUv.y * 8.0 + 3.0 ) );
+  float tongue = pow( fdNz( vec2( u * 15.0 - fdT * 11.0 + fdSeed, vUv.y > 0.5 ? 1.0 : 5.0 ) ), 2.2 ) * 0.75 * smoothstep( 0.05, 0.4, u );   // (flames licking off its edges)
+  float edge = e + ( ( n - 0.5 ) * 1.0 + ( n2 - 0.5 ) * 0.65 ) * ( 0.4 + 0.6 * u ) - tongue * smoothstep( 0.35, 0.95, e ) + u * u * 0.45;
+  float body = 1.0 - smoothstep( 0.8, 0.92, edge );
+  float ink = smoothstep( 0.64, 0.8, edge );
+  float core = 1.0 - smoothstep( 0.0, 0.5, e + ( n - 0.5 ) * 0.4 + u * 0.62 );
+  float hot = 1.0 - smoothstep( 0.2, 0.75, e + ( n2 - 0.5 ) * 0.3 + u * 0.3 );
+  vec3 col = mix( vec3( 0.84, 0.46, 0.0 ), vec3( 1.0, 0.8, 0.2 ), clamp( hot + smoothstep( 0.45, 0.8, n ) * 0.5, 0.0, 1.0 ) );
+  col = mix( col, vec3( 1.0, 0.98, 0.86 ), core );
+  col = mix( col, vec3( 0.42, 0.2, 0.0 ), ink * 0.7 );
+  float end = 1.0 - smoothstep( 0.45, 0.95, u + ( n - 0.5 ) * 0.55 + ( n2 - 0.5 ) * 0.25 );
+  float fa = body * end * smoothstep( 0.0, 0.04, u );
+  float gl = ( 1.0 - smoothstep( 0.25, 1.0, abs( vUv.y * 2.0 - 1.0 ) ) ) * 0.4 * ( 1.0 - smoothstep( 0.25, 0.95, u ) );   // (the soft gold glow around it)
+  float k = clamp( fdK, 0.0, 1.0 ) * vCam * fdVis;
+  float a = ( fa + gl * ( 1.0 - fa ) ) * k;
+  if ( a < 0.01 ) discard;
+  gl_FragColor = vec4( mix( vec3( 1.0, 0.76, 0.22 ), col, fa ), a );
+}`,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      });
+      const m = add(new THREE.Mesh(g, mat), mat, 3);
+      S.fl.push({ i, pi, len, wid, ph, side: li % 2 ? -1 : 1, m, pts: Array.from({ length: N }, () => new THREE.Vector3()) });
+    });
+    // ---- the rings around his wrists and ankles (two each: one at the joint, a smaller one a hand's width up the limb)
+    const ringGeo = [new THREE.TorusGeometry(1, 0.2, 10, 44), new THREE.TorusGeometry(1, 0.16, 10, 40)];
+    RLK_LIMBS.forEach(([n, pn, len, wid, ph, rad], li) => {
+      const i = idx[n], pi = idx[pn]; if (i == null || pi == null) return;
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { fdT: S.tU, fdK: S.kU, fdVis: S.visU, fdSeed: { value: li * 2.3 } },
+        vertexShader: `varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); vN = normalize( normalMatrix * normal ); vV = normalize( -mv.xyz ); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform float fdT; uniform float fdK; uniform float fdVis; uniform float fdSeed; varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+void main() {
+  float f = abs( dot( normalize( vN ), normalize( vV ) ) );   // (1 across the middle of the tube as we see it, 0 at its edges)
+  float sweep = 0.6 + 0.4 * sin( vUv.x * 6.2832 * 3.0 - fdT * 9.0 + fdSeed );   // (bright patches racing around it)
+  vec3 col = mix( vec3( 0.96, 0.6, 0.04 ), vec3( 1.0, 0.98, 0.86 ), smoothstep( 0.5, 0.95, f ) * sweep );
+  float a = ( 0.2 + 0.8 * smoothstep( 0.08, 0.6, f ) ) * clamp( fdK, 0.0, 1.0 ) * fdVis;
+  if ( a < 0.01 ) discard;
+  gl_FragColor = vec4( col, a );
+}`,
+        transparent: true, depthWrite: false,
+      });
+      S.mats.push(mat);
+      for (let r = 0; r < 2; r++) {
+        const m = new THREE.Mesh(ringGeo[r], mat); m.onBeforeRender = S.check; m.frustumCulled = false; m.visible = false; m.renderOrder = 5; sc.add(m); S.objs.push(m);
+        S.rg.push({ m, i, pi, rad: rad * (r ? 0.8 : 1), at: r ? 0.12 : 0.015, ph: ph + r * 1.3, tilt: r ? -1 : 1 });
+      }
+    });
+    S.geos.push(...ringGeo);
+    // ---- the glowing orbs around his hands and feet
+    {
+      const M = S.fl.length, g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Math.max(1, M) * 3), 3));
+      g.setAttribute('fdA', new THREE.BufferAttribute(new Float32Array(Math.max(1, M) * 2), 2));   // (how strong, how big)
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { fdVis: S.visU, fdPx: S.pxU },
+        vertexShader: `attribute vec2 fdA; uniform float fdVis; uniform float fdPx; varying float vA;
+void main() { vA = fdA.x * fdVis; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); gl_PointSize = fdA.y * fdPx / max( -mv.z, 0.5 ); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `varying float vA;
+void main() { float d = length( gl_PointCoord - 0.5 ) * 2.0; if ( d > 1.0 || vA < 0.01 ) discard;
+  vec3 c = mix( vec3( 1.0, 0.99, 0.9 ), vec3( 1.0, 0.72, 0.14 ), smoothstep( 0.0, 0.55, d ) );
+  gl_FragColor = vec4( c, vA * pow( 1.0 - d, 1.7 ) ); }`,
+        transparent: true, depthWrite: false,
+      });
+      S.orb = add(new THREE.Points(g, mat), mat, 6);
+    }
+    // ---- the star sparkles
+    {
+      const M = RLK_STARS, g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(M * 3), 3));
+      g.setAttribute('fdA', new THREE.BufferAttribute(new Float32Array(M * 3), 3));   // (how bright, how big, turned how far)
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { fdVis: S.visU, fdPx: S.pxU },
+        vertexShader: `attribute vec3 fdA; uniform float fdVis; uniform float fdPx; varying float vA; varying float vR;
+void main() { vA = fdA.x * fdVis; vR = fdA.z; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); gl_PointSize = fdA.y * fdPx / max( -mv.z, 0.5 ); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `varying float vA; varying float vR;
+void main() {
+  if ( vA < 0.01 ) discard;
+  vec2 c = gl_PointCoord - 0.5; float cs = cos( vR ), sn = sin( vR ); c = vec2( cs * c.x - sn * c.y, sn * c.x + cs * c.y ) * 2.0;
+  float s = sqrt( abs( c.x ) ) + sqrt( abs( c.y ) );   // (a four-pointed star: thin points, round middle)
+  float star = 1.0 - smoothstep( 0.62, 0.86, s ), core = 1.0 - smoothstep( 0.0, 0.3, length( c ) ), glow = exp( -dot( c, c ) * 7.0 ) * 0.45;
+  float a = vA * clamp( star + glow, 0.0, 1.0 ); if ( a < 0.01 ) discard;
+  gl_FragColor = vec4( mix( vec3( 1.0, 0.74, 0.18 ), vec3( 1.0, 0.99, 0.92 ), clamp( core + star * 0.75, 0.0, 1.0 ) ), a ); }`,
+        transparent: true, depthWrite: false,
+      });
+      S.st = add(new THREE.Points(g, mat), mat, 7);
+      S.sp = Array.from({ length: M }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), t: 1, life: 0, s: 0, r: 0, w: 0 }));
+    }
+    return S;
+  },
+  // ---- the flames: each a ribbon from his hand or foot along the rushing air, sweeping out to his side as it goes and
+  // rippling in two directions, turned to face the camera
+  flames(R, J, S, cam) {
+    const D = S.dir, t = S.t, idx = RedlineModel.idx, cp = cam ? cam.position : null;
+    // (across him: his left)
+    const ac = idx.LeftArm != null && idx.RightArm != null ? J.bones[idx.LeftArm].getWorldPosition(_rlkV5).sub(J.bones[idx.RightArm].getWorldPosition(_rlkV6)) : _rlkV5.set(1, 0, 0).applyQuaternion(R.root.getWorldQuaternion(_rlkQ));
+    ac.addScaledVector(D, -ac.dot(D)); if (ac.lengthSq() < 1e-6) ac.set(1, 0, 0).addScaledVector(D, -D.x); ac.normalize();
+    const grow = 0.3 + 0.7 * S.k;
+    for (const f of S.fl) {
+      const O = J.bones[f.i].getWorldPosition(_rlkV), out = _rlkV2.copy(ac).multiplyScalar(f.side), X2 = _rlkV3.crossVectors(D, out);
+      const L = f.len * grow, N = RLK_N, P = f.pts;
+      for (let q = 0; q < N; q++) {
+        const u = q / (N - 1), s = u * L, amp = 0.36 * Math.pow(u, 1.15) * (L / 4.6);
+        const w1 = Math.sin(s * 2.4 - t * 11 + f.ph) * amp, w2 = Math.sin(s * 1.8 - t * 8.3 + f.ph * 1.9) * amp * 0.7;
+        const spread = 0.8 * (1 - Math.exp(-s / 1.0));
+        P[q].copy(O).addScaledVector(D, s).addScaledVector(out, spread + w1).addScaledVector(X2, w2);
+      }
+      const ga = f.m.geometry.attributes, A = ga.position.array, E = ga.fdE.array, prev = _rlkV4;
+      for (let q = 0; q < N; q++) {
+        const u = q / (N - 1), d = _rlkV6.subVectors(P[Math.min(q + 1, N - 1)], P[Math.max(q - 1, 0)]).normalize();
+        const toC = cp ? _rlkV.subVectors(cp, P[q]).normalize() : _rlkV.set(0, 0, 1);
+        const x = _rlkV7.crossVectors(d, toC), Lx = x.length();   // (across it, facing the camera; kept turning the same way all along)
+        if (Lx < 1e-3) x.copy(q ? prev : out); else x.divideScalar(Lx);
+        if (q ? x.dot(prev) < 0 : x.dot(out) < 0) x.negate();
+        prev.copy(x);
+        // seen end-on it fades to its glow, so it never looks like a flat board
+        E[q * 2] = E[q * 2 + 1] = 1 - 0.7 * clamp((Math.abs(d.dot(toC)) - 0.6) / 0.35, 0, 1);
+        // its width: snug around his hand, swelling just past it, a little narrower toward its ragged end; it breathes
+        const hw = f.wid * (0.45 + 0.55 * Math.min(1, u / 0.14)) * (1 - 0.45 * u) * (0.84 + 0.2 * Math.sin(u * 13 - t * 15 + f.ph) * Math.sin(u * 4.7 - t * 6.3 + f.ph * 2.3) + 0.1 * Math.sin(u * 29 - t * 23 + f.ph)) * (0.5 + 0.5 * S.k) / 0.6;
+        const o = q * 6, p = P[q];
+        A[o] = p.x - x.x * hw; A[o + 1] = p.y - x.y * hw; A[o + 2] = p.z - x.z * hw;
+        A[o + 3] = p.x + x.x * hw; A[o + 4] = p.y + x.y * hw; A[o + 5] = p.z + x.z * hw;
+      }
+      ga.position.needsUpdate = true; ga.fdE.needsUpdate = true;
+    }
+  },
+  // ---- the rings: around the wrist or ankle, along the forearm or shin, wobbling and pulsing
+  rings(J, S) {
+    const t = S.t;
+    for (const r of S.rg) {
+      const A = J.bones[r.i].getWorldPosition(_rlkV), B = J.bones[r.pi].getWorldPosition(_rlkV2);
+      const ax = _rlkV3.subVectors(A, B), L = ax.length(); if (L < 1e-4) continue; ax.divideScalar(L);
+      r.m.position.copy(A).addScaledVector(ax, -r.at);
+      r.m.quaternion.setFromUnitVectors(_rlkZ, ax);
+      _rlkV4.set(1, 0, 0).applyQuaternion(r.m.quaternion);   // (a little wobble about a line across it)
+      r.m.quaternion.premultiply(_rlkQ.setFromAxisAngle(_rlkV4, r.tilt * (0.22 + 0.12 * Math.sin(t * 3.1 + r.ph))));
+      r.m.scale.setScalar(r.rad * (1 + 0.1 * Math.sin(t * 7 + r.ph)) * (0.35 + 0.65 * S.k));
+    }
+  },
+  // ---- the orbs: on each hand and foot, flickering
+  orbs(J, S) {
+    const g = S.orb.geometry.attributes, pa = g.position.array, aa = g.fdA.array, t = S.t;
+    S.fl.forEach((f, j) => {
+      const p = J.bones[f.i].getWorldPosition(_rlkV), b = J.bones[f.pi].getWorldPosition(_rlkV2);
+      p.addScaledVector(_rlkV3.subVectors(p, b).normalize(), j < 2 ? 0.07 : 0.03);   // (the middle of the hand, just past the wrist)
+      pa[j * 3] = p.x; pa[j * 3 + 1] = p.y; pa[j * 3 + 2] = p.z;
+      aa[j * 2] = S.k * (0.62 + 0.12 * Math.sin(t * 17 + j * 2.1) + 0.06 * Math.sin(t * 31 + j));
+      aa[j * 2 + 1] = (j < 2 ? 0.5 : 0.44) * (0.9 + 0.1 * Math.sin(t * 9 + j));
+    });
+    g.position.needsUpdate = true; g.fdA.needsUpdate = true;
+  },
+  // ---- the stars: popping up around him and staying with him as he falls (drifting slowly up and away from him),
+  // twinkling, then gone
+  stars(R, a, J, S, dt, want) {
+    const i = RedlineModel.idx.Spine1; if (i == null) return;
+    const c = J.bones[i].getWorldPosition(_rlkV);
+    if (want && S.k > 0.3 && dt > 0) {
+      S.acc += dt * 34 * S.k;
+      while (S.acc >= 1) {
+        S.acc -= 1;
+        const s = S.sp.find(x => x.t >= x.life); if (!s) { S.acc = 0; break; }
+        const r = _rlkV2.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1); if (r.lengthSq() > 1) r.normalize();
+        s.p.copy(r).multiplyScalar(2.1).addScaledVector(S.dir, Math.random() * 1.4);   // (where it is, from his chest)
+        s.v.copy(S.dir).multiplyScalar(0.6 + Math.random() * 1.2).add(_rlkV3.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.7));
+        s.t = 0; s.life = 0.5 + Math.random() * 0.8; s.s = 0.26 + Math.random() * 0.34; s.r = (Math.random() - 0.5) * 0.7; s.w = 6 + Math.random() * 8;
+      }
+    }
+    const g = S.st.geometry.attributes, pa = g.position.array, aa = g.fdA.array; let live = 0;
+    S.sp.forEach((s, j) => {
+      if (s.t < s.life) {
+        s.t += dt; s.p.addScaledVector(s.v, dt); live++;
+        const f = Math.min(1, s.t / s.life), pop = Math.pow(Math.sin(Math.PI * f), 0.6);
+        pa[j * 3] = c.x + s.p.x; pa[j * 3 + 1] = c.y + s.p.y; pa[j * 3 + 2] = c.z + s.p.z;
+        aa[j * 3] = pop * (0.72 + 0.28 * Math.sin(s.t * s.w + j)); aa[j * 3 + 1] = s.s * (0.35 + 0.65 * pop); aa[j * 3 + 2] = s.r + s.t * 0.5;
+      } else aa[j * 3] = 0;
+    });
+    S.live = live; S.st.visible = live > 0; g.position.needsUpdate = true; g.fdA.needsUpdate = true;
+  },
+  off(J) {
+    const S = J && J.hsky; if (!S) return; J.hsky = null;
+    for (const o of S.objs) if (o.parent) o.parent.remove(o);
+    for (const g of new Set(S.geos)) g.dispose();
+    for (const m of S.mats) m.dispose();
+  },
+};
+
+// =====================================================================
+//  Redline's finer look (only him: every other character keeps the plain cel shading of src/79z_toon.js). He stays
+//  cel-shaded, with his dark outline, but is drawn with more care:
+//  - four bands of light instead of three, with crisp but smooth edges between them (no jagged steps)
+//  - his shadows are tinted: warm and reddish on his skin, cool and violet on his clothes, the way an animated film
+//    paints them, instead of just darker
+//  - flat, sharp-edged highlights that suit what each part is made of: a bright glint on his dark glasses, a golden
+//    shine on his chain, a band of sheen along his dreads, a broad satin sheen on his puffer jacket, a soft one on his
+//    skin, and a little on his pants and sneakers (the tee stays matte)
+//  - a thin rim of light along his edges on the side the sun is on
+//  RedlineModel.attach (src/79h_redline.js) gives his body and his jacket these materials; marks() reads which part
+//  each corner of his body is from its colour (as tools/redline_model.py paints them) and which bone carries it.
+// =====================================================================
+const RedlineLook = {
+  // each corner of his body: [highlight strength, gloss (x100), warm shadows (skin), metal]
+  marks(g, model) {
+    if (g.attributes.fdSh) return;
+    const col = g.attributes.color, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = g.attributes.position.count;
+    const out = new Float32Array(n * 4); g.setAttribute('fdSh', new THREE.BufferAttribute(out, 4));
+    if (!col) return;
+    const head = model.idx.Head, sa = sw ? sw.array : null, sc = sw && sw.normalized ? (sa instanceof Uint8Array ? 255 : sa instanceof Uint16Array ? 65535 : 1) : 1;
+    const onHead = v => { if (!si || !sa || head == null) return 0; let w = 0; for (let k = 0; k < 4; k++) if (si.array[v * 4 + k] === head) w += sa[v * 4 + k] / sc; return w; };
+    const near = (r, g2, b, R, G, B, t) => Math.abs(r - R) < t && Math.abs(g2 - G) < t && Math.abs(b - B) < t;
+    const cs = col.normalized ? (col.array instanceof Uint8Array ? 255 : col.array instanceof Uint16Array ? 65535 : 1) : 1;
+    const skin = new THREE.Color().setHex(0x5a3825);   // (as tools/redline_model.py --skin paints him)
+    for (let v = 0; v < n; v++) {
+      const r = col.getX(v) / cs, gg = col.getY(v) / cs, b = col.getZ(v) / cs, h = onHead(v) > 0.5, o = v * 4;
+      let m;
+      if (near(r, gg, b, 0.95, 0.72, 0.25, 0.03) && !h) m = [0.9, 1.0, 0, 1];   // the gold chain: metal, small bright glints
+      else if (near(r, gg, b, 0.05, 0.05, 0.06, 0.006) && b > r + 0.004) m = [1.0, 1.3, 0, 0];   // the glasses: a sharp glint
+      else if (h && (r > 0.5 || (r < 0.06 && gg < 0.05))) m = [0.3, 0.5, 0, 0.5];   // dreads (black to golden orange) and the goatee: a sheen in their own colour
+      else if (near(r, gg, b, skin.r, skin.g, skin.b, 0.03)) m = [0.2, 0.22, 1, 0];   // skin
+      else if (r > 0.8 && gg > 0.8 && b > 0.8) m = [0.2, 0.35, 0, 0];   // the sneakers
+      else if (near(r, gg, b, 0.42, 0.13, 0.66, 0.03)) m = [0.04, 0.2, 0, 0];   // the purple tee: matte
+      else if (h && r > 0.1) m = [0.3, 0.5, 0, 0.5];   // (the dreads' middle, between black and orange)
+      else m = [0.08, 0.3, 0, 0];   // the pants
+      out[o] = m[0]; out[o + 1] = m[1]; out[o + 2] = m[2]; out[o + 3] = m[3];
+    }
+  },
+  // the Phong lighting with its direct light replaced by his (found once; if three.js ever words it differently he keeps
+  // plain Phong light instead of breaking)
+  chunk(fn) {
+    const src = THREE.ShaderChunk.lights_phong_pars_fragment, out = src.replace(/void RE_Direct_BlinnPhong\([\s\S]*?\n}\n/, () => fn);
+    if (out === src && !this._warned) { this._warned = true; console.warn('RedlineLook: lighting not replaced'); }
+    return out;
+  },
+  // a material for him: the jacket passes its fixed look (sh) and its swing (sway); the body reads fdSh from each corner
+  mat(opts, sh, sway) {
+    const m = new THREE.MeshPhongMaterial(Object.assign({ skinning: true, side: THREE.DoubleSide, shininess: 30, specular: 0x000000 }, opts));
+    Toon.done.add(m);   // (Toon's plain bands stay off him: these replace them)
+    m.onBeforeCompile = shd => {
+      if (sway) sway(shd);
+      shd.uniforms.fdToonOn = TOON_ON;
+      const fixed = sh ? `vec4( ${sh.map(x => x.toFixed(3)).join(', ')} )` : null;
+      shd.vertexShader = shd.vertexShader.replace('void main() {', (fixed ? '' : 'attribute vec4 fdSh;\n') + 'varying vec4 vFdSh;\nvoid main() {\n  vFdSh = ' + (fixed || 'fdSh') + ';');
+      shd.fragmentShader = shd.fragmentShader.replace('#include <lights_phong_pars_fragment>', `uniform float fdToonOn;
+varying vec4 vFdSh;
+` + RedlineLook.chunk(`void RE_Direct_BlinnPhong( const in IncidentLight directLight, const in GeometricContext geometry, const in BlinnPhongMaterial material, inout ReflectedLight reflectedLight ) {
+  float d = dot( geometry.normal, directLight.direction ), w = 0.035;
+  // four bands of light, crisp but smooth between them
+  float l = fdToonOn > 0.5 ? 0.14 + 0.32 * smoothstep( -0.16 - w, -0.16 + w, d ) + 0.32 * smoothstep( 0.16 - w, 0.16 + w, d ) + 0.22 * smoothstep( 0.6 - w, 0.6 + w, d ) : saturate( d );
+  // shadows tinted: warm on skin, cool violet on clothes (fading out in full light)
+  vec3 tint = mix( mix( vec3( 0.84, 0.84, 1.1 ), vec3( 1.12, 0.8, 0.74 ), vFdSh.z ), vec3( 1.0 ), smoothstep( 0.55, 0.95, l ) );
+  vec3 irradiance = l * directLight.color * tint;
+  #ifndef PHYSICALLY_CORRECT_LIGHTS
+    irradiance *= PI;
+  #endif
+  reflectedLight.directDiffuse += irradiance * BRDF_Diffuse_Lambert( material.diffuseColor );
+  // a flat highlight with a sharp edge, as big as the part's gloss allows (metal shines in its own colour)
+  vec3 H = normalize( directLight.direction + geometry.viewDir );
+  float sp = pow( saturate( dot( geometry.normal, H ) ), max( 1.0, vFdSh.y * 100.0 ) );
+  float hi = smoothstep( 0.42, 0.52, sp ) * smoothstep( 0.0, 0.1, d );
+  vec3 sc = mix( vec3( 1.0 ), material.diffuseColor * 1.5 + 0.1, vFdSh.w );
+  reflectedLight.directSpecular += directLight.color * PI * hi * vFdSh.x * sc * 0.55;
+  // a thin rim of light along his edges, on the side the light comes from
+  float rim = smoothstep( 0.7, 0.76, 1.0 - saturate( dot( geometry.normal, geometry.viewDir ) ) ) * smoothstep( 0.0, 0.3, d );
+  reflectedLight.directSpecular += directLight.color * PI * rim * ( 0.07 + 0.12 * vFdSh.x ) * mix( vec3( 1.0 ), material.diffuseColor * 1.6 + 0.2, 0.3 );
+}
+`));
+    };
+    m.customProgramCacheKey = () => 'fdRlLook' + (sh ? 'F' + sh.join(',') : 'A') + (sway ? 'S' : '');
+    return m;
   },
 };
 
@@ -16130,7 +16446,7 @@ const Trails = {
   update() {
     const cp = camera.position;
     for (const a of actors) {
-      const near = a.alive && a.pos.distanceToSquared(cp) < 170 * 170, gliding = near && a.state === 'glide', falling = near && a.state === 'sky';
+      const near = a.alive && a.pos.distanceToSquared(cp) < 170 * 170, gliding = near && a.state === 'glide', falling = near && a.state === 'sky' && !this.ownFire(a);
       let t = this.list.get(a);
       if (!t) { if (!(gliding || falling) || this.list.size >= this.max) continue; t = this.make(); this.list.set(a, t); }
       if (falling) {
@@ -16157,6 +16473,8 @@ const Trails = {
     }
     for (const [a, t] of this.list) if (!actors.includes(a)) this.drop(a, t);
   },
+  // Redline streams gold fire of his own while he skydives instead (src/79j_redlinesky.js)
+  ownFire(a) { const R = a === player ? PlayerRig : a._cm; return !!(R && R.redlineBody && R.redlineBody.hsky); },
   // hands and feet of a skydiver: read from the animated body when there is one, otherwise from the dive pose
   limbs(a) {
     const R = a === player && PlayerRig && PlayerRig.skinned ? PlayerRig : a._cm, out = [];
@@ -17905,6 +18223,13 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T03:11Z', kind: 'small', title: 'Redline: super speed, a golden skydive and a sharper look', notes: [
+    'Redline now sprints three times as fast.',
+    'His sprint flame, comet tail, sparks and shockwave are gold instead of green.',
+    'He skydives like a hero: arms reaching out ahead of him, legs streaming behind.',
+    'Wavy ribbons of gold fire stream from his hands and feet while he falls. Glowing orbs light up his hands and feet, rings spin around his wrists and ankles, and star sparkles twinkle around him. It all fades when his glider opens.',
+    'Redline is still cel-shaded, but drawn with more care: softer edges between the bands of light, warm shadows on his skin and cool shadows on his clothes, a glossy sheen on his puffer jacket, glints on his gold chain and glasses, a sheen on his dreads, and a thin rim of light along his edges. Every other skin looks the same as before.',
+  ] },
   { date: '2026-12-14T02:28Z', kind: 'small', title: 'Redline blazes when he sprints', notes: ['When Redline breaks into a sprint, a green shockwave bursts out at his feet and he lights up in green flame.', 'While he sprints, flames lick off his whole body, a long ragged green comet tail with a white-hot core streams out behind him, and sparks fly off him. It all dies down when he slows.', 'Your own tail fades out near the camera, so it never blocks your view.'] },
   { date: '2026-12-14T00:33Z', kind: 'fix', title: 'Redline runs smoothly', notes: ['Redline\'s legs were cycling too fast when he sprinted (and a little when he jogged), so his feet slid along the ground like he was running on a treadmill. His steps now match how fast he goes, so each foot stays planted.'] },
   { date: '2026-12-13T22:13Z', kind: 'fix', title: 'Redline: neat pant hems and a calmer skydive', notes: ['Redline\'s pant legs now end in a clean, even hem along the top of his sneakers instead of a ragged edge.', 'While skydiving, his arms and legs now sway slowly in the wind instead of shaking fast.'] },

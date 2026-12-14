@@ -1,7 +1,8 @@
 // =====================================================================
 //  Physics: ground, collision, movement, mantling, water
 // =====================================================================
-const GRAV = 42, JUMP = 11.5, FALL_K = 1.3, STEP = 0.6, SPRINT_BOOST = 1.3;
+const GRAV = 42, JUMP = 11.5, FALL_K = 1.3, STEP = 0.6, SPRINT_BOOST = 1.3, RL_SPRINT_K = 3;
+const rlFast = a => a === player && !!PlayerRig && PlayerRig.outfitId === 'redline';   // (you, wearing Redline: bots never wear him)
 const JUMP_REST = 0.45, LONG_JUMP_COST = 30, LONG_JUMP_K = 2.0;   // time on the ground between jumps; a sprint-jump costs 30 stamina and goes twice as fast (it has less hang time since jumps got snappier, so it lands as far as before)   // sprinting is 20% faster than it used to be (about 10 m/s)
 const _cands = [], _cands2 = [], _cands3 = [];
 
@@ -91,6 +92,7 @@ function physicsActor(a, dt) {
     else { a.stamRest = (a.stamRest || 0) - dt; if (a.stamRest <= 0) a.stamina = Math.min(100, a.stamina + 20 * dt); }
     if (a.exhausted && a.stamina >= 25) a.exhausted = false;
     speed = sprint ? (Match.build ? 8.4 : 8.9) * SPRINT_BOOST : 6.6;   // running 6.6 m/s (was 6.0)
+    if (sprint && rlFast(a)) speed *= RL_SPRINT_K;   // Redline, the dev skin, sprints three times as fast (src/79i_redlinesprint.js blazes around him)
     if (inp.ads) speed = 4.0;
     if (a.useT > 0) speed = Math.min(speed, 3.0);
     if (a.inWater) speed *= 0.6;
@@ -114,7 +116,7 @@ function physicsActor(a, dt) {
     const hs0 = Math.hypot(a.vel.x, a.vel.z);
     if (!a.inWater && sprint && hs0 > 7 && a.stamina >= LONG_JUMP_COST) {
       // sprint-jump: launch forward, much further than a standing jump, for a big chunk of stamina
-      const dl = Math.hypot(mx, mz) || 1, v = Math.max(hs0, speed) * LONG_JUMP_K;
+      const dl = Math.hypot(mx, mz) || 1, v = Math.max(hs0, speed) * (rlFast(a) ? 1.2 : LONG_JUMP_K);   // (Redline at his speed: a leap twice as fast would fly him 40 m)
       a.vel.x = mx / dl * v; a.vel.z = mz / dl * v; a.vel.y = JUMP * 1.08; a.longJ = true; a.leapSide = !a.leapSide;
       a.stamina -= LONG_JUMP_COST; a.stamRest = 1.2;
       if (a === player || Sfx.vol(a.pos.x, a.pos.y, a.pos.z) > 0.25) { FX.burst(a.pos.x, a.pos.y + 0.1, a.pos.z, 0xcbbd9a, 8, 3, 0.45, 0.1, 1); }   // a kick of dust from the take-off
@@ -128,7 +130,7 @@ function physicsActor(a, dt) {
   if (CabinWin.tryDive(a)) return;   // in the air, heading at a cabin window you're in front of: dive through it
   const wasGround = a.onGround, prevY = a.pos.y;
   const hs = Math.hypot(a.vel.x, a.vel.z);
-  const n = Math.min(5, Math.max(1, Math.ceil(hs * dt / 0.3)));
+  const n = Math.min(12, Math.max(1, Math.ceil(hs * dt / 0.3)));   // (short steps, so even Redline's sprint can't pass through a wall)
   a.blocked = false; a.blockTop = -1e9;
   for (let i = 0; i < n; i++) { a.pos.x += a.vel.x * dt / n; a.pos.z += a.vel.z * dt / n; collideXZ(a); }
   a.pos.x = clamp(a.pos.x, -W.half + 3, W.half - 3); a.pos.z = clamp(a.pos.z, -W.half + 3, W.half - 3);

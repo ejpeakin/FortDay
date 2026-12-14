@@ -1,13 +1,13 @@
 // =====================================================================
 //  Redline's sprint aura: while he sprints he blazes along like a comet.
-//  - A green flame wraps his whole body: a glowing copy of each piece of him, bound to his bones, pushed out along its
+//  - A gold flame wraps his whole body: a glowing copy of each piece of him, bound to his bones, pushed out along its
 //    surface and licking backwards, flickering with rising flame noise, brightest at its rim (an inner glow and a wider,
 //    softer outer one).
-//  - A long ragged green tail streams out behind him from his chest: a ribbon through where he has just been, facing
+//  - A long ragged gold tail streams out behind him from his chest: a ribbon through where he has just been, facing
 //    the camera, with flames racing along it, a white-hot core and darker inked edges (to match the cel-shaded look).
 //    Close to the camera it fades away, so your own tail never blocks your view when you sprint.
-//  - Green and white sparks fly off him.
-//  - Breaking into a sprint ignites it: a green shockwave ring bursts out at his feet with a burst of sparks.
+//  - Gold and white sparks fly off him.
+//  - Breaking into a sprint ignites it: a gold shockwave ring bursts out at his feet with a burst of sparks.
 //  It all fades out over a moment when he stops sprinting. Only Redline has it (RedlineModel.pose calls update).
 // =====================================================================
 const RLS_N = 40, RLS_LIFE = 0.55, RLS_SPARKS = 220;
@@ -62,11 +62,11 @@ const RedlineSprint = {
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', outer ? `
   float fdR = 1.0 - abs( dot( normalize( fdN ), normalize( fdV ) ) );
   float fdA = clamp( fdK, 0.0, 1.0 ) * smoothstep( 0.25, 0.8, fdR + ( fdF - 0.5 ) * 0.6 ) * 0.6;
-  vec3 fdC = mix( vec3( 0.0, 0.62, 0.3 ), vec3( 0.2, 1.0, 0.42 ), smoothstep( 0.35, 0.75, fdF ) );
+  vec3 fdC = mix( vec3( 0.85, 0.48, 0.0 ), vec3( 1.0, 0.82, 0.2 ), smoothstep( 0.35, 0.75, fdF ) );
   vec4 diffuseColor = vec4( fdC, fdA );` : `
   float fdR = 1.0 - abs( dot( normalize( fdN ), normalize( fdV ) ) );
   float fdA = clamp( fdK, 0.0, 1.5 ) * ( 0.03 + 1.1 * pow( fdR, 2.4 ) ) * ( 0.55 + 0.7 * fdF );
-  vec3 fdC = mix( vec3( 0.12, 1.0, 0.38 ), vec3( 0.8, 1.0, 0.85 ), smoothstep( 0.55, 0.9, fdF ) );
+  vec3 fdC = mix( vec3( 1.0, 0.74, 0.12 ), vec3( 1.0, 0.97, 0.8 ), smoothstep( 0.55, 0.9, fdF ) );
   vec4 diffuseColor = vec4( fdC, fdA );`);
     };
     m.customProgramCacheKey = () => 'fdRlAura' + (outer ? 'O' : 'I') + (sway ? 'S' : '');
@@ -112,9 +112,9 @@ void main() {
   float body = 1.0 - smoothstep( 0.66, 0.78, edge );
   float ink = smoothstep( 0.52, 0.66, edge );
   float core = 1.0 - smoothstep( 0.0, 0.42, e + ( n - 0.5 ) * 0.45 + u * 0.7 );
-  vec3 col = mix( vec3( 0.0, 0.7, 0.3 ), vec3( 0.22, 1.0, 0.42 ), smoothstep( 0.35, 0.75, n ) );
-  col = mix( col, vec3( 0.88, 1.0, 0.9 ), core );
-  col = mix( col, vec3( 0.0, 0.32, 0.2 ), ink * 0.75 );
+  vec3 col = mix( vec3( 0.86, 0.5, 0.0 ), vec3( 1.0, 0.82, 0.22 ), smoothstep( 0.35, 0.75, n ) );
+  col = mix( col, vec3( 1.0, 0.97, 0.85 ), core );
+  col = mix( col, vec3( 0.42, 0.2, 0.0 ), ink * 0.75 );
   float a = body * ( 1.0 - smoothstep( 0.6, 1.0, u ) ) * smoothstep( 0.0, 0.04, u + 0.02 ) * clamp( fdK, 0.0, 1.0 ) * vCam * fdVis;
   if ( a < 0.01 ) discard;
   gl_FragColor = vec4( col, a * 0.94 );
@@ -135,7 +135,7 @@ void main() {
 void main() { vA = fdA.x * fdVis; vec4 mv = modelViewMatrix * vec4( position, 1.0 ); gl_PointSize = fdA.y * 300.0 / max( -mv.z, 0.5 ); gl_Position = projectionMatrix * mv; }`,
         fragmentShader: `varying float vA;
 void main() { float d = length( gl_PointCoord - 0.5 ) * 2.0; if ( d > 1.0 || vA < 0.01 ) discard;
-  vec3 c = mix( vec3( 0.95, 1.0, 0.95 ), vec3( 0.2, 1.0, 0.45 ), smoothstep( 0.0, 0.7, d ) );
+  vec3 c = mix( vec3( 1.0, 0.98, 0.9 ), vec3( 1.0, 0.72, 0.12 ), smoothstep( 0.0, 0.7, d ) );
   gl_FragColor = vec4( c * vA, vA * ( 1.0 - d * d ) ); }`,
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       });
@@ -160,7 +160,7 @@ ${RLS_NOISE}
 void main() { vec2 c = vUv - 0.5; float d = length( c ) * 2.0, ang = atan( c.y, c.x );
   float w = fdFbm( vec2( ang * 3.0, fdT * 4.0 ) ) * 0.12;
   float ring = smoothstep( 0.62 + w, 0.86, d ) * ( 1.0 - smoothstep( 0.9, 1.0, d ) );
-  vec3 col = mix( vec3( 0.1, 1.0, 0.4 ), vec3( 0.9, 1.0, 0.92 ), smoothstep( 0.86, 0.93, d ) );
+  vec3 col = mix( vec3( 1.0, 0.7, 0.08 ), vec3( 1.0, 0.97, 0.85 ), smoothstep( 0.86, 0.93, d ) );
   float a = ring * fdA * fdVis; if ( a < 0.01 ) discard; gl_FragColor = vec4( col, a ); }`,
         transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       });

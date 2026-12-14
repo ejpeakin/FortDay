@@ -19,6 +19,13 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T03:11Z', kind: 'small', title: 'Redline: super speed, a golden skydive and a sharper look', notes: [
+    'Redline now sprints three times as fast.',
+    'His sprint flame, comet tail, sparks and shockwave are gold instead of green.',
+    'He skydives like a hero: arms reaching out ahead of him, legs streaming behind.',
+    'Wavy ribbons of gold fire stream from his hands and feet while he falls. Glowing orbs light up his hands and feet, rings spin around his wrists and ankles, and star sparkles twinkle around him. It all fades when his glider opens.',
+    'Redline is still cel-shaded, but drawn with more care: softer edges between the bands of light, warm shadows on his skin and cool shadows on his clothes, a glossy sheen on his puffer jacket, glints on his gold chain and glasses, a sheen on his dreads, and a thin rim of light along his edges. Every other skin looks the same as before.',
+  ] },
   { date: '2026-12-14T02:28Z', kind: 'small', title: 'Redline blazes when he sprints', notes: ['When Redline breaks into a sprint, a green shockwave bursts out at his feet and he lights up in green flame.', 'While he sprints, flames lick off his whole body, a long ragged green comet tail with a white-hot core streams out behind him, and sparks fly off him. It all dies down when he slows.', 'Your own tail fades out near the camera, so it never blocks your view.'] },
   { date: '2026-12-14T00:33Z', kind: 'fix', title: 'Redline runs smoothly', notes: ['Redline\'s legs were cycling too fast when he sprinted (and a little when he jogged), so his feet slid along the ground like he was running on a treadmill. His steps now match how fast he goes, so each foot stays planted.'] },
   { date: '2026-12-13T22:13Z', kind: 'fix', title: 'Redline: neat pant hems and a calmer skydive', notes: ['Redline\'s pant legs now end in a clean, even hem along the top of his sneakers instead of a ragged edge.', 'While skydiving, his arms and legs now sway slowly in the wind instead of shaking fast.'] },
