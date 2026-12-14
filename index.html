@@ -1695,7 +1695,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1214-0348';
+const BUILD_ID = '1214-0402';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1773,7 +1773,7 @@ const WEAPONS = {
   // Shadow Shroud (ability key). No ammo and no reload; every ability has its own cooldown.
   voidgauntlets: { name: 'Gauntlets of the Void Whisperer', short: 'MYTHIC', type: 'void', dmg: 25, pellets: 3, rate: 0.5, mag: 1, reload: 0.01, spread: 0.012, ads: 0.006, range: 140, ammo: 'light', auto: true, struct: 1.2, head: 1, mythic: true, voidg: true },
   // Redline's own rifle (src/41b_redlinem4.js): only the player wearing Redline has it, every match, and it never leaves him
-  rlm4: { name: "Redline's M4", short: 'M4', type: 'ar', dmg: 36, rate: 11, inf: true, mag: 30, reload: 1.9, spread: 0.02, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true, personal: true, m4: true },
+  rlm4: { name: "Redline's M4", short: 'M4', type: 'ar', dmg: 36, rate: 11, inf: true, acog: true, mag: 30, reload: 1.9, spread: 0.02, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true, personal: true, m4: true },
   sledge: { name: "Maria's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 22, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
   frostbite: { name: 'Frostbite Rifle', short: 'EXOTIC', type: 'ar', dmg: 44, rate: 2.6, mag: 10, reload: 2.2, spread: 0.02, ads: 0.002, range: 300, ammo: 'heavy', auto: false, struct: 1, head: 2, slow: 2.5, exotic: true },
   // fun gun: fires a charged energy orb; the shockwave launches everyone caught in it up and away
@@ -16221,7 +16221,7 @@ const Cam = {
   update(dt) {
     const a = viewTarget(); this.view = a; if (!a) return;
     const it = a.inv[a.slot];
-    const st0 = it && it.kind === 'weapon' ? wstat(it) : null; this.scopeKind = st0 ? (st0.scope ? 'sniper' : st0.type === 'smg' ? 'smg' : null) : null;   // SMGs aim through a round scope too
+    const st0 = it && it.kind === 'weapon' ? wstat(it) : null; this.scopeKind = st0 ? (st0.scope ? 'sniper' : st0.acog ? 'acog' : st0.type === 'smg' ? 'smg' : null) : null;   // SMGs aim through a round scope too; acog: Redline's M4, a stronger one (src/41b_redlinem4.js)
     this.scoped = a === player && a.alive && a.input.ads && !!this.scopeKind && a.state === 'ground' && !a.vehicle && !Build.active;
     this.kickOff = this.kickOff * Math.max(0, 1 - dt * 10) + this.kick; this.kick = 0;
     if (a.state === 'bus') {
@@ -16271,7 +16271,7 @@ const Cam = {
     this.ready = a === player;
     const sprint = a.input.sprint && a.input.f > 0 && a.state === 'ground';
     const base = clamp(+Profile.d.fov || 70, 60, 100), zk = base / 70;   // field of view from Settings (70 unless changed); aiming zooms by the same amount at any setting
-    this.fov(dt, this.scoped ? (this.scopeKind === 'smg' ? 50 : 22) : (a === player && a.input.ads && !a.vehicle) ? zk * (it && it.kind === 'weapon' && wstat(it).type === 'shotgun' ? 64 : it && it.kind === 'weapon' && wstat(it).type === 'smg' ? 52 : 58) : sprint ? base + 5 : a.vehicle ? base + 5 : base);
+    this.fov(dt, this.scoped ? (this.scopeKind === 'smg' ? 50 : this.scopeKind === 'acog' ? 34 : 22) : (a === player && a.input.ads && !a.vehicle) ? zk * (it && it.kind === 'weapon' && wstat(it).type === 'shotgun' ? 64 : it && it.kind === 'weapon' && wstat(it).type === 'smg' ? 52 : 58) : sprint ? base + 5 : a.vehicle ? base + 5 : base);
   },
   fov(dt, target) { if (player && player.longJ && !player.onGround && !this.scoped) target += 10;   // a sprint-jump widens the view for a moment
     if (Math.abs(camera.fov - target) > 0.1) { camera.fov = lerp(camera.fov, target, Math.min(1, dt * 12)); camera.updateProjectionMatrix(); } },
@@ -16312,13 +16312,13 @@ function updatePlayer(dt) {
   if (Victory.on) { const i = a.input; i.f = i.r = 0; i.fire = i.jump = i.ads = i.sprint = false; Input.pressed.clear(); Input.mdx = Input.mdy = 0; Input.wheel = 0; return; }   // celebrating
   const K = Input.keys, P = Input.pressed, tc = Input.touch, inp = a.input;
   const it = a.inv[a.slot];
-  const sens = 0.0022 * Profile.d.sens * (inp.ads ? (Cam.scoped ? (Cam.scopeKind === 'smg' ? 0.72 : 0.32) : 0.65) : 1);
+  const sens = 0.0022 * Profile.d.sens * (inp.ads ? (Cam.scoped ? (Cam.scopeKind === 'smg' ? 0.72 : Cam.scopeKind === 'acog' ? 0.5 : 0.32) : 0.65) : 1);
   let mdx = Input.mdx, mdy = Input.mdy; Input.mdx = Input.mdy = 0;
   if (K.ArrowLeft) mdx -= 600 * dt; if (K.ArrowRight) mdx += 600 * dt; if (K.ArrowUp) mdy -= 400 * dt; if (K.ArrowDown) mdy += 400 * dt;
   a.yaw -= mdx * sens; a.pitch = clamp(a.pitch - mdy * sens, -1.45, 1.45);
   const pd = Input.pad, padK = Trader.on ? 0 : 1;   // the Barter Bot's trades are open: the controller's sticks and triggers work his menu (padMenu), not your character
   if (pd.on) {
-    const ls = (inp.ads ? (Cam.scoped ? (Cam.scopeKind === 'smg' ? 0.7 : 0.3) : 0.6) : 1) * Profile.d.sens, cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7);
+    const ls = (inp.ads ? (Cam.scoped ? (Cam.scopeKind === 'smg' ? 0.7 : Cam.scopeKind === 'acog' ? 0.48 : 0.3) : 0.6) : 1) * Profile.d.sens, cv = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7);
     a.yaw -= cv(pd.lx) * 3.5 * ls * dt * padK; a.pitch = clamp(a.pitch - cv(pd.ly) * 2.3 * ls * dt * padK, -1.45, 1.45);
     if (a.slot) pd.lastSlot = a.slot;
     for (const i of pd.hit) {
@@ -16938,7 +16938,7 @@ const HUD = {
       if (this.last.chsg !== sg + '' + ads + rd) { this.last.chsg = sg + '' + ads + rd; ch.classList.toggle('sg', sg); ch.classList.toggle('ads', sg && ads); ch.classList.toggle('rd', rd); }
     } else if (this.last.chsg !== 'no') { this.last.chsg = 'no'; ch.classList.remove('sg', 'ads', 'rd'); }
     ch.style.display = Cam.scoped || v !== a || a.state === 'bus' ? 'none' : '';
-    $('scope').hidden = !(Cam.scoped && Cam.scopeKind !== 'smg'); $('scope2').hidden = !(Cam.scoped && Cam.scopeKind === 'smg');
+    $('scope').hidden = !(Cam.scoped && Cam.scopeKind === 'sniper'); $('scope2').hidden = !(Cam.scoped && (Cam.scopeKind === 'smg' || Cam.scopeKind === 'acog'));
     if (!$('scope2').hidden) {
       const sv = $('scope2').firstElementChild, t = performance.now() / 1000, mv = Math.min(1, Math.hypot(player.vel.x, player.vel.z) / 4);
       const kx = Math.sin(t * 7.5) * 3 * mv, ky = Math.abs(Math.cos(t * 7.5)) * 2.5 * mv - Math.min(14, (Cam.kickOff || 0) * 900);
@@ -18296,6 +18296,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T04:06Z', kind: 'small', title: "Redline's M4 has a working scope", notes: [
+    "Aiming with Redline's M4 now looks through its scope: a round sight with a medium zoom, closer than an SMG's and wider than a sniper's.",
+  ] },
   { date: '2026-12-14T03:52Z', kind: 'small', title: "Redline's M4: faster and never runs out", notes: [
     "Redline's M4 fires faster: 11 shots a second instead of 7.",
     'It never runs out of ammo and never needs reloading. The ammo counter shows ∞.',

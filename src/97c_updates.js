@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T04:06Z', kind: 'small', title: "Redline's M4 has a working scope", notes: [
+    "Aiming with Redline's M4 now looks through its scope: a round sight with a medium zoom, closer than an SMG's and wider than a sniper's.",
+  ] },
   { date: '2026-12-14T03:52Z', kind: 'small', title: "Redline's M4: faster and never runs out", notes: [
     "Redline's M4 fires faster: 11 shots a second instead of 7.",
     'It never runs out of ammo and never needs reloading. The ammo counter shows ∞.',

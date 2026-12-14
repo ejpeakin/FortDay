@@ -124,7 +124,7 @@ const HUD = {
       if (this.last.chsg !== sg + '' + ads + rd) { this.last.chsg = sg + '' + ads + rd; ch.classList.toggle('sg', sg); ch.classList.toggle('ads', sg && ads); ch.classList.toggle('rd', rd); }
     } else if (this.last.chsg !== 'no') { this.last.chsg = 'no'; ch.classList.remove('sg', 'ads', 'rd'); }
     ch.style.display = Cam.scoped || v !== a || a.state === 'bus' ? 'none' : '';
-    $('scope').hidden = !(Cam.scoped && Cam.scopeKind !== 'smg'); $('scope2').hidden = !(Cam.scoped && Cam.scopeKind === 'smg');
+    $('scope').hidden = !(Cam.scoped && Cam.scopeKind === 'sniper'); $('scope2').hidden = !(Cam.scoped && (Cam.scopeKind === 'smg' || Cam.scopeKind === 'acog'));
     if (!$('scope2').hidden) {
       const sv = $('scope2').firstElementChild, t = performance.now() / 1000, mv = Math.min(1, Math.hypot(player.vel.x, player.vel.z) / 4);
       const kx = Math.sin(t * 7.5) * 3 * mv, ky = Math.abs(Math.cos(t * 7.5)) * 2.5 * mv - Math.min(14, (Cam.kickOff || 0) * 900);
