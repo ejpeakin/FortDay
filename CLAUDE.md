@@ -49,6 +49,7 @@ Your session may be out of date: the other person can push while you work.
 | Characters and their size; the Woman and Man body choice (Woman: smaller, fuller hips in `BUILDS.woman`, a rounded chest from `bust` shaped on the shirt, long hair from `womanHair` on the skins in `WOMAN_HAIR`) | `src/40_actors.js`, `src/79_charmodel.js` |
 | Weapons and combat; weapons wearing down trees, rocks and house pieces (`wearWorld`, `blastHarv`: no materials from guns, double from the katana) | `src/10_core.js` (weapon stats), `src/41_guns.js`, `src/60_combat.js` |
 | Match flow, bus, storm | `src/85_match.js` |
+| Loading screen before a match: the picture `assets/loading.webp` covering the screen with the real bar laid over the bar painted in it (`#loading`, `.ld-art`, `.ld-bar` in `src/00_head.html`); it stays up at least `LOAD_MIN_S` (15 s) while `Match.warmUp` compiles the island's materials, finishes loading models and draws a few frames, then `Match.begin` starts the match | `src/85_match.js`, `src/01_body.html`, `src/00_head.html` |
 | Inventory panel (left three quarters of the screen: items with stats, ammo, materials) and dropping items | `src/90b_inventory.js`; opened by `Inv` in `src/90_input.js` |
 | Controls and camera (crouch, field of view from Settings) | `src/90_input.js`, `src/50_physics.js` |
 | HUD | `src/95_hud.js` |

@@ -190,13 +190,14 @@ const LiveEvent = {
 
 // ---------------------------------------------------------------- match controller
 let PlayerRig = null;
+const LOAD_MIN_S = 15;   // a match's loading screen stays up at least this long while everything warms up (Match.warmUp)
 const Match = {
   state: 'lobby', mode: 'solo', build: true, ranked: false, theme: 'greenvale', time: 0, aliveCount: 0, teamsAlive: 0,
   score: [0, 0], ending: false, endT: 0, spectate: null, paused: false, result: null, deathShown: false, hasWinner: false,
   start(o) {
     Object.assign(this, o); this.rookie = rookieBoost(this);
     if (this.mode !== 'tutorial' && this.mode !== 'playground') { MapRotation.began(); Track.matches++; CloudSave.logPlay('match'); }   // the 30-day island timer starts with a player's first match
-    this.state = 'loading'; $('loading').hidden = false; $('lobby').hidden = true; $('ldFill').style.width = '15%';
+    this.state = 'loading'; $('loading').hidden = false; $('lobby').hidden = true; $('ldFill').style.width = '4%'; this.ldT0 = performance.now(); this.ldSerial = (this.ldSerial || 0) + 1;
     $('ldMsg').textContent = 'Raising ' + THEMES[this.theme].name + '…';
     Sfx.init();
     setTimeout(() => {
@@ -215,7 +216,7 @@ const Match = {
       for (const i of ex) { const c = W.chests[i | 0]; if (!c || c.kind !== 'chest') continue; const m = chestMesh('exotic'); m.position.copy(c.mesh.position); m.rotation.copy(c.mesh.rotation); c.mesh.parent.add(m); c.mesh.parent.remove(c.mesh); c.mesh = m; c.kind = 'exotic'; this.exotics.push(i | 0); }
     }
     if (this.mode !== 'tutorial' && !['solo', 'duos', 'trios', 'squads'].includes(this.mode)) { const cs = W.chests.filter(c => c.kind === 'chest'); for (let i = 0; i < KATANAS_PER_MATCH && cs.length; i++) cs.splice(Math.floor(Math.random() * cs.length), 1)[0].katana = true; }   // no Japanese Katanas in Battle Royale
-    $('ldFill').style.width = '80%';
+    $('ldFill').style.width = '20%';
     usedNames.clear(); usedNames.add(String(Profile.d.name || 'You').toLowerCase()); for (const m of Net.members || []) usedNames.add(String(m.name).toLowerCase());
     actors.length = 0; nextId = 1; ElimFX.clear(); CharPool.clear(); BotRig.hideAll(); Trails.clear(); SprintWind.clear(); Chat.clear();
     if (Net.guest) Net.guestSetup(); else {
@@ -268,6 +269,29 @@ const Match = {
     PlayerRig = makeRig(Profile.d.eq); scene.add(PlayerRig.root);
     sun.castShadow = GFX.shadows(); GFX.pr = GFX.base; renderer.setPixelRatio(GFX.pr); renderer.setSize(innerWidth, innerHeight);
     this.recount();
+    this.warmUp();
+  },
+  // Loading takes at least LOAD_MIN_S seconds: meanwhile the graphics card compiles every material on the island,
+  // the skins, guns and the Barter Bot finish loading, and a few frames are drawn from the player's view,
+  // so the match doesn't stutter in its first seconds. The bar fills over that time.
+  warmUp() {
+    const ser = this.ldSerial, t0 = this.ldT0 || performance.now(), msgs = ['Planting the trees…', 'Hiding the loot…', 'Fuelling the Sky Coach…', 'Brewing the storm…', 'Getting everyone ready…'];
+    Guard.run('preload', () => { for (const m of [RedlineM4, TraderModel]) if (m.state === 'idle' && m.load) m.load(); });
+    let compiled = false;
+    const tick = () => {
+      if (this.state !== 'loading' || this.ldSerial !== ser) return;   // left for the lobby meanwhile
+      const el = (performance.now() - t0) / 1000, k = Math.min(1, el / LOAD_MIN_S);
+      if (!compiled && el > 0.5) { compiled = true; Guard.run('shader warm-up', () => { renderer.compile(scene, camera); }); }
+      else if (compiled && el > 2 && el < LOAD_MIN_S - 1 && Math.floor(el * 2) % 4 === 0) Guard.run('frame warm-up', () => { camera.position.set(player.pos.x, player.pos.y + 30, player.pos.z); camera.lookAt(0, 0, 0); renderer.render(scene, camera); });
+      $('ldFill').style.width = Math.round(20 + 80 * k) + '%';
+      $('ldMsg').textContent = msgs[Math.min(msgs.length - 1, Math.floor(k * msgs.length))];
+      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel].some(m => m.state === 'loading');
+      if (k >= 1 && (!busy || el > LOAD_MIN_S + 15)) { try { this.begin(); } catch (e) { console.error(e); $('ldMsg').textContent = 'Something went wrong while starting the match: ' + e.message; } return; }
+      setTimeout(tick, 250);
+    };
+    setTimeout(tick, 250);
+  },
+  begin() {
     this.state = 'play'; Net.building = false;
     if (Net.hosting) Net.hostStart(); else if (Net.guest) Net.flush();
     $('loading').hidden = true; HUD.startMatch();

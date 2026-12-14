@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T20:34Z', kind: 'small', title: 'New loading screen', notes: [
+    'Matches now load on a brand new FortDay loading screen.',
+    'Loading takes about 15 seconds: the game uses that time to get the island, skins and guns fully ready, so the match runs smoother from the very first second.',
+  ] },
   { date: '2026-12-14T05:09Z', kind: 'small', title: 'Redline: relaxed flying, normal skydive', notes: [
     'Redline skydives in the normal pose again (no more head-first hero dive), with his arms and legs swaying in the wind and his gold fire around him.',
     'When he flies, he stays upright and relaxed, like standing idle in the air.',

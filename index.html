@@ -42,13 +42,13 @@ button:focus-visible{outline:2px solid var(--sun-2);outline-offset:2px}
 .disp{font-family:var(--f-display);letter-spacing:.02em;font-weight:800;font-style:italic;text-transform:uppercase}
 
 /* ---------- loading ---------- */
-#loading{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
-  background:radial-gradient(120% 90% at 50% 110%,#1f5fd0 0%,#0c2350 55%,#06142e 100%)}
-#loading .ld-title{font-family:var(--f-display);font-weight:900;font-style:italic;font-size:clamp(34px,8vw,72px);line-height:1;text-shadow:0 4px 0 #0b2a6e}
-#loading .ld-title span{color:var(--sun)}
-#ldMsg{color:var(--mute);font-size:15px}
-.ld-bar{width:min(320px,70vw);height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
-.ld-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sun),var(--sun-2));transition:width .2s}
+#loading{position:fixed;inset:0;z-index:60;overflow:hidden;background:radial-gradient(120% 90% at 50% 110%,#1f5fd0 0%,#0c2350 55%,#06142e 100%)}
+/* the loading picture (assets/loading.webp) covers the screen; the bar sits exactly over the one painted in it */
+#loading .ld-art{position:absolute;left:50%;top:50%;width:max(100vw,177.7vh);aspect-ratio:1600/900;transform:translate(-50%,-50%);
+  background:url(assets/loading.webp) center/100% 100% no-repeat}
+.ld-bar{position:absolute;left:25.6%;width:49%;top:77.1%;height:2.5%;border-radius:99px;background:#1c2458;box-shadow:0 0 0 2px #1c2458,0 2px 10px rgba(0,0,0,.5);overflow:hidden}
+.ld-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#fff,#e9ecff);transition:width .25s linear}
+#ldMsg{position:absolute;left:0;right:0;top:81%;text-align:center;color:#fff;font-weight:700;font-size:clamp(12px,1.1vw,18px);text-shadow:0 2px 6px rgba(0,0,0,.8)}
 
 /* ---------- lobby ---------- */
 #lobby{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:1fr minmax(320px,440px);grid-template-rows:auto 1fr auto;
@@ -1176,9 +1176,10 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <div id="stageWait" style="position:fixed;left:0;top:45%;width:60vw;text-align:center;color:#9fb8e8;font:600 15px system-ui,sans-serif;pointer-events:none;z-index:0">Loading the 3D view…</div>
 
 <div id="loading" hidden>
-  <div class="ld-title">FORT<span>DAY</span></div>
-  <div id="ldMsg">Raising the island…</div>
-  <div class="ld-bar"><i id="ldFill"></i></div>
+  <div class="ld-art">
+    <div class="ld-bar"><i id="ldFill"></i></div>
+    <div id="ldMsg">Raising the island…</div>
+  </div>
 </div>
 
 <!-- ================= LOBBY ================= -->
@@ -1695,7 +1696,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1214-0505';
+const BUILD_ID = '1214-2030';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -12894,13 +12895,14 @@ const LiveEvent = {
 
 // ---------------------------------------------------------------- match controller
 let PlayerRig = null;
+const LOAD_MIN_S = 15;   // a match's loading screen stays up at least this long while everything warms up (Match.warmUp)
 const Match = {
   state: 'lobby', mode: 'solo', build: true, ranked: false, theme: 'greenvale', time: 0, aliveCount: 0, teamsAlive: 0,
   score: [0, 0], ending: false, endT: 0, spectate: null, paused: false, result: null, deathShown: false, hasWinner: false,
   start(o) {
     Object.assign(this, o); this.rookie = rookieBoost(this);
     if (this.mode !== 'tutorial' && this.mode !== 'playground') { MapRotation.began(); Track.matches++; CloudSave.logPlay('match'); }   // the 30-day island timer starts with a player's first match
-    this.state = 'loading'; $('loading').hidden = false; $('lobby').hidden = true; $('ldFill').style.width = '15%';
+    this.state = 'loading'; $('loading').hidden = false; $('lobby').hidden = true; $('ldFill').style.width = '4%'; this.ldT0 = performance.now(); this.ldSerial = (this.ldSerial || 0) + 1;
     $('ldMsg').textContent = 'Raising ' + THEMES[this.theme].name + '…';
     Sfx.init();
     setTimeout(() => {
@@ -12919,7 +12921,7 @@ const Match = {
       for (const i of ex) { const c = W.chests[i | 0]; if (!c || c.kind !== 'chest') continue; const m = chestMesh('exotic'); m.position.copy(c.mesh.position); m.rotation.copy(c.mesh.rotation); c.mesh.parent.add(m); c.mesh.parent.remove(c.mesh); c.mesh = m; c.kind = 'exotic'; this.exotics.push(i | 0); }
     }
     if (this.mode !== 'tutorial' && !['solo', 'duos', 'trios', 'squads'].includes(this.mode)) { const cs = W.chests.filter(c => c.kind === 'chest'); for (let i = 0; i < KATANAS_PER_MATCH && cs.length; i++) cs.splice(Math.floor(Math.random() * cs.length), 1)[0].katana = true; }   // no Japanese Katanas in Battle Royale
-    $('ldFill').style.width = '80%';
+    $('ldFill').style.width = '20%';
     usedNames.clear(); usedNames.add(String(Profile.d.name || 'You').toLowerCase()); for (const m of Net.members || []) usedNames.add(String(m.name).toLowerCase());
     actors.length = 0; nextId = 1; ElimFX.clear(); CharPool.clear(); BotRig.hideAll(); Trails.clear(); SprintWind.clear(); Chat.clear();
     if (Net.guest) Net.guestSetup(); else {
@@ -12972,6 +12974,29 @@ const Match = {
     PlayerRig = makeRig(Profile.d.eq); scene.add(PlayerRig.root);
     sun.castShadow = GFX.shadows(); GFX.pr = GFX.base; renderer.setPixelRatio(GFX.pr); renderer.setSize(innerWidth, innerHeight);
     this.recount();
+    this.warmUp();
+  },
+  // Loading takes at least LOAD_MIN_S seconds: meanwhile the graphics card compiles every material on the island,
+  // the skins, guns and the Barter Bot finish loading, and a few frames are drawn from the player's view,
+  // so the match doesn't stutter in its first seconds. The bar fills over that time.
+  warmUp() {
+    const ser = this.ldSerial, t0 = this.ldT0 || performance.now(), msgs = ['Planting the trees…', 'Hiding the loot…', 'Fuelling the Sky Coach…', 'Brewing the storm…', 'Getting everyone ready…'];
+    Guard.run('preload', () => { for (const m of [RedlineM4, TraderModel]) if (m.state === 'idle' && m.load) m.load(); });
+    let compiled = false;
+    const tick = () => {
+      if (this.state !== 'loading' || this.ldSerial !== ser) return;   // left for the lobby meanwhile
+      const el = (performance.now() - t0) / 1000, k = Math.min(1, el / LOAD_MIN_S);
+      if (!compiled && el > 0.5) { compiled = true; Guard.run('shader warm-up', () => { renderer.compile(scene, camera); }); }
+      else if (compiled && el > 2 && el < LOAD_MIN_S - 1 && Math.floor(el * 2) % 4 === 0) Guard.run('frame warm-up', () => { camera.position.set(player.pos.x, player.pos.y + 30, player.pos.z); camera.lookAt(0, 0, 0); renderer.render(scene, camera); });
+      $('ldFill').style.width = Math.round(20 + 80 * k) + '%';
+      $('ldMsg').textContent = msgs[Math.min(msgs.length - 1, Math.floor(k * msgs.length))];
+      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel].some(m => m.state === 'loading');
+      if (k >= 1 && (!busy || el > LOAD_MIN_S + 15)) { try { this.begin(); } catch (e) { console.error(e); $('ldMsg').textContent = 'Something went wrong while starting the match: ' + e.message; } return; }
+      setTimeout(tick, 250);
+    };
+    setTimeout(tick, 250);
+  },
+  begin() {
     this.state = 'play'; Net.building = false;
     if (Net.hosting) Net.hostStart(); else if (Net.guest) Net.flush();
     $('loading').hidden = true; HUD.startMatch();
@@ -18327,6 +18352,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T20:34Z', kind: 'small', title: 'New loading screen', notes: [
+    'Matches now load on a brand new FortDay loading screen.',
+    'Loading takes about 15 seconds: the game uses that time to get the island, skins and guns fully ready, so the match runs smoother from the very first second.',
+  ] },
   { date: '2026-12-14T05:09Z', kind: 'small', title: 'Redline: relaxed flying, normal skydive', notes: [
     'Redline skydives in the normal pose again (no more head-first hero dive), with his arms and legs swaying in the wind and his gold fire around him.',
     'When he flies, he stays upright and relaxed, like standing idle in the air.',
