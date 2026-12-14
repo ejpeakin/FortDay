@@ -151,6 +151,7 @@ function step(now) {
     Guard.run('dev', () => Dev.tick());
     Guard.run('interact', () => Interact.find());
     Guard.run('barter bot', () => Trader.tick(dt));   // the trading robot (src/80b_trader.js)
+    Guard.run("redline's m4", () => RedlineM4.update());   // Redline always carries his M4 (src/41b_redlinem4.js)
   }
   Guard.run('loot', () => Pickups.update(dt)); Guard.run('builds', () => Build.update(dt)); Guard.run('effects', () => FX.update(dt)); Guard.run('houses', () => Houses.update(dt)); Guard.run('breaks', () => flushStaticBreaks());
   Guard.run('camera', () => Cam.update(dt)); Guard.run('view', () => View.update());

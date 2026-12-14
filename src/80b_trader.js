@@ -129,7 +129,7 @@ const Trader = {
   can(tr) {
     const a = player; if (!a) return false;
     for (const [k, n] of tr.give) {
-      if (k === 'held') { const h = this.held(); if (!h) return false; if (tr.up && (h.rarity >= 4 || WEAPONS[h.wid].mythic || WEAPONS[h.wid].exotic)) return false; continue; }
+      if (k === 'held') { const h = this.held(); if (!h || h.locked) return false; if (tr.up && (h.rarity >= 4 || WEAPONS[h.wid].mythic || WEAPONS[h.wid].exotic)) return false; continue; }
       if (TRADE_AMMO[k] ? a.ammo[k] < n : a.mats[k] < n) return false;
     }
     return true;

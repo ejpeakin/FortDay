@@ -19,6 +19,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: 'DATE', kind: 'small', title: "Redline's own M4", notes: [
+    'Redline has his own gun: an M4 carbine with a grenade launcher slung under the barrel and a scope on top, in black with gold touches.',
+    'He starts every match with it, Mythic, with a full magazine and 90 medium ammo. In modes where you come back, he gets it back every time.',
+    "It never leaves him: it can't be dropped, swapped for something on the floor, traded to the Barter Bot, or lost when he is eliminated.",
+    'Only the player wearing Redline has it.',
+  ] },
   { date: '2026-12-14T03:11Z', kind: 'small', title: 'Redline: super speed, a golden skydive and a sharper look', notes: [
     'Redline now sprints three times as fast.',
     'His sprint flame, comet tail, sparks and shockwave are gold instead of green.',

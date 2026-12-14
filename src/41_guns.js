@@ -187,6 +187,7 @@ function gunGeo(type, rarity, wrap, simple, vis) {
   _gunGeo.set(key, geo); return geo;
 }
 function gunModel(it, wrapHex, simple) {
+  if (WEAPONS[it.wid].m4) { const m4 = RedlineM4.model(); if (m4) return m4; }   // Redline's M4 (src/41b_redlinem4.js)
   const g = new THREE.Group(), m = new THREE.Mesh(gunGeo(WEAPONS[it.wid].type, it.rarity, wrapHex, simple, WEAPONS[it.wid].vis), GUN_MAT);
   m.castShadow = !simple; g.add(m); return g;
 }

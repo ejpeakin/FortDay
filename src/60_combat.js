@@ -333,7 +333,7 @@ function lootOf(t) {
   const items = [];
   const tag = Reboot.tagFor(t); if (tag) items.push(tag);   // Duos/Squads: a Rescue Tag for your team
   if (t.tags && t.tags.length) { for (const g of t.tags) items.push({ kind: 'tag', aid: g.aid, team: g.team, name: g.name }); t.tags = []; }
-  for (let i = 1; i < 6; i++) if (t.inv[i]) items.push(t.inv[i]);
+  for (let i = 1; i < 6; i++) if (t.inv[i] && !t.inv[i].locked) items.push(t.inv[i]);   // (Redline's M4 stays his: src/41b_redlinem4.js)
   if (t.isPlayer) { for (const k in t.ammo) if (t.ammo[k] > 0) items.push({ kind: 'ammo', ammo: k, count: t.ammo[k] }); }
   else for (let i = 1; i < 6; i++) if (t.inv[i] && t.inv[i].kind === 'weapon') items.push(ammoFor(t.inv[i].wid, 1.5));
   for (const m of MAT_ORDER) if (t.mats[m] > 0) items.push({ kind: 'mats', mat: m, count: t.mats[m] });

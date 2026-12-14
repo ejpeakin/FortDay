@@ -239,7 +239,7 @@ function drawBigMap() {
 // ---------------------------------------------------------------- item pictures for the hotbar, rendered once from the 3D models
 const Icons = {
   cache: new Map(), rt: null, scene: null, cam: null,
-  key(it) { return it.kind === 'weapon' ? 'w' + it.wid + '|' + it.rarity + '|' + Profile.d.eq.wrap : it.kind === 'pick' ? 'p' + Profile.d.eq.pickaxe : 'h' + it.hid; },
+  key(it) { return it.kind === 'weapon' ? 'w' + it.wid + '|' + it.rarity + '|' + Profile.d.eq.wrap + gunLook(it) : it.kind === 'pick' ? 'p' + Profile.d.eq.pickaxe : 'h' + it.hid; },
   get(it) {
     const k = this.key(it); if (this.cache.has(k)) return this.cache.get(k);
     let url = ''; try { url = this.render(it); } catch (e) { console.warn('icon', e); }
