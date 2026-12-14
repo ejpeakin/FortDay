@@ -16,7 +16,7 @@ const Dev = {
   on() { return this.allowed() && !Net.inMatch && Match.state === 'play'; },
   init() {
     const sel = $('devWpn'); if (!sel) return;
-    sel.innerHTML = Object.keys(WEAPONS).map(id => '<option value="' + id + '">' + esc(WEAPONS[id].name) + '</option>').join('');
+    sel.innerHTML = Object.keys(WEAPONS).filter(id => !WEAPONS[id].personal).map(id => '<option value="' + id + '">' + esc(WEAPONS[id].name) + '</option>').join('');
     $('devRar').innerHTML = RARITY.map((r, i) => '<option value="' + i + '">' + r.name + '</option>').join('');
     $('devRar').value = '4';
     for (const k of ['god', 'fly', 'noStorm', 'refill']) $('dev_' + k).addEventListener('click', () => { this[k] = !this[k]; if (k === 'fly' && !this.fly && player) player.devFly = false; this.say(this.labels[k] + (this[k] ? ' on' : ' off')); this.sync(); });

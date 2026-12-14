@@ -1695,7 +1695,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1214-0307';
+const BUILD_ID = '1214-0332';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1772,6 +1772,8 @@ const WEAPONS = {
   // Vaerius's own weapon (src/86c_voidgauntlets.js): three homing skulls a volley, a charged Death Ray (right click) and the
   // Shadow Shroud (ability key). No ammo and no reload; every ability has its own cooldown.
   voidgauntlets: { name: 'Gauntlets of the Void Whisperer', short: 'MYTHIC', type: 'void', dmg: 25, pellets: 3, rate: 0.5, mag: 1, reload: 0.01, spread: 0.012, ads: 0.006, range: 140, ammo: 'light', auto: true, struct: 1.2, head: 1, mythic: true, voidg: true },
+  // Redline's own rifle (src/41b_redlinem4.js): only the player wearing Redline has it, every match, and it never leaves him
+  rlm4: { name: "Redline's M4", short: 'M4', type: 'ar', dmg: 36, rate: 7, mag: 30, reload: 1.9, spread: 0.02, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true, personal: true, m4: true },
   sledge: { name: "Maria's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 22, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
   frostbite: { name: 'Frostbite Rifle', short: 'EXOTIC', type: 'ar', dmg: 44, rate: 2.6, mag: 10, reload: 2.2, spread: 0.02, ads: 0.002, range: 300, ammo: 'heavy', auto: false, struct: 1, head: 2, slow: 2.5, exotic: true },
   // fun gun: fires a charged energy orb; the shockwave launches everyone caught in it up and away
@@ -6362,7 +6364,7 @@ function animateCharacter(R, a, P) {
   R.elbowL.rotation.x = P.eL; R.elbowR.rotation.x = P.eR;
   R.head.rotation.x = P.head;
   const it = a.inv[a.slot];
-  const gk = P.gun && it && it.kind === 'weapon' ? it.wid + it.rarity + R.eq.wrap : null;
+  const gk = P.gun && it && it.kind === 'weapon' ? it.wid + it.rarity + R.eq.wrap + gunLook(it) : null;
   if (gk !== R.gunKey) { R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); R.gun.add(gm); } }
   R.gun.visible = P.gun;
   if (P.gun) { const p = a.pitch; R.gun.position.set(-0.19, 1.5 + 0.52 * Math.sin(p), 0.5 * Math.cos(p) - 0.02); R.gun.rotation.x = -p; }
@@ -6560,8 +6562,75 @@ function gunGeo(type, rarity, wrap, simple, vis) {
   _gunGeo.set(key, geo); return geo;
 }
 function gunModel(it, wrapHex, simple) {
+  if (WEAPONS[it.wid].m4) { const m4 = RedlineM4.model(); if (m4) return m4; }   // Redline's M4 (src/41b_redlinem4.js)
   const g = new THREE.Group(), m = new THREE.Mesh(gunGeo(WEAPONS[it.wid].type, it.rarity, wrapHex, simple, WEAPONS[it.wid].vis), GUN_MAT);
   m.castShadow = !simple; g.add(m); return g;
+}
+
+// =====================================================================
+//  Redline's M4: his own Mythic rifle, only for the player wearing Redline. He gets it at the start of every match
+//  and every time he comes back (respawn, Comeback Tower), with RL_M4_AMMO medium ammo, and it never leaves him:
+//  it can't be dropped, swapped for something on the floor or on a Playground stand, traded to the Barter Bot or left
+//  behind when he's eliminated (the item is `locked`; lootOf skips it, and Pickups.spawn won't put it on the ground).
+//  Its model is the uploaded M4 carbine with its launcher and scope, made by tools/m4_model.py into
+//  assets/redline_m4.glb. Until that has loaded, and on hosts that can't serve it, it looks like the game's rifle.
+// =====================================================================
+const RL_M4_AMMO = 90;
+const RedlineM4 = {
+  state: 'idle', geo: null, url: 'assets/redline_m4.glb',
+  mat: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x4a4a52, side: THREE.DoubleSide }),
+  load() {
+    if (this.state !== 'idle' || !THREE.GLTFLoader) return; this.state = 'loading';
+    const done = g => {
+      try {
+        let geo = null; g.scene.updateMatrixWorld(true);
+        g.scene.traverse(o => { if (o.isMesh && !geo) { geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); } });
+        if (!geo || !geo.attributes.color) throw new Error('no coloured mesh');
+        geo.computeBoundingSphere(); this.geo = geo; this.state = 'ready';
+        // everything showing the stand-in rifle picks the real one up (their keys include gunLook)
+        if (typeof HUD !== 'undefined' && HUD.slots) { for (const s of HUD.slots) s._k = null; HUD.dirty = true; }
+        if (typeof InvPanel !== 'undefined') InvPanel.dirty = true;
+      } catch (e) { this.state = 'failed'; console.warn("Redline's M4 model unavailable", e); }
+    };
+    const fail = e => { this.state = 'failed'; console.warn("Redline's M4 model failed to load", e); };
+    const asText = () => fetch(this.url + '.txt').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+      const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      new THREE.GLTFLoader().parse(u8.buffer, '', done, fail);
+    }).catch(fail);
+    new THREE.GLTFLoader().load(this.url, done, undefined, asText);
+  },
+  // the model for gunModel(), or null while it isn't there (the rifle stands in)
+  model() {
+    if (this.state === 'idle') this.load();
+    if (!this.geo) return null;
+    const g = new THREE.Group(), m = new THREE.Mesh(this.geo, this.mat); m.castShadow = true; g.add(m); return g;
+  },
+  wearer(a) { return !!a && a === player && !!PlayerRig && PlayerRig.outfitId === 'redline'; },
+  has(a) { for (let i = 1; i < 6; i++) { const it = a.inv[i]; if (it && it.kind === 'weapon' && it.wid === 'rlm4') return i; } return 0; },
+  // every frame in a match: Redline always carries it; anyone else never does
+  update() {
+    const a = player; if (Match.state !== 'play' || Match.mode === 'tutorial' || !a || !a.alive || !a.inv) return;
+    const at = this.has(a);
+    if (!this.wearer(a)) { if (at) { a.inv[at] = null; if (a.slot === at) { a.slot = -1; switchSlot(a, 0); } HUD.dirty = true; InvPanel.dirty = true; } return; }
+    if (at) return;
+    if (this.state === 'idle') this.load();
+    let s = a.inv.findIndex((x, k) => k > 0 && !x);
+    if (s < 0) {   // a full bag (only after a respawn kit): the last item makes room, at his feet
+      s = 5; const old = a.inv[s];
+      if (old) Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.4, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.4, { drop: true });
+    }
+    a.inv[s] = Object.assign(makeWeapon('rlm4', 5), { locked: true });
+    if (a.ammo) a.ammo.medium = Math.min(999, (a.ammo.medium || 0) + RL_M4_AMMO);
+    HUD.dirty = true; InvPanel.dirty = true; if (HUD.slots) for (const sl of HUD.slots) sl._k = null;
+  },
+};
+// what changes how a gun looks beyond its id, rarity and wrap: Redline's M4 once its model has loaded
+function gunLook(it) { return it && WEAPONS[it.wid] && WEAPONS[it.wid].m4 && RedlineM4.geo ? 'm4' : ''; }
+// the slot a picked-up item takes when the bag is full: the one in your hand, unless that one can never leave you
+function unlockedSlot(a) {
+  if (a.slot > 0 && !(a.inv[a.slot] && a.inv[a.slot].locked)) return a.slot;
+  for (let i = 1; i < 6; i++) if (!(a.inv[i] && a.inv[i].locked)) return i;
+  return -1;
 }
 
 // =====================================================================
@@ -7127,7 +7196,7 @@ function lootOf(t) {
   const items = [];
   const tag = Reboot.tagFor(t); if (tag) items.push(tag);   // Duos/Squads: a Rescue Tag for your team
   if (t.tags && t.tags.length) { for (const g of t.tags) items.push({ kind: 'tag', aid: g.aid, team: g.team, name: g.name }); t.tags = []; }
-  for (let i = 1; i < 6; i++) if (t.inv[i]) items.push(t.inv[i]);
+  for (let i = 1; i < 6; i++) if (t.inv[i] && !t.inv[i].locked) items.push(t.inv[i]);   // (Redline's M4 stays his: src/41b_redlinem4.js)
   if (t.isPlayer) { for (const k in t.ammo) if (t.ammo[k] > 0) items.push({ kind: 'ammo', ammo: k, count: t.ammo[k] }); }
   else for (let i = 1; i < 6; i++) if (t.inv[i] && t.inv[i].kind === 'weapon') items.push(ammoFor(t.inv[i].wid, 1.5));
   for (const m of MAT_ORDER) if (t.mats[m] > 0) items.push({ kind: 'mats', mat: m, count: t.mats[m] });
@@ -7857,6 +7926,7 @@ const Pickups = {
   list: [], byId: new Map(), nid: 0,
   clear() { for (const p of this.list) if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh); this.list = []; this.byId.clear(); this.nid = 0; this.pool.clear(); },
   spawn(item, x, y, z, o = {}) {
+    if (item && item.kind === 'weapon' && WEAPONS[item.wid] && WEAPONS[item.wid].personal) return { item, x, y, z, alive: false };   // Redline's M4 is never on the ground
     // in a shared match the host owns the loot on the ground: guests ask for a drop instead of making one
     if (Net.guest && !Net.applying) { if (!Net.building) Net.emit({ k: 'drop', item, x, y, z, pop: o.pop ? [o.pop.x, o.pop.y + 1, o.pop.z] : 0 }); return { item, x, y, z, alive: false }; }
     const p = { item, x, y, z, alive: true, mesh: null, path: o.path ? o.path.slice() : null, claim: null, t: Math.random() * 6, fails: 0, age: 0, ttl: o.ttl || (item.kind === 'tag' ? TAG_TTL : 0), drop: !!(o.pop || o.drop), pop: o.pop ? { x: o.pop.x, y: o.pop.y + 1, z: o.pop.z } : null };
@@ -8022,7 +8092,7 @@ function playerTakePickup(p) {
     Guard.run('armory', () => Armory.recordWeapon(it));   // the Armory collection book (src/97b_armory.js)
     const left = giveItem(a, it);
     if (left) {
-      const s = a.slot === 0 ? 1 : a.slot; const old = a.inv[s]; a.inv[s] = it; a.slot = s;
+      const s = unlockedSlot(a); if (s < 0) { HUD.toast('No room'); return; } const old = a.inv[s]; a.inv[s] = it; a.slot = s;
       if (old) Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.2, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.2, { drop: true });
     } else if (a.slot === 0) { const idx = a.inv.indexOf(it); if (idx > 0) a.slot = idx; }
     Pickups.remove(p);
@@ -8030,8 +8100,9 @@ function playerTakePickup(p) {
     const left = giveItem(a, it);
     if (!left) Pickups.remove(p);
     else {
-      const s = a.slot === 0 ? 1 : a.slot; const old = a.inv[s];
-      if (old && !(old.kind === 'heal' && old.hid === it.hid)) { a.inv[s] = { kind: 'heal', hid: it.hid, count: Math.min(it.count, HEALS[it.hid].stack) }; it.count -= a.inv[s].count; Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.2, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.2, { drop: true }); if (it.count <= 0) Pickups.remove(p); }
+      const s = unlockedSlot(a), old = s > 0 ? a.inv[s] : null;
+      if (s < 0) HUD.toast('No room for more ' + HEALS[it.hid].name);
+      else if (old && !(old.kind === 'heal' && old.hid === it.hid)) { a.inv[s] = { kind: 'heal', hid: it.hid, count: Math.min(it.count, HEALS[it.hid].stack) }; it.count -= a.inv[s].count; Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.2, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.2, { drop: true }); if (it.count <= 0) Pickups.remove(p); }
       else HUD.toast('No room for more ' + HEALS[it.hid].name);
     }
   } else { if (!giveItem(a, it)) Pickups.remove(p); }
@@ -9994,7 +10065,7 @@ const CharModel = {
     if (R.lite) {
       const gk = gun ? it.wid + it.rarity : -1; if (R.gunKey !== gk) { R.gunKey = gk; if (gun) R.gunBox.geometry = gunGeo(WEAPONS[it.wid].type, it.rarity, 0x3a3a42, true, WEAPONS[it.wid].vis); }
     } else {
-      const gk = gun ? it.wid + it.rarity + R.eq.wrap : null;
+      const gk = gun ? it.wid + it.rarity + R.eq.wrap + gunLook(it) : null;
       if (gk !== R.gunKey) {
         if (gk && R.gunKey !== undefined && !WEAPONS[it.wid].melee && !WEAPONS[it.wid].voidg) R.drawT = GUN_DRAW_T;   // a gun: pulled from the back
         R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = WEAPONS[it.wid].voidg ? VoidG.orbModel() : gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); gm.traverse(m => { if (m.isMesh) m.castShadow = true; }); R.gun.add(gm); } }
@@ -12338,7 +12409,7 @@ const Trader = {
   can(tr) {
     const a = player; if (!a) return false;
     for (const [k, n] of tr.give) {
-      if (k === 'held') { const h = this.held(); if (!h) return false; if (tr.up && (h.rarity >= 4 || WEAPONS[h.wid].mythic || WEAPONS[h.wid].exotic)) return false; continue; }
+      if (k === 'held') { const h = this.held(); if (!h || h.locked) return false; if (tr.up && (h.rarity >= 4 || WEAPONS[h.wid].mythic || WEAPONS[h.wid].exotic)) return false; continue; }
       if (TRADE_AMMO[k] ? a.ammo[k] < n : a.mats[k] < n) return false;
     }
     return true;
@@ -14675,7 +14746,7 @@ const Net = {
   slim(o) { o = o || {}; const r = {}; for (const k of ['head', 'raw', 'storm', 'fall', 'shark']) if (o[k]) r[k] = 1; for (const k of ['kx', 'kz']) if (Number.isFinite(o[k])) r[k] = clamp(o[k], -20, 20); for (const k of ['x', 'y', 'z']) if (Number.isFinite(o[k])) r[k] = Math.round(o[k] * 10) / 10; if (o.w) r.w = String(o.w).slice(0, 30); return r; },
   okItem(it) {
     if (!it || typeof it !== 'object') return false;
-    if (it.kind === 'weapon') return !!WEAPONS[it.wid] && Number.isFinite(it.rarity) && it.rarity >= 0 && it.rarity <= 6 && Number.isFinite(it.mag);
+    if (it.kind === 'weapon') return !!WEAPONS[it.wid] && !WEAPONS[it.wid].personal && Number.isFinite(it.rarity) && it.rarity >= 0 && it.rarity <= 6 && Number.isFinite(it.mag);
     if (it.kind === 'heal') return !!HEALS[it.hid] && it.count > 0 && it.count <= 20;
     if (it.kind === 'ammo') return !!AMMO[it.ammo] && it.count > 0 && it.count <= 999;
     if (it.kind === 'mats') return !!MATS[it.mat] && it.count > 0 && it.count <= 999;
@@ -15166,7 +15237,8 @@ const Playground = {
     else {
       const it = makeWeapon(s.wid, this.rarityOf(s.wid));
       let i = a.inv.findIndex((x, k) => k > 0 && !x);
-      if (i < 0) i = a.slot > 0 ? a.slot : 1;   // full: it replaces the item in your hand
+      if (i < 0) i = unlockedSlot(a);   // full: it replaces the item in your hand (not Redline's M4)
+      if (i < 0) return;
       a.inv[i] = it; switchSlot(a, i); a.reloadT = 0;
       HUD.toast(RARITY[it.rarity].name + ' ' + WEAPONS[it.wid].name);
     }
@@ -15674,7 +15746,7 @@ const Dev = {
   on() { return this.allowed() && !Net.inMatch && Match.state === 'play'; },
   init() {
     const sel = $('devWpn'); if (!sel) return;
-    sel.innerHTML = Object.keys(WEAPONS).map(id => '<option value="' + id + '">' + esc(WEAPONS[id].name) + '</option>').join('');
+    sel.innerHTML = Object.keys(WEAPONS).filter(id => !WEAPONS[id].personal).map(id => '<option value="' + id + '">' + esc(WEAPONS[id].name) + '</option>').join('');
     $('devRar').innerHTML = RARITY.map((r, i) => '<option value="' + i + '">' + r.name + '</option>').join('');
     $('devRar').value = '4';
     for (const k of ['god', 'fly', 'noStorm', 'refill']) $('dev_' + k).addEventListener('click', () => { this[k] = !this[k]; if (k === 'fly' && !this.fly && player) player.devFly = false; this.say(this.labels[k] + (this[k] ? ' on' : ' off')); this.sync(); });
@@ -16332,6 +16404,7 @@ function updatePlayer(dt) {
 function dropItem(a, i) {
   if (!a || !a.alive || i < 1 || i > 5 || !a.inv[i] || a.state === 'bus' || a.vehicle || Match.mode === 'tutorial') return false;
   const it = a.inv[i];
+  if (it.locked) { if (a === player) HUD.toast(itemName(it) + ' never leaves you'); return false; }   // Redline's M4 (src/41b_redlinem4.js)
   if (a.useT > 0 && a.useSlot === i) a.useT = 0;
   a.inv[i] = null;
   if (a.slot === i) { let n = 0; for (let k = 1; k <= 5; k++) if (a.inv[k] && a.inv[k].kind === 'weapon') { n = k; break; } a.slot = -1; switchSlot(a, n); }
@@ -16396,9 +16469,9 @@ const InvPanel = {
     const w = WEAPONS[it.wid], r = RARITY[it.rarity], info = (typeof ARM_INFO !== 'undefined' && ARM_INFO[it.wid]) || {};
     const rows = this.stats(it).map(([k, v, wide]) => '<div' + (wide ? ' class="ip-w"' : '') + '><span>' + k + '</span><b>' + esc(v) + '</b></div>').join('')
       + '<p class="ip-key2">DPS: damage per second · Accuracy: hip / aimed, out of 100</p>';
-    const ab = info.ab ? '<p class="ip-ab"><b>' + esc(info.ab[0]) + ':</b> ' + esc(info.ab[1]) + '</p>' : '';
+    const ab = info.ab ? '<p class="ip-ab"><b>' + esc(info.ab[0]) + ':</b> ' + esc(info.ab[1]) + '</p>' : it.locked ? '<p class="ip-ab"><b>Always yours:</b> you start every match with it, and it can never be dropped, swapped, traded or lost.</p>' : '';
     return '<div class="ip-card" style="--rc:' + r.css + '">' + key + icon + '<div class="ip-body"><h3>' + esc(w.name) + '</h3><span class="ip-rar">' + r.name + (info.cat ? ' ' + esc(info.cat) : '') + '</span>'
-      + (info.desc ? '<p class="ip-desc">' + esc(info.desc) + '</p>' : '') + '<div class="ip-stats">' + rows + '</div>' + ab + drop + '</div></div>';
+      + (info.desc ? '<p class="ip-desc">' + esc(info.desc) + '</p>' : '') + '<div class="ip-stats">' + rows + '</div>' + ab + (it.locked ? '' : drop) + '</div></div>';
   },
   render() {
     const a = player; if (!a) return;
@@ -16980,7 +17053,7 @@ function drawBigMap() {
 // ---------------------------------------------------------------- item pictures for the hotbar, rendered once from the 3D models
 const Icons = {
   cache: new Map(), rt: null, scene: null, cam: null,
-  key(it) { return it.kind === 'weapon' ? 'w' + it.wid + '|' + it.rarity + '|' + Profile.d.eq.wrap : it.kind === 'pick' ? 'p' + Profile.d.eq.pickaxe : 'h' + it.hid; },
+  key(it) { return it.kind === 'weapon' ? 'w' + it.wid + '|' + it.rarity + '|' + Profile.d.eq.wrap + gunLook(it) : it.kind === 'pick' ? 'p' + Profile.d.eq.pickaxe : 'h' + it.hid; },
   get(it) {
     const k = this.key(it); if (this.cache.has(k)) return this.cache.get(k);
     let url = ''; try { url = this.render(it); } catch (e) { console.warn('icon', e); }
@@ -18223,6 +18296,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-14T03:38Z', kind: 'small', title: "Redline's own M4", notes: [
+    'Redline has his own gun: an M4 carbine with a grenade launcher slung under the barrel and a scope on top, in black with gold touches.',
+    'He starts every match with it, Mythic, with a full magazine and 90 medium ammo. In modes where you come back, he gets it back every time.',
+    "It never leaves him: it can't be dropped, swapped for something on the floor, traded to the Barter Bot, or lost when he is eliminated.",
+    'Only the player wearing Redline has it.',
+  ] },
   { date: '2026-12-14T03:11Z', kind: 'small', title: 'Redline: super speed, a golden skydive and a sharper look', notes: [
     'Redline now sprints three times as fast.',
     'His sprint flame, comet tail, sparks and shockwave are gold instead of green.',
@@ -18947,6 +19026,7 @@ function step(now) {
     Guard.run('dev', () => Dev.tick());
     Guard.run('interact', () => Interact.find());
     Guard.run('barter bot', () => Trader.tick(dt));   // the trading robot (src/80b_trader.js)
+    Guard.run("redline's m4", () => RedlineM4.update());   // Redline always carries his M4 (src/41b_redlinem4.js)
   }
   Guard.run('loot', () => Pickups.update(dt)); Guard.run('builds', () => Build.update(dt)); Guard.run('effects', () => FX.update(dt)); Guard.run('houses', () => Houses.update(dt)); Guard.run('breaks', () => flushStaticBreaks());
   Guard.run('camera', () => Cam.update(dt)); Guard.run('view', () => View.update());

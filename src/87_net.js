@@ -461,7 +461,7 @@ const Net = {
   slim(o) { o = o || {}; const r = {}; for (const k of ['head', 'raw', 'storm', 'fall', 'shark']) if (o[k]) r[k] = 1; for (const k of ['kx', 'kz']) if (Number.isFinite(o[k])) r[k] = clamp(o[k], -20, 20); for (const k of ['x', 'y', 'z']) if (Number.isFinite(o[k])) r[k] = Math.round(o[k] * 10) / 10; if (o.w) r.w = String(o.w).slice(0, 30); return r; },
   okItem(it) {
     if (!it || typeof it !== 'object') return false;
-    if (it.kind === 'weapon') return !!WEAPONS[it.wid] && Number.isFinite(it.rarity) && it.rarity >= 0 && it.rarity <= 6 && Number.isFinite(it.mag);
+    if (it.kind === 'weapon') return !!WEAPONS[it.wid] && !WEAPONS[it.wid].personal && Number.isFinite(it.rarity) && it.rarity >= 0 && it.rarity <= 6 && Number.isFinite(it.mag);
     if (it.kind === 'heal') return !!HEALS[it.hid] && it.count > 0 && it.count <= 20;
     if (it.kind === 'ammo') return !!AMMO[it.ammo] && it.count > 0 && it.count <= 999;
     if (it.kind === 'mats') return !!MATS[it.mat] && it.count > 0 && it.count <= 999;

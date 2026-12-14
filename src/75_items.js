@@ -79,6 +79,7 @@ const Pickups = {
   list: [], byId: new Map(), nid: 0,
   clear() { for (const p of this.list) if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh); this.list = []; this.byId.clear(); this.nid = 0; this.pool.clear(); },
   spawn(item, x, y, z, o = {}) {
+    if (item && item.kind === 'weapon' && WEAPONS[item.wid] && WEAPONS[item.wid].personal) return { item, x, y, z, alive: false };   // Redline's M4 is never on the ground
     // in a shared match the host owns the loot on the ground: guests ask for a drop instead of making one
     if (Net.guest && !Net.applying) { if (!Net.building) Net.emit({ k: 'drop', item, x, y, z, pop: o.pop ? [o.pop.x, o.pop.y + 1, o.pop.z] : 0 }); return { item, x, y, z, alive: false }; }
     const p = { item, x, y, z, alive: true, mesh: null, path: o.path ? o.path.slice() : null, claim: null, t: Math.random() * 6, fails: 0, age: 0, ttl: o.ttl || (item.kind === 'tag' ? TAG_TTL : 0), drop: !!(o.pop || o.drop), pop: o.pop ? { x: o.pop.x, y: o.pop.y + 1, z: o.pop.z } : null };
@@ -244,7 +245,7 @@ function playerTakePickup(p) {
     Guard.run('armory', () => Armory.recordWeapon(it));   // the Armory collection book (src/97b_armory.js)
     const left = giveItem(a, it);
     if (left) {
-      const s = a.slot === 0 ? 1 : a.slot; const old = a.inv[s]; a.inv[s] = it; a.slot = s;
+      const s = unlockedSlot(a); if (s < 0) { HUD.toast('No room'); return; } const old = a.inv[s]; a.inv[s] = it; a.slot = s;
       if (old) Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.2, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.2, { drop: true });
     } else if (a.slot === 0) { const idx = a.inv.indexOf(it); if (idx > 0) a.slot = idx; }
     Pickups.remove(p);
@@ -252,8 +253,9 @@ function playerTakePickup(p) {
     const left = giveItem(a, it);
     if (!left) Pickups.remove(p);
     else {
-      const s = a.slot === 0 ? 1 : a.slot; const old = a.inv[s];
-      if (old && !(old.kind === 'heal' && old.hid === it.hid)) { a.inv[s] = { kind: 'heal', hid: it.hid, count: Math.min(it.count, HEALS[it.hid].stack) }; it.count -= a.inv[s].count; Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.2, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.2, { drop: true }); if (it.count <= 0) Pickups.remove(p); }
+      const s = unlockedSlot(a), old = s > 0 ? a.inv[s] : null;
+      if (s < 0) HUD.toast('No room for more ' + HEALS[it.hid].name);
+      else if (old && !(old.kind === 'heal' && old.hid === it.hid)) { a.inv[s] = { kind: 'heal', hid: it.hid, count: Math.min(it.count, HEALS[it.hid].stack) }; it.count -= a.inv[s].count; Pickups.spawn(old, a.pos.x + Math.sin(a.yaw) * 1.2, a.pos.y, a.pos.z + Math.cos(a.yaw) * 1.2, { drop: true }); if (it.count <= 0) Pickups.remove(p); }
       else HUD.toast('No room for more ' + HEALS[it.hid].name);
     }
   } else { if (!giveItem(a, it)) Pickups.remove(p); }

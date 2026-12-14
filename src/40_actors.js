@@ -932,7 +932,7 @@ function animateCharacter(R, a, P) {
   R.elbowL.rotation.x = P.eL; R.elbowR.rotation.x = P.eR;
   R.head.rotation.x = P.head;
   const it = a.inv[a.slot];
-  const gk = P.gun && it && it.kind === 'weapon' ? it.wid + it.rarity + R.eq.wrap : null;
+  const gk = P.gun && it && it.kind === 'weapon' ? it.wid + it.rarity + R.eq.wrap + gunLook(it) : null;
   if (gk !== R.gunKey) { R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); R.gun.add(gm); } }
   R.gun.visible = P.gun;
   if (P.gun) { const p = a.pitch; R.gun.position.set(-0.19, 1.5 + 0.52 * Math.sin(p), 0.5 * Math.cos(p) - 0.02); R.gun.rotation.x = -p; }
