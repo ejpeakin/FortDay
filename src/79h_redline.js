@@ -112,6 +112,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   }`);
     };
     m.material.onBeforeCompile = patch;   // (the cel shading adds its bands on top of this, src/79z_toon.js)
+    J.swPatch = patch;   // (Redline's sprint aura swings with it too, src/79i_redlinesprint.js)
     const ink = J.swInk = new THREE.MeshBasicMaterial({ color: TOON_INK, side: THREE.BackSide, skinning: true, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 24 });
     ink.onBeforeCompile = sh => { Toon.ink().onBeforeCompile(sh); patch(sh); };
     ink.customProgramCacheKey = () => 'fdInkSway';
@@ -154,6 +155,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
     this.packFit(R);
     this.carry(R, J);
     this.trail(R, a, J, dt);
+    Guard.run('redline sprint aura', () => RedlineSprint.update(R, a, J, dt));   // (src/79i_redlinesprint.js)
     const red = !!(a && a.crawl && a.alive);   // the red glow while knocked down
     for (const m of [J.mat].concat(J.wear)) { m.emissive.setHex(red ? 0x9a0000 : 0); m.emissiveIntensity = red ? 0.55 + 0.35 * Math.sin(now / 180) : 1; }
   },
@@ -184,7 +186,7 @@ const RedlineModel = Object.assign(Object.create(ElfModel), {
   },
   detach(R) {
     const pk = R.torsoKit && R.torsoKit.userData.pack; if (pk && pk.userData.q0) { pk.quaternion.copy(pk.userData.q0); pk.userData.q0 = null; }
-    const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); this.trailOff(J); ElfModel.detach.call(this, R); },
+    const J = R[this.key]; if (J && J.wear) J.wear.forEach(m => m.dispose()); if (J && J.swInk) J.swInk.dispose(); this.trailOff(J); RedlineSprint.off(J); ElfModel.detach.call(this, R); },
   // skydiving: the air pushes his arms and legs up and back, and they sway slowly in it (a few times a second, with a
   // faint ripple on top; harder the faster he falls): each upper arm and thigh swings toward the wind with everything below it, and each forearm and shin
   // flutters on top of that, a beat behind
