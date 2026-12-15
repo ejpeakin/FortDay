@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T03:48Z', kind: 'small', title: 'Closer camera', notes: [
+    'The camera sits closer over your shoulder when you walk around, so your character is bigger on screen.',
+  ] },
   { date: '2026-12-15T03:34Z', kind: 'small', title: 'Brighter sky and softer light', notes: [
     'A smooth, clear blue sky with a warm glow around the sun and a bright haze along the horizon. The Christmas sky is a crisp winter blue now instead of lavender.',
     'Rounder, softer clouds: bright white on top, a cool blue-grey underneath.',

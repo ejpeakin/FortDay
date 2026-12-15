@@ -293,7 +293,7 @@ const Cam = {
     else if (a.state === 'sky' || a.state === 'glide') { dist = 7.5; side = 0; up = 1.2; py = 1.5; }
     else if (this.scoped) { dist = 0; side = 0; up = 0; py = 1.72; }
     else if (a === player && a.input.ads) { const w = a.inv[a.slot], wt = w && w.kind === 'weapon' ? WEAPONS[w.wid].type : '', sg = wt === 'shotgun', sm = wt === 'smg'; dist = sg ? 1.75 : sm ? 1.65 : 2.0; side = sg ? 0.78 : sm ? 0.7 : 0.72; up = sg ? 0.16 : sm ? 0.14 : 0.12; py = 1.62; }
-    else { dist = 2.7; side = 0.8; up = 0.24; py = 1.62; }   // close over-the-shoulder view: your character fills about half the screen's height
+    else { dist = 2.1; side = 0.75; up = 0.22; py = 1.62; }   // close over-the-shoulder view: your character fills well over half the screen's height
     if (a.crouchK > 0 && !a.vehicle && a.state === 'ground' && !this.scoped) py = lerp(py, 1.12, a.crouchK);   // crouching lowers the camera
     if (a.crawl && !a.vehicle && a.state === 'ground') { py = 0.6; dist = Math.max(dist, 3.2); up = 0.5; }
     this.winK = lerp(this.winK || 0, a.winQ > 0 && a.winQ < 2.3 && !a.vehicle ? 1 : 0, Math.min(1, dt * 10)); if (this.winK > 0.01) py = lerp(py, 1.0, this.winK);   // diving through a window: the camera's pivot drops to the middle of the gap and follows you through
