@@ -486,7 +486,9 @@ const Nature = {
   buildSky(R) {
     const th = W.theme, nat = NAT[th.style];
     // clouds: flat-bottomed puffs that drift on the wind, below the bus and above the hills
-    const geos = [0, 1, 2].map(v => { const b = new GB(), n = 5 + v * 2; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.62 + (GB.rnd() - 0.5) * 0.3, r = 0.5 + GB.rnd() * 0.42 - Math.abs(i - (n - 1) / 2) * 0.05, g = new THREE.IcosahedronGeometry(r, 1), pa = g.attributes.position.array; for (let k = 1; k < pa.length; k += 3) pa[k] = Math.max(-0.2, pa[k] * 0.72); g.translate(x, 0.25 + GB.rnd() * 0.12, (GB.rnd() - 0.5) * 0.7); b.add(g, 0xffffff, { flat: true }); } const cg = b.build(), na = cg.attributes.normal.array, ca = cg.attributes.color.array; for (let i = 0; i < na.length; i += 3) { const k = 0.87 + 0.13 * (na[i + 1] * 0.6 + na[i] * 0.4); ca[i] = k * 0.97; ca[i + 1] = k * 0.985; ca[i + 2] = Math.min(1, k * 1.02); } return cg; });
+    const geos = [0, 1, 2].map(v => { const b = new GB(), n = 5 + v * 2; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.62 + (GB.rnd() - 0.5) * 0.3, r = 0.5 + GB.rnd() * 0.42 - Math.abs(i - (n - 1) / 2) * 0.05, g = new THREE.IcosahedronGeometry(r, 2), pa = g.attributes.position.array; for (let k = 1; k < pa.length; k += 3) pa[k] = Math.max(-0.2, pa[k] * 0.72); g.translate(x, 0.25 + GB.rnd() * 0.12, (GB.rnd() - 0.5) * 0.7); b.add(g, 0xffffff); } const cg = b.build(), na = cg.attributes.normal.array, ca = cg.attributes.color.array, ss = x => x * x * (3 - 2 * x);
+      // soft and round: smooth puffs, bright white on top and on the sun's side, a cool blue-grey underneath
+      for (let i = 0; i < na.length; i += 3) { const up = ss(clamp(na[i + 1] * 0.55 + 0.5 + (na[i] * 0.45 + na[i + 2] * 0.3) * 0.35, 0, 1)); ca[i] = 0.8 + 0.2 * up; ca[i + 1] = 0.84 + 0.16 * up; ca[i + 2] = 0.94 + 0.06 * up; } return cg; });
     const mat = Nature.matCloud || (Nature.matCloud = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
     const per = Math.ceil(nat.cloudN / 3);
     geos.forEach((g, gi) => {

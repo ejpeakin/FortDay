@@ -26,7 +26,7 @@ const Xmas = {
     if (!this.live) return th;
     const n = th.night;
     return Object.assign({}, th, {
-      skyTop: n ? 0x140d3c : 0x5873d0, skyHor: n ? 0x4a3a8c : 0xdcd6f6, fog: n ? 0x2c2660 : 0xd9def4,
+      skyTop: n ? 0x140d3c : 0x3d85e6, skyHor: n ? 0x4a3a8c : 0xd8ecff, fog: n ? 0x2c2660 : 0xd2e6fa,   // (by day a clear, crisp winter blue)
       sun: n ? 0xc8b8ff : 0xfff0dc, hemiS: n ? 0x8a7ae0 : 0xdce6ff, hemiG: n ? 0x2a2450 : 0x8a93b8,
       xmas: true,   // (the ground keeps its own grass, sand, rock and water colours: no snow on the ground)
     });

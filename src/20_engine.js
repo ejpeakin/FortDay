@@ -2,6 +2,7 @@
 //  Engine: renderer, scene, sky, materials, particles, tracers
 // =====================================================================
 let renderer, scene, camera, sun, hemi, sky, stars, waterMesh, stormMesh, SOFT_GL = false;
+const SKY_U = { uTop: { value: new THREE.Color(0x4f9be8) }, uHor: { value: new THREE.Color(0xcde9ff) }, uSunDir: { value: new THREE.Vector3(0.45, 0.8, 0.3).normalize() }, uSunCol: { value: new THREE.Color(0xfff1d6) }, uNight: { value: 0 } };
 // a message bar for when the 3D view cannot draw, so a black screen always says why
 // The browser can hand the page a graphics context that is already switched off: Chrome does this for a
 // site after the graphics card crashed there. Everything then 'works' but nothing is drawn, so say so.
@@ -110,10 +111,21 @@ function initEngine() {
   sun.shadow.mapSize.set(IS_TOUCH || GFX.fast ? 1024 : 2048, IS_TOUCH || GFX.fast ? 1024 : 2048);
   const sc = sun.shadow.camera; sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 420;
   sun.shadow.bias = -0.0007; scene.add(sun); scene.add(sun.target);
-  // sky dome (vertex gradient)
+  // sky dome: a smooth gradient from the horizon up (worked out for every pixel, so it has no bands), a bright haze along
+  // the horizon, and a warm glow around the sun that spreads wide and soft (SKY_U, set by setSky and skySun)
   const sg = new THREE.SphereGeometry(1500, 32, 16);
-  sg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sg.attributes.position.count * 3), 3));
-  sky = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: SKY_U, side: THREE.BackSide, fog: false, depthWrite: false,
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uTop, uHor, uSunDir, uSunCol; uniform float uNight; varying vec3 vDir;
+      void main(){
+        vec3 d = normalize(vDir); float y = d.y;
+        vec3 c = mix(uHor, uTop, pow(clamp(y * 1.6, 0.0, 1.0), 0.55));
+        c = mix(c, min(uHor * 1.07, vec3(1.0)), exp(-abs(y) * 14.0) * 0.55);                 // haze along the horizon
+        float s = max(dot(d, uSunDir), 0.0), day = 1.0 - uNight * 0.75;
+        c += uSunCol * (pow(s, 6.0) * 0.16 + pow(s, 48.0) * 0.32) * day;                       // the glow around the sun
+        c = mix(c, uHor * 0.88, smoothstep(0.0, -0.25, y));                                    // below the horizon
+        gl_FragColor = vec4(c, 1.0);
+      }` }));
   sky.renderOrder = -10; scene.add(sky);
   // stars
   const sp = []; for (let i = 0; i < 900; i++) { const a = Math.random() * TAU, e = Math.random() * 1.3 + 0.1; sp.push(Math.cos(a) * Math.cos(e) * 1400, Math.sin(e) * 1400, Math.sin(a) * Math.cos(e) * 1400); }
@@ -181,15 +193,9 @@ function onResize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   if (Lobby.cam) { Lobby.cam.aspect = innerWidth / innerHeight; Lobby.cam.updateProjectionMatrix(); Lobby.place(); }
 }
-function setSky(top, hor) {
-  const pos = sky.geometry.attributes.position, col = sky.geometry.attributes.color;
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i) / 1500; const t = clamp(y * 1.7, 0, 1);
-    _c1.copy(hor).lerp(top, Math.pow(t, 0.8)); if (y < 0) _c1.copy(hor).multiplyScalar(0.85);
-    col.setXYZ(i, _c1.r, _c1.g, _c1.b);
-  }
-  col.needsUpdate = true;
-}
+function setSky(top, hor) { SKY_U.uTop.value.copy(top); SKY_U.uHor.value.copy(hor); }
+// where the sun is and its colour, for the sky's glow (night: a faint cool glow round the moon)
+function skySun(dir, hex, night) { SKY_U.uSunDir.value.copy(dir).normalize(); SKY_U.uSunCol.value.setHex(hex); SKY_U.uNight.value = night ? 1 : 0; }
 
 // ---------------------------------------------------------------- particles + tracers
 const FX = {

@@ -724,12 +724,22 @@ function buildMapCanvas() {
   W.mapCanvas = c;
 }
 
+// Light and air, bright and soft: a warm sun; shade that isn't dark but filled with light from the sky, tinted the sky's
+// blue (the half-sphere light's top takes some of the sky's colour), with a warm green bounce from the ground underneath;
+// and fog the colour of the horizon, so far hills fade into the sky like haze instead of into a grey wall.
+const LIGHT_WARM = new THREE.Color(0xffdcae), LIGHT_BOUNCE = new THREE.Color(0x76703c), _ltC = new THREE.Color();
 function applyTheme(th) {
-  scene.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar); scene.background = new THREE.Color(th.fog);
   W.skyTop = new THREE.Color(th.skyTop); W.skyHor = new THREE.Color(th.skyHor); setSky(W.skyTop, W.skyHor);
-  sun.color.setHex(th.sun); sun.intensity = th.sunI * 0.85; hemi.color.setHex(th.hemiS); hemi.groundColor.setHex(th.hemiG); hemi.intensity = th.hemiI * 0.82;
+  const fogC = new THREE.Color(th.fog).lerp(W.skyHor, th.night ? 0.25 : 0.55);
+  scene.fog = new THREE.Fog(fogC, th.fogNear, th.fogFar); scene.background = fogC.clone();
+  const day = !th.night && th.style !== 'city';
+  sun.color.setHex(th.sun); if (day) sun.color.lerp(LIGHT_WARM, 0.45); sun.intensity = th.sunI * (day ? 0.8 : 0.85);
+  hemi.color.setHex(th.hemiS); if (day) hemi.color.lerp(_ltC.copy(W.skyTop).lerp(W.skyHor, 0.35), 0.5);
+  hemi.groundColor.setHex(th.xmas && day && THEMES[W.key] ? THEMES[W.key].hemiG : th.hemiG); if (day) hemi.groundColor.lerp(LIGHT_BOUNCE, 0.35);   // (Christmas: the ground is green again, so is its bounce)
+  hemi.intensity = th.hemiI * (day ? 1.08 : 0.82);
   stars.visible = th.night;
   W.sunDir.set(th.night ? -0.3 : 0.45, 0.8, th.night ? 0.5 : 0.3).normalize();
+  skySun(W.sunDir, th.night ? 0x8090c0 : sun.color.getHex(), th.night);
 }
 
 function clearWorld() {

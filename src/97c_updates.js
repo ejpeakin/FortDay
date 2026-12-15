@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T03:34Z', kind: 'small', title: 'Brighter sky and softer light', notes: [
+    'A smooth, clear blue sky with a warm glow around the sun and a bright haze along the horizon. The Christmas sky is a crisp winter blue now instead of lavender.',
+    'Rounder, softer clouds: bright white on top, a cool blue-grey underneath.',
+    'Warmer sunlight, and shade filled with soft blue light from the sky instead of going dark. Faraway hills fade into the sky like haze.',
+  ] },
   { date: '2026-12-15T02:25Z', kind: 'small', title: 'New skin: Night Operator', notes: [
     'A masked special-forces soldier in green camouflage, with a helmet, night-vision goggles, gloves, boots and magazine pouches on his vest.',
     'In the Item Shop for 1,500 coins.',
