@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T02:06Z', kind: 'small', title: 'Real grass on the ground', notes: [
+    'The ground grass is now made of real-looking grass clumps (green blades with a touch of dry yellow), poking up through the snow and swaying in the wind.',
+    'It is drawn as flat cards, so it costs about the same as the old grass.',
+  ] },
   { date: '2026-12-15T01:41Z', kind: 'small', title: 'Richer colours and glow', notes: [
     'Graphics on Auto: matches get a colour finish, with a little more colour and contrast, warm light, cool shadows and slightly darker screen corners.',
     'Graphics on Pretty: bright, coloured things like loot, fire, neon, gold and the storm also glow softly.',

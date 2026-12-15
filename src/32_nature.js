@@ -387,6 +387,26 @@ const CoverGeo = {
   cactus() { const b = new GB(); b.add(new THREE.SphereGeometry(0.3, 8, 6).scale(1, 1.15, 1).translate(0, 0.3, 0), 0x5a9a4a, { jit: 0.1, flat: true }); b.add(gBlob(0.08, 0, 0.66, 0), 0xff5fa2); b.add(new THREE.SphereGeometry(0.17, 7, 5).translate(0.36, 0.15, 0.1), 0x4f8a3a, { jit: 0.1, flat: true }); return b.build(); },
   weed() { const b = new GB(); b.add(new THREE.IcosahedronGeometry(0.42, 1).scale(1, 0.85, 1).translate(0, 0.38, 0), 0xb89a5a, { jit: 0.3, flat: true }); return b.build(); },
 };
+// The ground's grass: clumps from "Grass Medium 01" (Poly Haven, CC0; src/77k_grass_data.js), each drawn as three crossed
+// see-through cards showing different clumps. GRASS_UV: where each clump is in the picture [u, v, width, height, width/height].
+const GRASS_UV = [[0.0, 0.6667, 0.5, 0.3047, 2.188], [0.5, 0.6667, 0.5, 0.2878, 2.3167], [0.0479, 0.3333, 0.4033, 0.3333, 1.6133], [0.5, 0.3333, 0.499, 0.2201, 3.0237], [0.0557, 0.0, 0.3887, 0.3333, 1.5547]];
+const GrassCards = {
+  _tex: null,
+  tex() { return this._tex || (this._tex = MapModels._pic(GRASS_CLUMPS_B64, 'webp', false)); },
+  geo() {
+    const P = [], N = [], U = [], C = [], I = [], H = 0.62;
+    for (let k = 0; k < 3; k++) {
+      const q = GRASS_UV[(k * 2 + 1) % GRASS_UV.length], a = k * Math.PI / 3 + 0.2, h = H * (q[3] / 0.3333) * (k === 1 ? 0.9 : 1), w = Math.min(1.5, h * q[4]) / 2, ca = Math.cos(a), sa = Math.sin(a), o = P.length / 3;
+      for (const [sx, sy] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) {
+        P.push(ca * w * sx, sy * h - 0.04, sa * w * sx); N.push(0, 1, 0); C.push(1, 1, 1);   // (lit like the ground under it, from both sides)
+        U.push(q[0] + (sx + 1) / 2 * q[2], q[1] + sy * q[3]);
+      }
+      I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return g;
+  },
+};
 const GroundCover = {
   layers: [], shown: true, thin: false,
   // when a match runs slowly: keep the grass, hide flowers, ferns, mushrooms, reeds and shells
@@ -395,6 +415,7 @@ const GroundCover = {
   // hab: 'grass' | 'open' | 'forest' | 'sand' | 'shore' | 'land'
   add(geo, o) {
     const M = o.M, mat = coverMat(!!o.glow, o.cell * M * 0.5 * 0.72, o.cell * M * 0.5 * 0.97, o.sway || 0);
+    if (o.map) { mat.map = o.map; mat.alphaTest = 0.5; }
     const m = new THREE.InstancedMesh(geo, mat, M * M); m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = !o.glow;
     for (let i = 0; i < M * M; i++) { m.setMatrixAt(i, ZERO_M); m.setColorAt(i, _c1.setRGB(1, 1, 1)); }
     W.group.add(m);
@@ -403,7 +424,8 @@ const GroundCover = {
   build() {
     const th = W.theme, s = th.style, nat = NAT[s], G = CoverGeo; GB.rnd = mulberry32(th.seed);
     const desert = s === 'desert', dense = IS_TOUCH ? 0.6 : GFX.fast ? 0.7 : 1;
-    this.add(G.tuft(desert ? 7 : 10, desert ? 0.4 : 0.34, 0.035, desert ? 0.25 : 0.42), { cell: desert ? 2.0 : 0.92, M: Math.round((desert ? 44 : 76) * dense), prob: desert ? 0.5 : 0.95, hab: desert ? 'land' : 'grass', s: [0.7, 1.45], cols: nat.tuft, sway: 0.2 });
+    if (desert) this.add(G.tuft(7, 0.4, 0.035, 0.25), { cell: 2.0, M: Math.round(44 * dense), prob: 0.5, hab: 'land', s: [0.7, 1.45], cols: nat.tuft, sway: 0.2 });
+    else this.add(GrassCards.geo(), { cell: 1.15, M: Math.round(64 * dense), prob: 0.9, hab: 'grass', s: [0.75, 1.35], cols: [0xffffff, 0xeef4e2, 0xdce8c8, 0xf4f0dc], sway: 0.24, map: GrassCards.tex() });   // the real grass clumps
     nat.flowers.forEach((hex, i) => this.add(G.flower(hex, nat.glow), { cell: 3.1, M: Math.round(26 * dense), prob: desert ? 0.12 : 0.62, hab: 'open', s: [0.8, 1.45], sway: 0.14, glow: nat.glow, patch: 0.021 + i * 0.004 }));
     this.add(G.bush(nat.bush, nat.berry), { cell: 9, M: 20, prob: desert ? 0.16 : 0.34, hab: 'grass', s: [0.8, 1.9], cols: [0xffffff, 0xe8e8e8, 0xd4d4d4], sway: 0.02 });
     this.add(G.pebbles(th.rock), { cell: 4.5, M: 20, prob: desert ? 0.7 : 0.4, hab: 'land', s: [0.6, 1.8], cols: [0xffffff, 0xdcdcdc] });
