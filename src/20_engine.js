@@ -61,7 +61,7 @@ const GFX = {
   shadows() { return !!Profile.d.shadows && !this.fast && !SOFT_GL; },
   apply() {
     this.fast = this.pick(); const dpr = window.devicePixelRatio || 1;
-    this.base = SOFT_GL ? 0.6 : Profile.d.perf ? Math.min(dpr, 1) * 0.8 : this.fast ? Math.min(dpr, 1) * 0.9 : Math.min(dpr, IS_TOUCH ? 1.25 : 1.5);
+    this.base = SOFT_GL ? 0.6 : Profile.d.perf ? Math.min(dpr, 1) * 0.8 : this.fast ? Math.min(dpr, 1) * 0.9 : Math.min(dpr, IS_TOUCH ? 1.25 : this.lowPower ? 1.5 : 2);   // (sharp screens get their full detail, up to 2 pixels per screen pixel, unless the graphics chip is a weak one)
     this.pr = this.base; this.steps = 0; if (typeof PostFX !== 'undefined') PostFX.reset(); renderer.setPixelRatio(this.pr); renderer.setSize(innerWidth, innerHeight);
     if (sun) sun.castShadow = Match.state === 'play' ? this.shadows() : false;
   },

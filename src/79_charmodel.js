@@ -1047,10 +1047,11 @@ const CharModel = {
         }
       }
     }
-    if (a.state === 'sky') { const tilt = 0.08 + (a.dive || 0) * 1.05, h = 1.3; R.body.rotation.x = tilt; R.body.position.set(0, h - h * Math.cos(tilt), -h * Math.sin(tilt)); }
+    if (a.state === 'sky') { const tilt = skyTilt(a), h = 1.3; R.body.rotation.x = tilt; R.body.position.set(0, h - h * Math.cos(tilt), -h * Math.sin(tilt)); }
     else if (winPitch != null) { const h = 0.95; R.body.rotation.x = winPitch; R.body.position.set(0, winHip - h * Math.cos(winPitch), -h * Math.sin(winPitch)); }   // (the dive tips the whole body about the hips, held lower for the roll)
     else { const h = 0.95; R.body.rotation.x = leapPitch; R.body.position.set(0, oy + h - h * Math.cos(leapPitch), -h * Math.sin(leapPitch)); }   // (a leap tips the whole body about the hips)
     R.root.updateMatrixWorld(true);
+    if (a.state === 'sky' && !a.rlFly && !R.lite) skyDivePose(R);   // head-first dive: arms swept back, legs straight together
     // ---- held things
     if (R.lite) {
       const gk = gun ? it.wid + it.rarity : -1; if (R.gunKey !== gk) { R.gunKey = gk; if (gun) R.gunBox.geometry = gunGeo(WEAPONS[it.wid].type, it.rarity, 0x3a3a42, true, WEAPONS[it.wid].vis); }
@@ -1168,6 +1169,32 @@ const CharModel = {
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
+// ---- skydiving: a head-first dive. The body tips nose-down (more while you hold forward), the arms sweep back along the
+// sides, a little out and raised, hands by the hips, and the legs stay straight and together with the knees softly bent,
+// the feet a little up. Each limb is aimed in the body's own frame (read from its bones: along the spine, across the
+// shoulders, belly and back), so it holds whatever the clip under it does.
+const SKY_TILT = 0.45, SKY_TILT_DIVE = 0.75;
+function skyTilt(a) { return a.rlFly ? 0.08 + (a.dive || 0) * 1.05 : SKY_TILT + (a.dive || 0) * SKY_TILT_DIVE; }   // (flying Redline stays upright: src/79l_redlinefly.js)
+const _sdA = new THREE.Vector3(), _sdB = new THREE.Vector3(), _sdS = new THREE.Vector3(), _sdL = new THREE.Vector3(), _sdN = new THREE.Vector3(), _sdD = new THREE.Vector3(), _sdQ = new THREE.Quaternion(), _sdQ2 = new THREE.Quaternion(), _sdQ3 = new THREE.Quaternion();
+// [upper bone, lower bone, end, along the body (toward the feet), out to the side, toward the back] for each part
+const SKY_DIVE_AIM = [['upperarm', 'lowerarm', 1, 0.3, 0.06], ['lowerarm', 'hand', 1, 0.16, 0.14], ['thigh', 'calf', 1, 0.07, 0.06], ['calf', 'foot', 1, 0.05, 0.3]];
+function skyAim(bone, child, dir) {
+  bone.getWorldPosition(_sdA); child.getWorldPosition(_sdB); _sdB.sub(_sdA); if (_sdB.lengthSq() < 1e-8) return;
+  _sdQ.setFromUnitVectors(_sdB.normalize(), dir);
+  bone.getWorldQuaternion(_sdQ2).premultiply(_sdQ); bone.parent.getWorldQuaternion(_sdQ3).invert();
+  bone.quaternion.copy(_sdQ3.multiply(_sdQ2)); bone.updateMatrixWorld(true);
+}
+function skyDivePose(R) {
+  const B = R.B; if (!B.head || !B.pelvis || !B.upperarm_l || !B.upperarm_r) return;
+  B.head.getWorldPosition(_sdS); B.pelvis.getWorldPosition(_sdA); _sdS.sub(_sdA).normalize();   // along the spine, toward the head
+  B.upperarm_l.getWorldPosition(_sdL); B.upperarm_r.getWorldPosition(_sdB); _sdL.sub(_sdB); _sdL.addScaledVector(_sdS, -_sdL.dot(_sdS)).normalize();   // across, toward his left
+  _sdN.crossVectors(_sdL, _sdS).normalize(); if (_sdN.y > 0) _sdN.negate();   // (the belly faces the ground: its opposite, the back, is -_sdN)
+  for (const [sd, sg] of [['_l', 1], ['_r', -1]]) for (const [b, c, down, out, back] of SKY_DIVE_AIM) {
+    const bone = B[b + sd], child = B[c + sd]; if (!bone || !child) continue;
+    _sdD.copy(_sdS).multiplyScalar(-down).addScaledVector(_sdL, out * sg).addScaledVector(_sdN, -back).normalize();
+    skyAim(bone, child, _sdD);
+  }
+}
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();
 // pulling a gun from the back: the whole draw takes GUN_DRAW_T; the hand reaches the gun at DRAW_REACH and it is out at DRAW_PULL
 const GUN_DRAW_T = 0.55, DRAW_REACH = 0.32, DRAW_PULL = 0.82, DRAW_GRIP1 = [0, -0.06, -0.03];

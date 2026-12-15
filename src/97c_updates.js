@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T15:55Z', kind: 'small', title: 'Head-first skydive and a clearer picture', notes: [
+    'Skydiving is now a real dive: you tip head first towards the island with your arms swept back along your sides and your legs straight. Hold forward to dive steeper.',
+    'The game looks clearer: edges and fine detail are sharpened, sharp screens get their full detail, the haze starts further away and the screen corners are less dark.',
+  ] },
   { date: '2026-12-15T13:46Z', kind: 'small', title: 'Higher skydive and a new Sky Coach bus', notes: [
     'The Sky Coach flies much higher (800 m, up from 450 m), so you drop through the clouds and the skydive lasts longer.',
     'From up high you see the whole island below you: the haze and the view reach further the higher you are, and the sea no longer ends in a hard edge.',

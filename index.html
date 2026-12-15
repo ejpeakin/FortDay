@@ -1697,7 +1697,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1215-1346';
+const BUILD_ID = '1215-1555';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -2517,7 +2517,7 @@ const GFX = {
   shadows() { return !!Profile.d.shadows && !this.fast && !SOFT_GL; },
   apply() {
     this.fast = this.pick(); const dpr = window.devicePixelRatio || 1;
-    this.base = SOFT_GL ? 0.6 : Profile.d.perf ? Math.min(dpr, 1) * 0.8 : this.fast ? Math.min(dpr, 1) * 0.9 : Math.min(dpr, IS_TOUCH ? 1.25 : 1.5);
+    this.base = SOFT_GL ? 0.6 : Profile.d.perf ? Math.min(dpr, 1) * 0.8 : this.fast ? Math.min(dpr, 1) * 0.9 : Math.min(dpr, IS_TOUCH ? 1.25 : this.lowPower ? 1.5 : 2);   // (sharp screens get their full detail, up to 2 pixels per screen pixel, unless the graphics chip is a weak one)
     this.pr = this.base; this.steps = 0; if (typeof PostFX !== 'undefined') PostFX.reset(); renderer.setPixelRatio(this.pr); renderer.setSize(innerWidth, innerHeight);
     if (sun) sun.castShadow = Match.state === 'play' ? this.shadows() : false;
   },
@@ -2754,15 +2754,18 @@ const PostFX = {
           s += (texture2D(tSrc, vUv + uDir * 1.385).rgb + texture2D(tSrc, vUv - uDir * 1.385).rgb) * 0.316;
           s += (texture2D(tSrc, vUv + uDir * 3.231).rgb + texture2D(tSrc, vUv - uDir * 3.231).rgb) * 0.070;
           gl_FragColor = vec4(s, 1.0); }`, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }),
-      grade: mk(`uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uBloom; varying vec2 vUv;
-        void main(){ vec3 c = texture2D(tScene, vUv).rgb + min(texture2D(tBloom, vUv).rgb * uBloom, vec3(0.3));   // (the glow is capped so a lightning flash doesn't white out the sky)
+      grade: mk(`uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uBloom; uniform vec2 uPx; varying vec2 vUv;
+        void main(){ vec3 c0 = texture2D(tScene, vUv).rgb;
+          vec3 nb = texture2D(tScene, vUv + vec2(uPx.x, 0.0)).rgb + texture2D(tScene, vUv - vec2(uPx.x, 0.0)).rgb + texture2D(tScene, vUv + vec2(0.0, uPx.y)).rgb + texture2D(tScene, vUv - vec2(0.0, uPx.y)).rgb;
+          c0 = clamp(c0 + (c0 - nb * 0.25) * 0.45, 0.0, 1.0);                     // sharpened: edges and fine detail stand out crisply
+          vec3 c = c0 + min(texture2D(tBloom, vUv).rgb * uBloom, vec3(0.3));   // (the glow is capped so a lightning flash doesn't white out the sky)
           c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);                               // a gentle S-curve: a little more contrast
           float l = dot(c, vec3(0.299, 0.587, 0.114));
           c = mix(vec3(l), c, 1.14);                                               // a little more colour
           vec3 tint = mix(vec3(0.95, 0.99, 1.06), vec3(1.04, 1.0, 0.95), smoothstep(0.1, 0.6, l));   // cool shadows, warm midtones
           c *= mix(tint, vec3(1.0), smoothstep(0.72, 0.97, l));                    // (white snow stays white)
-          vec2 d = vUv - 0.5; c *= 1.0 - 0.14 * smoothstep(0.12, 0.5, dot(d, d));  // a touch darker in the corners
-          gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`, { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 0 } }),
+          vec2 d = vUv - 0.5; c *= 1.0 - 0.07 * smoothstep(0.15, 0.5, dot(d, d));  // a touch darker in the corners
+          gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`, { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 0 }, uPx: { value: new THREE.Vector2() } }),
     };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mats.grade); this.quad.frustumCulled = false; this.scene.add(this.quad);
   },
@@ -2770,7 +2773,7 @@ const PostFX = {
     renderer.getDrawingBufferSize(this._v); const w = Math.max(2, this._v.x | 0), h = Math.max(2, this._v.y | 0);
     if (this.rt && w === this.w && h === this.h) return;
     for (const t of [this.rt, this.bA, this.bB]) if (t) t.dispose();
-    this.w = w; this.h = h;
+    this.w = w; this.h = h; if (this.mats) this.mats.grade.uniforms.uPx.value.set(1 / w, 1 / h);
     const aa = renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget && Profile.d.gfx !== 'fast';   // keeps the edges smooth like the normal screen
     this.rt = aa ? new THREE.WebGLMultisampleRenderTarget(w, h) : new THREE.WebGLRenderTarget(w, h); if (aa) this.rt.samples = 4;
     const bw = Math.max(2, w >> 2), bh = Math.max(2, h >> 2), o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
@@ -10359,10 +10362,11 @@ const CharModel = {
         }
       }
     }
-    if (a.state === 'sky') { const tilt = 0.08 + (a.dive || 0) * 1.05, h = 1.3; R.body.rotation.x = tilt; R.body.position.set(0, h - h * Math.cos(tilt), -h * Math.sin(tilt)); }
+    if (a.state === 'sky') { const tilt = skyTilt(a), h = 1.3; R.body.rotation.x = tilt; R.body.position.set(0, h - h * Math.cos(tilt), -h * Math.sin(tilt)); }
     else if (winPitch != null) { const h = 0.95; R.body.rotation.x = winPitch; R.body.position.set(0, winHip - h * Math.cos(winPitch), -h * Math.sin(winPitch)); }   // (the dive tips the whole body about the hips, held lower for the roll)
     else { const h = 0.95; R.body.rotation.x = leapPitch; R.body.position.set(0, oy + h - h * Math.cos(leapPitch), -h * Math.sin(leapPitch)); }   // (a leap tips the whole body about the hips)
     R.root.updateMatrixWorld(true);
+    if (a.state === 'sky' && !a.rlFly && !R.lite) skyDivePose(R);   // head-first dive: arms swept back, legs straight together
     // ---- held things
     if (R.lite) {
       const gk = gun ? it.wid + it.rarity : -1; if (R.gunKey !== gk) { R.gunKey = gk; if (gun) R.gunBox.geometry = gunGeo(WEAPONS[it.wid].type, it.rarity, 0x3a3a42, true, WEAPONS[it.wid].vis); }
@@ -10480,6 +10484,32 @@ const CharModel = {
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
+// ---- skydiving: a head-first dive. The body tips nose-down (more while you hold forward), the arms sweep back along the
+// sides, a little out and raised, hands by the hips, and the legs stay straight and together with the knees softly bent,
+// the feet a little up. Each limb is aimed in the body's own frame (read from its bones: along the spine, across the
+// shoulders, belly and back), so it holds whatever the clip under it does.
+const SKY_TILT = 0.45, SKY_TILT_DIVE = 0.75;
+function skyTilt(a) { return a.rlFly ? 0.08 + (a.dive || 0) * 1.05 : SKY_TILT + (a.dive || 0) * SKY_TILT_DIVE; }   // (flying Redline stays upright: src/79l_redlinefly.js)
+const _sdA = new THREE.Vector3(), _sdB = new THREE.Vector3(), _sdS = new THREE.Vector3(), _sdL = new THREE.Vector3(), _sdN = new THREE.Vector3(), _sdD = new THREE.Vector3(), _sdQ = new THREE.Quaternion(), _sdQ2 = new THREE.Quaternion(), _sdQ3 = new THREE.Quaternion();
+// [upper bone, lower bone, end, along the body (toward the feet), out to the side, toward the back] for each part
+const SKY_DIVE_AIM = [['upperarm', 'lowerarm', 1, 0.3, 0.06], ['lowerarm', 'hand', 1, 0.16, 0.14], ['thigh', 'calf', 1, 0.07, 0.06], ['calf', 'foot', 1, 0.05, 0.3]];
+function skyAim(bone, child, dir) {
+  bone.getWorldPosition(_sdA); child.getWorldPosition(_sdB); _sdB.sub(_sdA); if (_sdB.lengthSq() < 1e-8) return;
+  _sdQ.setFromUnitVectors(_sdB.normalize(), dir);
+  bone.getWorldQuaternion(_sdQ2).premultiply(_sdQ); bone.parent.getWorldQuaternion(_sdQ3).invert();
+  bone.quaternion.copy(_sdQ3.multiply(_sdQ2)); bone.updateMatrixWorld(true);
+}
+function skyDivePose(R) {
+  const B = R.B; if (!B.head || !B.pelvis || !B.upperarm_l || !B.upperarm_r) return;
+  B.head.getWorldPosition(_sdS); B.pelvis.getWorldPosition(_sdA); _sdS.sub(_sdA).normalize();   // along the spine, toward the head
+  B.upperarm_l.getWorldPosition(_sdL); B.upperarm_r.getWorldPosition(_sdB); _sdL.sub(_sdB); _sdL.addScaledVector(_sdS, -_sdL.dot(_sdS)).normalize();   // across, toward his left
+  _sdN.crossVectors(_sdL, _sdS).normalize(); if (_sdN.y > 0) _sdN.negate();   // (the belly faces the ground: its opposite, the back, is -_sdN)
+  for (const [sd, sg] of [['_l', 1], ['_r', -1]]) for (const [b, c, down, out, back] of SKY_DIVE_AIM) {
+    const bone = B[b + sd], child = B[c + sd]; if (!bone || !child) continue;
+    _sdD.copy(_sdS).multiplyScalar(-down).addScaledVector(_sdL, out * sg).addScaledVector(_sdN, -back).normalize();
+    skyAim(bone, child, _sdD);
+  }
+}
 const _swQ0 = new THREE.Quaternion(), _swQ1 = new THREE.Quaternion(), _swE = new THREE.Euler();
 // pulling a gun from the back: the whole draw takes GUN_DRAW_T; the hand reaches the gun at DRAW_REACH and it is out at DRAW_PULL
 const GUN_DRAW_T = 0.55, DRAW_REACH = 0.32, DRAW_PULL = 0.82, DRAW_GRIP1 = [0, -0.06, -0.03];
@@ -16950,7 +16980,7 @@ const Trails = {
       for (const o of [R.mHandL, R.mHandR, R.B.ball_l, R.B.ball_r]) { o.getWorldPosition(_trV); out.push([_trV.x, _trV.y, _trV.z]); }
       return out;
     }
-    const K = (CharModel.K || 1.06), s = BODY_SCALE * (a.scale || 1), tilt = 0.08 + (a.dive || 0) * 1.05, h = 1.3, ct = Math.cos(tilt), st = Math.sin(tilt), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
+    const K = (CharModel.K || 1.06), s = BODY_SCALE * (a.scale || 1), tilt = skyTilt(a), h = 1.3, ct = Math.cos(tilt), st = Math.sin(tilt), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
     for (const [px, py, pz] of [[0.53, 1.27, 0.07], [-0.53, 1.27, 0.07], [0.1, 1.24, -0.86], [-0.1, 1.24, -0.86]]) {
       const by = py * K - h, bz = pz * K, y = by * ct - bz * st + h, z = by * st + bz * ct, x = px * K;
       out.push([a.pos.x + (x * cy + z * sy) * s, a.pos.y + y * s, a.pos.z + (-x * sy + z * cy) * s]);
@@ -18692,6 +18722,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T15:55Z', kind: 'small', title: 'Head-first skydive and a clearer picture', notes: [
+    'Skydiving is now a real dive: you tip head first towards the island with your arms swept back along your sides and your legs straight. Hold forward to dive steeper.',
+    'The game looks clearer: edges and fine detail are sharpened, sharp screens get their full detail, the haze starts further away and the screen corners are less dark.',
+  ] },
   { date: '2026-12-15T13:46Z', kind: 'small', title: 'Higher skydive and a new Sky Coach bus', notes: [
     'The Sky Coach flies much higher (800 m, up from 450 m), so you drop through the clouds and the skydive lasts longer.',
     'From up high you see the whole island below you: the haze and the view reach further the higher you are, and the sea no longer ends in a hard edge.',
@@ -19515,7 +19549,7 @@ function step(now) {
     const th = W.theme, hk = clamp((camera.position.y - 60) / 90, 0, 1);
     const inStorm = v && v.alive && Storm.state !== 'idle' && Storm.outside(v.pos.x, v.pos.z) && v.state !== 'bus';
     const fs = Perf.on ? 0.5 : 1;   // Performance Mode: closer fog, so far-away things are skipped
-    scene.fog.near = lerp(inStorm ? 25 : th.fogNear * fs, 600 * fs, hk); scene.fog.far = lerp(inStorm ? 140 : th.fogFar * fs, Perf.on ? 1000 : 1500, hk);
+    scene.fog.near = lerp(inStorm ? 25 : th.fogNear * fs * 1.35, 600 * fs, hk);   // (the haze starts further off, so the middle distance stays crisp) scene.fog.far = lerp(inStorm ? 140 : th.fogFar * fs, Perf.on ? 1000 : 1500, hk);
     if (inStorm) scene.fog.color.setHex(0x1e0a3c); else if (W.fogC) scene.fog.color.copy(W.fogC); else scene.fog.color.setHex(th.fog);   // (the horizon-coloured haze from applyTheme)
     // very high up (the Sky Coach flies at BUS_ALT): the haze and the view reach further the higher you are, so the whole
     // island shows below you instead of fading into the sky, and the sea doesn't end in a hard edge

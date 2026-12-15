@@ -57,7 +57,7 @@ const Trails = {
       for (const o of [R.mHandL, R.mHandR, R.B.ball_l, R.B.ball_r]) { o.getWorldPosition(_trV); out.push([_trV.x, _trV.y, _trV.z]); }
       return out;
     }
-    const K = (CharModel.K || 1.06), s = BODY_SCALE * (a.scale || 1), tilt = 0.08 + (a.dive || 0) * 1.05, h = 1.3, ct = Math.cos(tilt), st = Math.sin(tilt), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
+    const K = (CharModel.K || 1.06), s = BODY_SCALE * (a.scale || 1), tilt = skyTilt(a), h = 1.3, ct = Math.cos(tilt), st = Math.sin(tilt), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
     for (const [px, py, pz] of [[0.53, 1.27, 0.07], [-0.53, 1.27, 0.07], [0.1, 1.24, -0.86], [-0.1, 1.24, -0.86]]) {
       const by = py * K - h, bz = pz * K, y = by * ct - bz * st + h, z = by * st + bz * ct, x = px * K;
       out.push([a.pos.x + (x * cy + z * sy) * s, a.pos.y + y * s, a.pos.z + (-x * sy + z * cy) * s]);
