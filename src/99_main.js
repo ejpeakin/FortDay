@@ -131,7 +131,7 @@ function step(now) {
   if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('skinFind').hidden || !$('tutEnd').hidden || !$('tradePanel').hidden) Input.padMenu(dt);
   LobbyMusic.sync();
   if (Match.state === 'lobby' || Match.state === 'loading') { Guard.run('armory', () => Armory.tick(dt)); Guard.run('gift hour', () => GiftHour.lobby()); Lobby.render(dt); return; }
-  if (Match.paused && !Net.inMatch) { renderer.render(scene, camera); return; }   // a shared match keeps running while you are in the menu
+  if (Match.paused && !Net.inMatch) { PostFX.render(scene, camera); return; }   // a shared match keeps running while you are in the menu
   gameTime += dt;
   if (Match.state === 'play') {
     if (Match.paused) { if (player) { player.input.f = player.input.r = 0; player.input.fire = player.input.jump = false; } Input.pressed.clear(); Input.mdx = Input.mdy = 0; } else Guard.run('player', () => updatePlayer(dt));
@@ -187,7 +187,7 @@ function step(now) {
   if (Match.state === 'play' || Match.state === 'results') { Guard.run('hud', () => HUD.update(dt)); Guard.run('markers', () => Waypoints.update()); Guard.run('chat', () => Chat.update()); Guard.run('voice', () => Voice.update(dt)); }
   if (Inv.on && (Match.state !== 'play' || Match.paused || !player || !player.alive)) Inv.close();
   Guard.run('inventory panel', () => InvPanel.tick(dt));
-  renderer.render(scene, camera);
+  PostFX.render(scene, camera);   // colour grading and glow on Auto/Pretty (src/20b_postfx.js)
 }
 try { boot(); }
 catch (e) { console.error(e); document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0e0a1f;color:#fff;font:16px/1.5 system-ui"><b style="font-size:20px">FortDay cannot use 3D graphics in this browser right now.</b><span style="max-width:620px">' + esc(GL_BLOCKED) + '</span><small style="opacity:.6">Browser message: ' + esc(e.message) + '</small></div>'); }

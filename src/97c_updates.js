@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T01:41Z', kind: 'small', title: 'Richer colours and glow', notes: [
+    'Graphics on Auto: matches get a colour finish, with a little more colour and contrast, warm light, cool shadows and slightly darker screen corners.',
+    'Graphics on Pretty: bright, coloured things like loot, fire, neon, gold and the storm also glow softly.',
+    'If a match runs slowly on Auto, the game turns the glow off first, then the colour finish. Fast stays exactly as it was.',
+  ] },
   { date: '2026-12-15T01:36Z', kind: 'large', title: 'Big buildings, fewer trees and rocks', notes: [
     'New big buildings: two- and three-storey brick and concrete blocks you can go inside, with window gaps on every floor, a ramp up each floor and a flat roof with a low wall round it.',
     'There is loot on every floor (sometimes on the roof too), and crates inside for cover.',

@@ -1561,7 +1561,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
     <div class="sens"><label for="sensIn">Look sensitivity</label><input type="range" id="sensIn" min="0.3" max="2.5" step="0.05"></div>
     <div class="sens"><label for="fovIn">Field of view <b class="num" id="fovVal">70</b></label><input type="range" id="fovIn" min="60" max="100" step="1"></div>
     <label class="check perf-row"><input type="checkbox" id="perfChk"><span><b>Performance Mode</b><span class="hint">Best for Chromebooks. Turns off shadows, grass and extra effects, draws less in the distance and keeps the lobby still.</span></span></label>
-    <div class="sens"><label for="gfxSel">Graphics</label><select id="gfxSel"><option value="auto">Auto (recommended)</option><option value="fast">Fast: lighter, for slow computers</option><option value="pretty">Pretty: sharper, needs a strong computer</option></select></div>
+    <div class="sens"><label for="gfxSel">Graphics</label><select id="gfxSel"><option value="auto">Auto (recommended): richer colour</option><option value="fast">Fast: lighter, for slow computers</option><option value="pretty">Pretty: richer colour and glow, needs a strong computer</option></select></div>
     <div class="hint" id="gfxNote"></div>
     <label class="check"><input type="checkbox" id="shadowChk"> Shadows</label>
     <h3 class="set-h">Your lobby music</h3>
@@ -1696,7 +1696,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1215-0132';
+const BUILD_ID = '1215-0137';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -2517,7 +2517,7 @@ const GFX = {
   apply() {
     this.fast = this.pick(); const dpr = window.devicePixelRatio || 1;
     this.base = SOFT_GL ? 0.6 : Profile.d.perf ? Math.min(dpr, 1) * 0.8 : this.fast ? Math.min(dpr, 1) * 0.9 : Math.min(dpr, IS_TOUCH ? 1.25 : 1.5);
-    this.pr = this.base; this.steps = 0; renderer.setPixelRatio(this.pr); renderer.setSize(innerWidth, innerHeight);
+    this.pr = this.base; this.steps = 0; if (typeof PostFX !== 'undefined') PostFX.reset(); renderer.setPixelRatio(this.pr); renderer.setSize(innerWidth, innerHeight);
     if (sun) sun.castShadow = Match.state === 'play' ? this.shadows() : false;
   },
   // called every frame with the time since the last one: if a match stays under ~30 fps for 4 seconds, take one step down
@@ -2527,6 +2527,8 @@ const GFX = {
     const fps = this.nWin / this.tWin; this.tWin = this.nWin = 0;
     if (fps >= 30 || (Profile.d.gfx || 'auto') === 'pretty') return;
     if (!Profile.d.perf && !this.tipped) { this.tipped = true; HUD.toast('Running slowly? Turn on Performance Mode in Settings.'); }
+    if (PostFX.want() && PostFX.bloomOn()) { PostFX.noBloom = true; this.steps++; return; }   // the glow goes first, then the colour grading (src/20b_postfx.js)
+    if (PostFX.want()) { PostFX.off = true; this.steps++; return; }
     if (sun && sun.castShadow) { sun.castShadow = false; this.steps++; return; }
     if (!GroundCover.thin) { GroundCover.thinOut(); this.steps++; return; }
     const floor = Math.min(this.base, 0.75);
@@ -2701,6 +2703,76 @@ const FX = {
       f.life -= dt; const k = 1 - f.life / f.max; f.m.scale.setScalar(f.r * (0.3 + k * 0.9)); f.m.material.opacity = 0.8 * (1 - k);
       if (f.life <= 0) f.m.visible = false;
     }
+  },
+};
+
+// =====================================================================
+//  The finishing pass over each match frame (Graphics: Auto and Pretty; not Fast, Performance Mode or software drawing).
+//  The island is drawn into a picture first, then copied to the screen with colour grading: a little more colour and
+//  contrast, warm highlights and cool shadows, and a soft darkening at the edges of the screen. Pretty also adds glow:
+//  bright, coloured things (loot, fire, neon, gold, lightning) bleed a soft light around them. Plain white snow
+//  doesn't glow, only bright colours do.
+//  If a match runs slowly on Auto, GFX.watch gives up the glow first, then the grading (PostFX.noBloom, PostFX.off).
+// =====================================================================
+const PostFX = {
+  rt: null, bA: null, bB: null, scene: null, cam: null, quad: null, mats: null, w: 0, h: 0, off: false, noBloom: false, _v: null,
+  want() { return Match.state === 'play' && !GFX.fast && !SOFT_GL && !this.off; },
+  bloomOn() { return (Profile.d.gfx || 'auto') === 'pretty' && !this.noBloom; },
+  reset() { this.off = false; this.noBloom = false; },
+  init() {
+    this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this._v = new THREE.Vector2();
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const mk = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false });
+    this.mats = {
+      // keeps only bright, coloured light (so the snow stays calm)
+      bright: mk(`uniform sampler2D tSrc; varying vec2 vUv;
+        void main(){ vec3 c = texture2D(tSrc, vUv).rgb; float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+          float w = smoothstep(0.72, 0.98, hi) * smoothstep(0.3, 0.6, hi - lo); gl_FragColor = vec4(c * w, 1.0); }`, { tSrc: { value: null } }),
+      blur: mk(`uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;
+        void main(){ vec3 s = texture2D(tSrc, vUv).rgb * 0.227;
+          s += (texture2D(tSrc, vUv + uDir * 1.385).rgb + texture2D(tSrc, vUv - uDir * 1.385).rgb) * 0.316;
+          s += (texture2D(tSrc, vUv + uDir * 3.231).rgb + texture2D(tSrc, vUv - uDir * 3.231).rgb) * 0.070;
+          gl_FragColor = vec4(s, 1.0); }`, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }),
+      grade: mk(`uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uBloom; varying vec2 vUv;
+        void main(){ vec3 c = texture2D(tScene, vUv).rgb + min(texture2D(tBloom, vUv).rgb * uBloom, vec3(0.3));   // (the glow is capped so a lightning flash doesn't white out the sky)
+          c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);                               // a gentle S-curve: a little more contrast
+          float l = dot(c, vec3(0.299, 0.587, 0.114));
+          c = mix(vec3(l), c, 1.14);                                               // a little more colour
+          vec3 tint = mix(vec3(0.95, 0.99, 1.06), vec3(1.04, 1.0, 0.95), smoothstep(0.1, 0.6, l));   // cool shadows, warm midtones
+          c *= mix(tint, vec3(1.0), smoothstep(0.72, 0.97, l));                    // (white snow stays white)
+          vec2 d = vUv - 0.5; c *= 1.0 - 0.14 * smoothstep(0.12, 0.5, dot(d, d));  // a touch darker in the corners
+          gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`, { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: 0 } }),
+    };
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mats.grade); this.quad.frustumCulled = false; this.scene.add(this.quad);
+  },
+  fit() {
+    renderer.getDrawingBufferSize(this._v); const w = Math.max(2, this._v.x | 0), h = Math.max(2, this._v.y | 0);
+    if (this.rt && w === this.w && h === this.h) return;
+    for (const t of [this.rt, this.bA, this.bB]) if (t) t.dispose();
+    this.w = w; this.h = h;
+    const aa = renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget && Profile.d.gfx !== 'fast';   // keeps the edges smooth like the normal screen
+    this.rt = aa ? new THREE.WebGLMultisampleRenderTarget(w, h) : new THREE.WebGLRenderTarget(w, h); if (aa) this.rt.samples = 4;
+    const bw = Math.max(2, w >> 2), bh = Math.max(2, h >> 2), o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
+    this.bA = new THREE.WebGLRenderTarget(bw, bh, o); this.bB = new THREE.WebGLRenderTarget(bw, bh, o);
+  },
+  pass(mat, target) { this.quad.material = mat; renderer.setRenderTarget(target); renderer.render(this.scene, this.cam); },
+  // draws a match frame: through the finishing pass when it is on, straight to the screen otherwise
+  render(sc, cam) {
+    if (!this.want()) { renderer.render(sc, cam); return; }
+    try {
+      if (!this.scene) this.init(); this.fit();
+      renderer.setRenderTarget(this.rt); renderer.render(sc, cam);
+      const M = this.mats, bloom = this.bloomOn();
+      if (bloom) {
+        M.bright.uniforms.tSrc.value = this.rt.texture; this.pass(M.bright, this.bA);
+        for (let i = 0; i < 2; i++) {
+          M.blur.uniforms.tSrc.value = this.bA.texture; M.blur.uniforms.uDir.value.set(1 / this.bA.width, 0); this.pass(M.blur, this.bB);
+          M.blur.uniforms.tSrc.value = this.bB.texture; M.blur.uniforms.uDir.value.set(0, 1 / this.bA.height); this.pass(M.blur, this.bA);
+        }
+      }
+      M.grade.uniforms.tScene.value = this.rt.texture; M.grade.uniforms.tBloom.value = this.bA.texture; M.grade.uniforms.uBloom.value = bloom ? 1.0 : 0;
+      this.pass(M.grade, null);
+    } catch (e) { this.off = true; renderer.setRenderTarget(null); console.error('[postfx]', e); renderer.render(sc, cam); }
   },
 };
 
@@ -18522,6 +18594,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T01:41Z', kind: 'small', title: 'Richer colours and glow', notes: [
+    'Graphics on Auto: matches get a colour finish, with a little more colour and contrast, warm light, cool shadows and slightly darker screen corners.',
+    'Graphics on Pretty: bright, coloured things like loot, fire, neon, gold and the storm also glow softly.',
+    'If a match runs slowly on Auto, the game turns the glow off first, then the colour finish. Fast stays exactly as it was.',
+  ] },
   { date: '2026-12-15T01:36Z', kind: 'large', title: 'Big buildings, fewer trees and rocks', notes: [
     'New big buildings: two- and three-storey brick and concrete blocks you can go inside, with window gaps on every floor, a ramp up each floor and a flat roof with a low wall round it.',
     'There is loot on every floor (sometimes on the roof too), and crates inside for cover.',
@@ -19263,7 +19340,7 @@ function step(now) {
   if (Match.state !== 'play' || Match.paused || !$('death').hidden || !$('results').hidden || !$('ticket').hidden || !$('skinFind').hidden || !$('tutEnd').hidden || !$('tradePanel').hidden) Input.padMenu(dt);
   LobbyMusic.sync();
   if (Match.state === 'lobby' || Match.state === 'loading') { Guard.run('armory', () => Armory.tick(dt)); Guard.run('gift hour', () => GiftHour.lobby()); Lobby.render(dt); return; }
-  if (Match.paused && !Net.inMatch) { renderer.render(scene, camera); return; }   // a shared match keeps running while you are in the menu
+  if (Match.paused && !Net.inMatch) { PostFX.render(scene, camera); return; }   // a shared match keeps running while you are in the menu
   gameTime += dt;
   if (Match.state === 'play') {
     if (Match.paused) { if (player) { player.input.f = player.input.r = 0; player.input.fire = player.input.jump = false; } Input.pressed.clear(); Input.mdx = Input.mdy = 0; } else Guard.run('player', () => updatePlayer(dt));
@@ -19319,7 +19396,7 @@ function step(now) {
   if (Match.state === 'play' || Match.state === 'results') { Guard.run('hud', () => HUD.update(dt)); Guard.run('markers', () => Waypoints.update()); Guard.run('chat', () => Chat.update()); Guard.run('voice', () => Voice.update(dt)); }
   if (Inv.on && (Match.state !== 'play' || Match.paused || !player || !player.alive)) Inv.close();
   Guard.run('inventory panel', () => InvPanel.tick(dt));
-  renderer.render(scene, camera);
+  PostFX.render(scene, camera);   // colour grading and glow on Auto/Pretty (src/20b_postfx.js)
 }
 try { boot(); }
 catch (e) { console.error(e); document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0e0a1f;color:#fff;font:16px/1.5 system-ui"><b style="font-size:20px">FortDay cannot use 3D graphics in this browser right now.</b><span style="max-width:620px">' + esc(GL_BLOCKED) + '</span><small style="opacity:.6">Browser message: ' + esc(e.message) + '</small></div>'); }

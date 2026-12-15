@@ -61,7 +61,7 @@ const GFX = {
   apply() {
     this.fast = this.pick(); const dpr = window.devicePixelRatio || 1;
     this.base = SOFT_GL ? 0.6 : Profile.d.perf ? Math.min(dpr, 1) * 0.8 : this.fast ? Math.min(dpr, 1) * 0.9 : Math.min(dpr, IS_TOUCH ? 1.25 : 1.5);
-    this.pr = this.base; this.steps = 0; renderer.setPixelRatio(this.pr); renderer.setSize(innerWidth, innerHeight);
+    this.pr = this.base; this.steps = 0; if (typeof PostFX !== 'undefined') PostFX.reset(); renderer.setPixelRatio(this.pr); renderer.setSize(innerWidth, innerHeight);
     if (sun) sun.castShadow = Match.state === 'play' ? this.shadows() : false;
   },
   // called every frame with the time since the last one: if a match stays under ~30 fps for 4 seconds, take one step down
@@ -71,6 +71,8 @@ const GFX = {
     const fps = this.nWin / this.tWin; this.tWin = this.nWin = 0;
     if (fps >= 30 || (Profile.d.gfx || 'auto') === 'pretty') return;
     if (!Profile.d.perf && !this.tipped) { this.tipped = true; HUD.toast('Running slowly? Turn on Performance Mode in Settings.'); }
+    if (PostFX.want() && PostFX.bloomOn()) { PostFX.noBloom = true; this.steps++; return; }   // the glow goes first, then the colour grading (src/20b_postfx.js)
+    if (PostFX.want()) { PostFX.off = true; this.steps++; return; }
     if (sun && sun.castShadow) { sun.castShadow = false; this.steps++; return; }
     if (!GroundCover.thin) { GroundCover.thinOut(); this.steps++; return; }
     const floor = Math.min(this.base, 0.75);
