@@ -876,6 +876,7 @@ const CharModel = {
     else if (a.crawl && !a.inWater) { const mx = ExtraClips.ok('Crawl_Low'); full = mx ? 'Crawl_Low' : 'Crawl'; ts = sp > 0.3 ? clamp(sp / (mx ? MX_CRAWL_PACE : 1.2), 0.6, mx ? 2.6 : 1.5) : 0.08; showHeld = !!held && held === 'medkit'; }
     else if (a.hardT > Match.time && a.onGround && ExtraClips.ok('HardLand')) { full = 'HardLand'; showGun = !!gun; showPick = !it || it.kind === 'pick'; }   // crumpled from a hard landing, getting up
     else if (st.mxLand > 0 && a.onGround && !a.inWater && ExtraClips.ok('JumpDown_Land')) { full = 'JumpDown_Land'; showGun = !!gun; showPick = !it || it.kind === 'pick'; aim = gun; }   // landing a drop
+    else if (st.mxGrab > 0 && a.onGround && !a.inWater && sp < 2.5 && ExtraClips.ok('Grab_Mx')) { full = 'Grab_Mx'; ts = MX_GRAB_TS; showGun = !!gun; showPick = !it || it.kind === 'pick'; }   // picking something up off the floor
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
       if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else if (ExtraClips.dropping(R, a)) { base = 'JumpDown_Air'; ts = 0.35; } else if (st.mxJump && ExtraClips.ok('Jump_Mx')) { base = 'Jump_Mx'; ts = MX_JUMP_TS; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
@@ -904,12 +905,12 @@ const CharModel = {
     if (R.bunny) { const o = BunnyModel.moves(R, a, dt, base, full, ts, sp, gun); base = o.base; ts = o.ts; if (o.noTool) showPick = showHeld = false; }   // BIG CHUNGUS's own walk, crouch and idles
     this.redTint(R, a);
     // ---- lower body
-    const once = full === 'ClimbUp_1m_RM' || full === 'Death_A' || full === 'JumpDown_Land' || full === 'HardLand'; if (full === 'Death_A') ts = 1.5;
+    const once = full === 'ClimbUp_1m_RM' || full === 'Death_A' || full === 'JumpDown_Land' || full === 'HardLand' || full === 'Grab_Mx'; if (full === 'Death_A') ts = 1.5;
     const mxSl = !full && st.mxSlash > 0 && gun && ExtraClips.ok('SwordAttack'), mxSlRe = mxSl && st.mxSlashNew; if (mxSl) st.mxSlashNew = false;   // a blade's swing (src/79n_mixclips.js)
     if (mxSl && sp < 1.5 && a.onGround) { base = 'SwordAttack'; ts = MX_SLASH_TS; }
     const mxJRe = base === 'Jump_Mx' && st.mxJumpNew; if (base === 'Jump_Mx') st.mxJumpNew = false;   // (each jump starts the clip again)
-    const mxRe = (full === 'JumpDown_Land' && st.mxLandNew) || (full === 'HardLand' && st.mxHardN !== a.hardN); if (full === 'JumpDown_Land') st.mxLandNew = false; if (full === 'HardLand') st.mxHardN = a.hardN;
-    if (full) { this.play(R, L, full, { ts, once, restart: mxRe, fade: full === 'JumpDown_Land' || full === 'HardLand' ? 0.08 : 0.15 }); }
+    const mxRe = (full === 'JumpDown_Land' && st.mxLandNew) || (full === 'HardLand' && st.mxHardN !== a.hardN) || (full === 'Grab_Mx' && st.mxGrabNew); if (full === 'JumpDown_Land') st.mxLandNew = false; if (full === 'Grab_Mx') st.mxGrabNew = false; if (full === 'HardLand') st.mxHardN = a.hardN;
+    if (full) { this.play(R, L, full, { ts, once, restart: mxRe, fade: full === 'JumpDown_Land' || full === 'HardLand' || full === 'Grab_Mx' ? 0.08 : 0.15 }); }
     else this.play(R, L, base, { ts, once: base === 'JumpDown_Air' || base === 'SwordAttack' || base === 'Jump_Mx', restart: (base === 'SwordAttack' && mxSlRe) || mxJRe, fade: base === 'Jump_air' || base === 'Jump_Mx' || base === 'JumpDown_Air' || a.longJ ? 0.1 : 0.2 });
     if (L.act && !full) L.act.timeScale = ts;
     // ---- upper body

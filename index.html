@@ -1729,7 +1729,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1215-1638';
+const BUILD_ID = '1215-1641';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -8369,6 +8369,7 @@ function openChest(c, a) {
 }
 function playerTakePickup(p) {
   const it = p.item, a = player;
+  a.grabN = (a.grabN || 0) + 1;   // (crouches to pick it up: Grab_Mx in src/79n_mixclips.js)
   if (it.kind === 'tag') { Reboot.take(a, p); return; }
   if (it.kind === 'weapon') {
     Guard.run('armory', () => Armory.recordWeapon(it));   // the Armory collection book (src/97b_armory.js)
@@ -10171,6 +10172,7 @@ const CharModel = {
     else if (a.crawl && !a.inWater) { const mx = ExtraClips.ok('Crawl_Low'); full = mx ? 'Crawl_Low' : 'Crawl'; ts = sp > 0.3 ? clamp(sp / (mx ? MX_CRAWL_PACE : 1.2), 0.6, mx ? 2.6 : 1.5) : 0.08; showHeld = !!held && held === 'medkit'; }
     else if (a.hardT > Match.time && a.onGround && ExtraClips.ok('HardLand')) { full = 'HardLand'; showGun = !!gun; showPick = !it || it.kind === 'pick'; }   // crumpled from a hard landing, getting up
     else if (st.mxLand > 0 && a.onGround && !a.inWater && ExtraClips.ok('JumpDown_Land')) { full = 'JumpDown_Land'; showGun = !!gun; showPick = !it || it.kind === 'pick'; aim = gun; }   // landing a drop
+    else if (st.mxGrab > 0 && a.onGround && !a.inWater && sp < 2.5 && ExtraClips.ok('Grab_Mx')) { full = 'Grab_Mx'; ts = MX_GRAB_TS; showGun = !!gun; showPick = !it || it.kind === 'pick'; }   // picking something up off the floor
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
       if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else if (ExtraClips.dropping(R, a)) { base = 'JumpDown_Air'; ts = 0.35; } else if (st.mxJump && ExtraClips.ok('Jump_Mx')) { base = 'Jump_Mx'; ts = MX_JUMP_TS; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
@@ -10199,12 +10201,12 @@ const CharModel = {
     if (R.bunny) { const o = BunnyModel.moves(R, a, dt, base, full, ts, sp, gun); base = o.base; ts = o.ts; if (o.noTool) showPick = showHeld = false; }   // BIG CHUNGUS's own walk, crouch and idles
     this.redTint(R, a);
     // ---- lower body
-    const once = full === 'ClimbUp_1m_RM' || full === 'Death_A' || full === 'JumpDown_Land' || full === 'HardLand'; if (full === 'Death_A') ts = 1.5;
+    const once = full === 'ClimbUp_1m_RM' || full === 'Death_A' || full === 'JumpDown_Land' || full === 'HardLand' || full === 'Grab_Mx'; if (full === 'Death_A') ts = 1.5;
     const mxSl = !full && st.mxSlash > 0 && gun && ExtraClips.ok('SwordAttack'), mxSlRe = mxSl && st.mxSlashNew; if (mxSl) st.mxSlashNew = false;   // a blade's swing (src/79n_mixclips.js)
     if (mxSl && sp < 1.5 && a.onGround) { base = 'SwordAttack'; ts = MX_SLASH_TS; }
     const mxJRe = base === 'Jump_Mx' && st.mxJumpNew; if (base === 'Jump_Mx') st.mxJumpNew = false;   // (each jump starts the clip again)
-    const mxRe = (full === 'JumpDown_Land' && st.mxLandNew) || (full === 'HardLand' && st.mxHardN !== a.hardN); if (full === 'JumpDown_Land') st.mxLandNew = false; if (full === 'HardLand') st.mxHardN = a.hardN;
-    if (full) { this.play(R, L, full, { ts, once, restart: mxRe, fade: full === 'JumpDown_Land' || full === 'HardLand' ? 0.08 : 0.15 }); }
+    const mxRe = (full === 'JumpDown_Land' && st.mxLandNew) || (full === 'HardLand' && st.mxHardN !== a.hardN) || (full === 'Grab_Mx' && st.mxGrabNew); if (full === 'JumpDown_Land') st.mxLandNew = false; if (full === 'Grab_Mx') st.mxGrabNew = false; if (full === 'HardLand') st.mxHardN = a.hardN;
+    if (full) { this.play(R, L, full, { ts, once, restart: mxRe, fade: full === 'JumpDown_Land' || full === 'HardLand' || full === 'Grab_Mx' ? 0.08 : 0.15 }); }
     else this.play(R, L, base, { ts, once: base === 'JumpDown_Air' || base === 'SwordAttack' || base === 'Jump_Mx', restart: (base === 'SwordAttack' && mxSlRe) || mxJRe, fade: base === 'Jump_air' || base === 'Jump_Mx' || base === 'JumpDown_Air' || a.longJ ? 0.1 : 0.2 });
     if (L.act && !full) L.act.timeScale = ts;
     // ---- upper body
@@ -11173,6 +11175,7 @@ const OperatorModel = Object.assign(Object.create(ElfModel), {
 //    Walk_Mx, Run_Mx      walking, and running at the normal pace (sprinting keeps the old Sprint clip)
 //    JumpDown_Air / _Land dropping from a height: the fall pose, then a crouching landing
 //    Jump_Mx              a jump: knees tucked up in the air, legs down again to land
+//    Grab_Mx              crouching down to pick something up off the floor (E, and bots taking loot)
 //    HitReact             a flinch when hit
 //    Crawl_Low            crawling while knocked down
 //    DrawSword            pulling out a blade (the katana and other melee weapons)
@@ -11181,7 +11184,7 @@ const OperatorModel = Object.assign(Object.create(ElfModel), {
 //  Until the file has loaded (or where it can't), the old clips play instead.
 // =====================================================================
 const MX_WALK_PACE = 1.44, MX_RUN_PACE = 4.5, MX_CRAWL_PACE = 0.65;   // m/s each clip covers at its own speed
-const MX_JUMP_TS = 1.1;   // (the jump clip's 0.67 s in the air, a little quicker)
+const MX_JUMP_TS = 1.1, MX_GRAB_TS = 2.6, MX_GRAB_T = 2.43 / 2.6;   // (the pick-up clip's 2.43 s, played in about 0.93 s)   // (the jump clip's 0.67 s in the air, a little quicker)
 const MX_DROP_H = 2.2, MX_DROP_LAND = 0.47, MX_HIT_T = 0.73, MX_DRAW_T = 0.5, MX_SLASH_TS = 1.75;   // (the swing clip's 1.2 s, sped up to about 0.69 s)
 const ExtraClips = {
   state: 'idle', anims: null, added: false, url: 'assets/anims.glb',
@@ -11212,6 +11215,9 @@ const ExtraClips = {
     const life = a.hp + (a.shield || 0);
     if (st.mxLife != null && life < st.mxLife - 0.5 && a.alive && !st.fresh) { st.mxHit = MX_HIT_T; st.mxHitNew = true; }
     st.mxLife = life; st.mxHit = Math.max(0, (st.mxHit || 0) - dt);
+    // picked something up off the floor (a.grabN counts pick-ups: playerTakePickup, bots)
+    if ((a.grabN || 0) !== (st.mxGrabN || 0)) { if (a.alive && a.onGround && !a.inWater) { st.mxGrab = MX_GRAB_T; st.mxGrabNew = true; } st.mxGrabN = a.grabN || 0; }
+    st.mxGrab = Math.max(0, (st.mxGrab || 0) - dt);
     // a blade comes out
     const it = a.inv && a.inv[a.slot], w = it && it.kind === 'weapon' ? it.wid : null;
     if (w !== st.mxWid) { if (w && WEAPONS[w].melee && st.mxWid !== undefined && a.alive) { st.mxDraw = MX_DRAW_T; st.mxDrawNew = true; } st.mxWid = w; }
@@ -11581,7 +11587,7 @@ function botLoot(a, dt) {
   if (d < 1.6 && Math.abs(o.y - a.pos.y) < 2.2) {
     a.input.f = 0; a.input.r = 0;
     if (L.kind === 'chest') { ai.openT += dt; if (ai.openT > 0.5) { openChest(o, a); ai.openT = 0; L.done = true; } }
-    else { const it = o.item; Pickups.remove(o); botGive(a, [it], { x: o.x, y: o.y, z: o.z }); L.done = true; }
+    else { const it = o.item; Pickups.remove(o); botGive(a, [it], { x: o.x, y: o.y, z: o.z }); a.grabN = (a.grabN || 0) + 1; L.done = true; }
   } else {
     ai.openT = 0;
     if (moveTo(a, o, dt, d > 6) === 'stuck') { o.fails = (o.fails || 0) + 1; o.claim = null; ai.loot = null; ai.mode = 'roam'; }
@@ -17727,6 +17733,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T19:10Z', kind: 'small', title: 'Crouch to pick things up', notes: ['Picking up an item with E now crouches you down to grab it off the floor and stand back up (bots do it too).', 'Ammo and materials you run over are still scooped up without stopping.'] },
   { date: '2026-12-15T18:30Z', kind: 'large', title: 'Meet Remy, the new starting skin', notes: ['Remy is the new skin everyone starts in: a detailed body in a grey tank top, khaki shorts and white sneakers. If you were in Rookie Rae, you are in Remy now (Rae is still in your Locker).', 'New animations for everyone: a new idle when standing still, a real jump with your knees tucked up, and a bigger flinch when you get hit.'] },
   { date: '2026-12-15T17:45Z', kind: 'small', title: 'Redline removed', notes: ['The Redline skin is gone from the game, along with his M4, his flying and his fast sprint.', 'If you were wearing him, you are back in the starting skin.'] },
   { date: '2026-12-15T17:10Z', kind: 'large', title: 'New moves: walk, run, landings, sword swings and a dance', notes: ['Characters walk and run with new animations, flinch when they are hit, crawl low when knocked down, and pull a blade out before using it.', 'Katana swings are a big leaping slam now.', 'Dropping from a height plays a falling pose and a crouching landing.', 'You can close your glider at any height with Space. Land with it shut and it is a hard landing: you crumple, lose 20 to 55 health and get up slowly. Big falls land hard too.', 'Emotes are back with one dance: press J (d-pad down on a controller) for Hip Hop.'] },

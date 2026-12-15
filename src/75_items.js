@@ -246,6 +246,7 @@ function openChest(c, a) {
 }
 function playerTakePickup(p) {
   const it = p.item, a = player;
+  a.grabN = (a.grabN || 0) + 1;   // (crouches to pick it up: Grab_Mx in src/79n_mixclips.js)
   if (it.kind === 'tag') { Reboot.take(a, p); return; }
   if (it.kind === 'weapon') {
     Guard.run('armory', () => Armory.recordWeapon(it));   // the Armory collection book (src/97b_armory.js)

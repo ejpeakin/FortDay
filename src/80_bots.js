@@ -236,7 +236,7 @@ function botLoot(a, dt) {
   if (d < 1.6 && Math.abs(o.y - a.pos.y) < 2.2) {
     a.input.f = 0; a.input.r = 0;
     if (L.kind === 'chest') { ai.openT += dt; if (ai.openT > 0.5) { openChest(o, a); ai.openT = 0; L.done = true; } }
-    else { const it = o.item; Pickups.remove(o); botGive(a, [it], { x: o.x, y: o.y, z: o.z }); L.done = true; }
+    else { const it = o.item; Pickups.remove(o); botGive(a, [it], { x: o.x, y: o.y, z: o.z }); a.grabN = (a.grabN || 0) + 1; L.done = true; }
   } else {
     ai.openT = 0;
     if (moveTo(a, o, dt, d > 6) === 'stuck') { o.fails = (o.fails || 0) + 1; o.claim = null; ai.loot = null; ai.mode = 'roam'; }

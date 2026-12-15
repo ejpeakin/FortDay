@@ -5,6 +5,7 @@
 //    Walk_Mx, Run_Mx      walking, and running at the normal pace (sprinting keeps the old Sprint clip)
 //    JumpDown_Air / _Land dropping from a height: the fall pose, then a crouching landing
 //    Jump_Mx              a jump: knees tucked up in the air, legs down again to land
+//    Grab_Mx              crouching down to pick something up off the floor (E, and bots taking loot)
 //    HitReact             a flinch when hit
 //    Crawl_Low            crawling while knocked down
 //    DrawSword            pulling out a blade (the katana and other melee weapons)
@@ -13,7 +14,7 @@
 //  Until the file has loaded (or where it can't), the old clips play instead.
 // =====================================================================
 const MX_WALK_PACE = 1.44, MX_RUN_PACE = 4.5, MX_CRAWL_PACE = 0.65;   // m/s each clip covers at its own speed
-const MX_JUMP_TS = 1.1;   // (the jump clip's 0.67 s in the air, a little quicker)
+const MX_JUMP_TS = 1.1, MX_GRAB_TS = 2.6, MX_GRAB_T = 2.43 / 2.6;   // (the pick-up clip's 2.43 s, played in about 0.93 s)   // (the jump clip's 0.67 s in the air, a little quicker)
 const MX_DROP_H = 2.2, MX_DROP_LAND = 0.47, MX_HIT_T = 0.73, MX_DRAW_T = 0.5, MX_SLASH_TS = 1.75;   // (the swing clip's 1.2 s, sped up to about 0.69 s)
 const ExtraClips = {
   state: 'idle', anims: null, added: false, url: 'assets/anims.glb',
@@ -44,6 +45,9 @@ const ExtraClips = {
     const life = a.hp + (a.shield || 0);
     if (st.mxLife != null && life < st.mxLife - 0.5 && a.alive && !st.fresh) { st.mxHit = MX_HIT_T; st.mxHitNew = true; }
     st.mxLife = life; st.mxHit = Math.max(0, (st.mxHit || 0) - dt);
+    // picked something up off the floor (a.grabN counts pick-ups: playerTakePickup, bots)
+    if ((a.grabN || 0) !== (st.mxGrabN || 0)) { if (a.alive && a.onGround && !a.inWater) { st.mxGrab = MX_GRAB_T; st.mxGrabNew = true; } st.mxGrabN = a.grabN || 0; }
+    st.mxGrab = Math.max(0, (st.mxGrab || 0) - dt);
     // a blade comes out
     const it = a.inv && a.inv[a.slot], w = it && it.kind === 'weapon' ? it.wid : null;
     if (w !== st.mxWid) { if (w && WEAPONS[w].melee && st.mxWid !== undefined && a.alive) { st.mxDraw = MX_DRAW_T; st.mxDrawNew = true; } st.mxWid = w; }
