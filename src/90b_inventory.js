@@ -8,7 +8,7 @@
 function dropItem(a, i) {
   if (!a || !a.alive || i < 1 || i > 5 || !a.inv[i] || a.state === 'bus' || a.vehicle || Match.mode === 'tutorial') return false;
   const it = a.inv[i];
-  if (it.locked) { if (a === player) HUD.toast(itemName(it) + ' never leaves you'); return false; }   // Redline's M4 (src/41b_redlinem4.js)
+  if (it.locked) { if (a === player) HUD.toast(itemName(it) + ' never leaves you'); return false; }   // (a locked item)
   if (a.useT > 0 && a.useSlot === i) a.useT = 0;
   a.inv[i] = null;
   if (a.slot === i) { let n = 0; for (let k = 1; k <= 5; k++) if (a.inv[k] && a.inv[k].kind === 'weapon') { n = k; break; } a.slot = -1; switchSlot(a, n); }

@@ -24,6 +24,12 @@ const BULLET_LOOK = {
   rockets: { shape: 'rocket', h: 0.78, fat: 1.5, spots: [[-0.1, 0, 0]], lie: [0.08, 0.16, 0.25] },
 };
 // the RPG rocket's paint by height (0 tail .. 1 tip): dark motor and fins, a shiny gold ring, olive warhead, steel fuse
+// the slot a picked-up item takes when the bag is full: the one in your hand, unless that one can never leave you (it.locked)
+function unlockedSlot(a) {
+  if (a.slot > 0 && !(a.inv[a.slot] && a.inv[a.slot].locked)) return a.slot;
+  for (let i = 1; i < 6; i++) if (!(a.inv[i] && a.inv[i].locked)) return i;
+  return -1;
+}
 function rpgRocketGeo() {
   const D = RPG_ROCKET_DATA, bin = s => { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; };
   const P = new Int16Array(bin(D.p)), N = new Int8Array(bin(D.n)), I = new Uint16Array(bin(D.i)), n = P.length / 3;
@@ -79,7 +85,7 @@ const Pickups = {
   list: [], byId: new Map(), nid: 0,
   clear() { for (const p of this.list) if (p.mesh && p.mesh.parent) p.mesh.parent.remove(p.mesh); this.list = []; this.byId.clear(); this.nid = 0; this.pool.clear(); },
   spawn(item, x, y, z, o = {}) {
-    if (item && item.kind === 'weapon' && WEAPONS[item.wid] && WEAPONS[item.wid].personal) return { item, x, y, z, alive: false };   // Redline's M4 is never on the ground
+    if (item && item.kind === 'weapon' && WEAPONS[item.wid] && WEAPONS[item.wid].personal) return { item, x, y, z, alive: false };   // personal weapons are never on the ground
     // in a shared match the host owns the loot on the ground: guests ask for a drop instead of making one
     if (Net.guest && !Net.applying) { if (!Net.building) Net.emit({ k: 'drop', item, x, y, z, pop: o.pop ? [o.pop.x, o.pop.y + 1, o.pop.z] : 0 }); return { item, x, y, z, alive: false }; }
     const p = { item, x, y, z, alive: true, mesh: null, path: o.path ? o.path.slice() : null, claim: null, t: Math.random() * 6, fails: 0, age: 0, ttl: o.ttl || (item.kind === 'tag' ? TAG_TTL : 0), drop: !!(o.pop || o.drop), pop: o.pop ? { x: o.pop.x, y: o.pop.y + 1, z: o.pop.z } : null };

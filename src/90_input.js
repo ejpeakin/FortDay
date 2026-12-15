@@ -267,7 +267,7 @@ const Cam = {
   update(dt) {
     const a = viewTarget(); this.view = a; if (!a) return;
     const it = a.inv[a.slot];
-    const st0 = it && it.kind === 'weapon' ? wstat(it) : null; this.scopeKind = st0 ? (st0.scope ? 'sniper' : st0.acog ? 'acog' : st0.type === 'smg' ? 'smg' : null) : null;   // SMGs aim through a round scope too; acog: Redline's M4, a stronger one (src/41b_redlinem4.js)
+    const st0 = it && it.kind === 'weapon' ? wstat(it) : null; this.scopeKind = st0 ? (st0.scope ? 'sniper' : st0.acog ? 'acog' : st0.type === 'smg' ? 'smg' : null) : null;   // SMGs aim through a round scope too; acog: a medium zoom for any weapon marked acog
     this.scoped = a === player && a.alive && a.input.ads && !!this.scopeKind && a.state === 'ground' && !a.vehicle && !Build.active;
     this.kickOff = this.kickOff * Math.max(0, 1 - dt * 10) + this.kick; this.kick = 0;
     if (a.state === 'bus') {
@@ -407,7 +407,7 @@ function updatePlayer(dt) {
   { const w = a.inv[a.slot]; if (Input.scoped && (!w || w.kind !== 'weapon' || Build.active || a.crawl || a.vehicle || a.state !== 'ground' || (H('sprint') && f > 0.3) || a.slot !== Input.scopeSlot)) Input.scoped = false; Input.scopeSlot = a.slot; }
   inp.ads = H('ads') || tc.ads || (pd.ads && !!padK) || Input.scoped;
   if (a.state === 'bus') { inp.f = inp.r = 0; inp.fire = false; if (P.has('Space')) busJump(a); }
-  else if (a.state === 'sky') { if (P.has('Space') && !a.rlFly) a.state = 'glide'; }   // (flying Redline rises on Space instead)
+  else if (a.state === 'sky') { if (P.has('Space')) a.state = 'glide'; }
   else if (a.state === 'glide') { if (P.has('Space')) { a.state = 'sky'; a.chuteOff = a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) < GLIDER_AUTO + 1; } }   // close the glider: high up you dive again (it opens by itself lower down); below that it stays shut and you land hard
   for (let i = 1; i <= 6; i++) if (P.has('Digit' + i)) { switchSlot(a, i - 1); Build.active = false; }
   if (Input.wheel) {
@@ -418,7 +418,6 @@ function updatePlayer(dt) {
   if (P.has('KeyR')) startReload(a);
   if (P.has('KeyH')) VoidG.ability(a);
   if (P.has('KeyJ') && a.state === 'ground' && !a.vehicle && !a.crawl) { a.emote = a.emote ? null : 'hiphop'; a.emoteT = 0; Build.active = false; }   // the Hip Hop emote (src/79n_mixclips.js)
-  if (P.has('KeyB')) RedlineFly.toggle(a);   // Redline flies (src/79l_redlinefly.js)
   if (P.has('KeyE')) { if (Trader.on) Trader.close(); else Interact.use(); }
   if (P.has('KeyZ')) setBuildPiece('wall');
   if (P.has('KeyX')) setBuildPiece('ramp');

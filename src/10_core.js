@@ -74,8 +74,6 @@ const WEAPONS = {
   // Vaerius's own weapon (src/86c_voidgauntlets.js): three homing skulls a volley, a charged Death Ray (right click) and the
   // Shadow Shroud (ability key). No ammo and no reload; every ability has its own cooldown.
   voidgauntlets: { name: 'Gauntlets of the Void Whisperer', short: 'MYTHIC', type: 'void', dmg: 25, pellets: 3, rate: 0.5, mag: 1, reload: 0.01, spread: 0.012, ads: 0.006, range: 140, ammo: 'light', auto: true, struct: 1.2, head: 1, mythic: true, voidg: true },
-  // Redline's own rifle (src/41b_redlinem4.js): only the player wearing Redline has it, every match, and it never leaves him
-  rlm4: { name: "Redline's M4", short: 'M4', type: 'ar', dmg: 36, rate: 11, inf: true, acog: true, mag: 30, reload: 1.9, spread: 0.02, ads: 0.004, range: 240, ammo: 'medium', auto: true, struct: 1.2, head: 1.8, mythic: true, personal: true, m4: true },
   sledge: { name: "Maria's Sledge", short: 'MYTHIC', type: 'shotgun', dmg: 22, pellets: 10, rate: 1.7, mag: 8, reload: 3.2, spread: 0.065, ads: 0.036, range: 48, ammo: 'shells', auto: false, struct: 1.5, head: 1.75, mythic: true },
   frostbite: { name: 'Frostbite Rifle', short: 'EXOTIC', type: 'ar', dmg: 44, rate: 2.6, mag: 10, reload: 2.2, spread: 0.02, ads: 0.002, range: 300, ammo: 'heavy', auto: false, struct: 1, head: 2, slow: 2.5, exotic: true },
   // fun gun: fires a charged energy orb; the shockwave launches everyone caught in it up and away
@@ -209,7 +207,7 @@ const KEY_ACTIONS = [
   ['slot1', 'Harvesting tool', 'Digit1'], ['slot2', 'Slot 2', 'Digit2'], ['slot3', 'Slot 3', 'Digit3'], ['slot4', 'Slot 4', 'Digit4'], ['slot5', 'Slot 5', 'Digit5'], ['slot6', 'Slot 6', 'Digit6'],
   ['build', 'Build mode on / off', 'KeyQ'], ['wall', 'Build wall', 'KeyZ'], ['ramp', 'Build ramp', 'KeyX'], ['floor', 'Build floor', 'KeyC'], ['cone', 'Build cone (roof)', 'KeyF'], ['material', 'Switch material', 'KeyG'],
   ['map', 'Full map', 'KeyM'], ['inventory', 'Inventory: items, stats, ammo and materials', 'Tab'], ['drop', 'Drop held item', 'KeyY'],
-  ['talk', 'Team voice: push to talk (hold)', 'KeyT'], ['ability', 'Weapon ability (Shadow Shroud)', 'KeyH'], ['fly', 'Fly (Redline)', 'KeyB'], ['emote', 'Hip Hop emote', 'KeyJ'],
+  ['talk', 'Team voice: push to talk (hold)', 'KeyT'], ['ability', 'Weapon ability (Shadow Shroud)', 'KeyH'], ['emote', 'Hip Hop emote', 'KeyJ'],
 ];
 const KEY_DEF = Object.fromEntries(KEY_ACTIONS.map(k => [k[0], k[2]]));
 const Keys = {
@@ -280,9 +278,6 @@ const COS = {
     // sequined glove, black trousers, white socks and black loafers (the colours are swapped on the model in src/79c_juicemodel.js)
     { id: 'moonwalk', build: 'average', name: 'The Moonwalker', r: 4, shirt: 0xc4c8d0, pants: 0x121215, skin: 0xac7654, sleeve: 0x141418, jacket: 0x141418,
       hat: 'afro', afroSize: 0.7, hairSeed: 1979, hatC: 0x0c0a09, collar: true, shoes: 0x0c0c0e, personal: true, unlock: 'shop', price: 3500, music: true },
-    // Redline, the dev skin: only for the people making FortDay (unlock 'dev', src/79h_redline.js). A detailed body of his own in
-    // one black skintight suit with red zig-zags, a red lightning bolt, a red visor and red high-tops, moving with his own animations
-    { id: 'redline', build: 'muscular', name: 'Redline', r: 5, shirt: 0x151518, pants: 0x151518, skin: 0x151518, sleeve: 0x151518, hair: 0x151518, hat: 'none', shoes: 0xd8122a, personal: true, unlock: 'dev' },
     { id: 'tripy', build: 'slim', name: 'Tripy Red', r: 4, shirt: 0x161618, pants: 0x18181c, skin: 0x8a5a3c, sleeve: 0x161618, hair: 0x6a0c10,
       hat: 'dreads', hatC: 0x6a0c10, tip: 0xff2a2a, hairSeed: 777, hoodie: true, cargo: true, shades: 0x0c0c0e, faceTats: true, drip: 0xe0142a, personal: true, unlock: 'shop', price: 1500 },
     { id: 'uzi', build: 'slim', name: 'Lil Uzi', r: 4, shirt: 0xff4fa8, jacket: 0x141418, pants: 0x121216, skin: 0x7a4a30, sleeve: 0x141418, hair: 0x141010, shoes: 0xf2f2f2,
@@ -443,6 +438,7 @@ const Profile = {
         if (this.d.owned['outfit:lilcarti']) { delete this.d.owned['outfit:lilcarti']; this.d.owned['outfit:nightwarden'] = true; }
         // El Grinch used to come with his Snowplow: players who have him keep it now that it is sold on its own
         if (this.d.owned['outfit:grinch']) this.d.owned['car:plow'] = true;
+        if (this.d.eq.outfit === 'redline') this.d.eq.outfit = COS.outfit[0].id;   // Redline is deleted
         if (this.d.eq.outfit === 'lilcarti') this.d.eq.outfit = this.d.owned['outfit:nightwarden'] ? 'nightwarden' : 'rae';
         if (!o.skinsPaid) { for (const id of ['nova', 'tripy', 'uzi', 'week']) this.d.owned['outfit:' + id] = true; this.d.skinsPaid = true; this.save(); } }
     } catch (e) { /* storage unavailable */ }
@@ -479,7 +475,7 @@ const Profile = {
     if (this.owns(item)) return true;
     if (item.retired) return false;   // a retired skin: only the players who already had it
     if (u === 'chest') return false;   // only by finding it in a chest
-    if (u === 'dev') return false;   // a dev skin: only the owner's and admin accounts get it (DevSkins.grant, src/79h_redline.js)
+    if (u === 'dev') return false;   // (dev-only cosmetics: none at the moment)
     if (this.ticket()) return true;   // Music Concert Ticket: the whole shop for the rest of the season
     if (u === 'win') return !!this.d.umbrella;
     if (u === 'shop') return !!this.d.owned[item.id];

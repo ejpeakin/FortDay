@@ -224,7 +224,7 @@ const Playground = {
     else {
       const it = makeWeapon(s.wid, this.rarityOf(s.wid));
       let i = a.inv.findIndex((x, k) => k > 0 && !x);
-      if (i < 0) i = unlockedSlot(a);   // full: it replaces the item in your hand (not Redline's M4)
+      if (i < 0) i = unlockedSlot(a);   // full: it replaces the item in your hand (not a locked one)
       if (i < 0) return;
       a.inv[i] = it; switchSlot(a, i); a.reloadT = 0;
       HUD.toast(RARITY[it.rarity].name + ' ' + WEAPONS[it.wid].name);

@@ -143,7 +143,6 @@ const HUD = {
     // prompt
     const pr = $('prompt'), c = Interact.cur;
     if (a.alive && a.state === 'bus') { pr.style.display = 'block'; pr.innerHTML = '<kbd>' + (Input.pad.on ? 'A' : Input.touch.on ? 'JUMP' : esc(Keys.of('jump')).toUpperCase()) + '</kbd>Jump from the bus'; pr.style.setProperty('--pc', '#4fb0ff'); this.last.pr = null; }
-    else if (a.alive && a.state === 'sky' && a.rlFly) { pr.style.display = 'block'; pr.innerHTML = '<kbd>' + esc(Keys.of('fly')).toUpperCase() + '</kbd>Land · ' + esc(Keys.of('jump')) + ' up · ' + esc(Keys.of('crouch')) + ' down · ' + esc(Keys.of('sprint')) + ' faster'; pr.style.setProperty('--pc', '#ffd34a'); this.last.pr = null; }
     else if (a.alive && a.state === 'sky') { pr.style.display = 'block'; pr.innerHTML = '<kbd>' + (Input.pad.on ? 'A' : Input.touch.on ? 'JUMP' : esc(Keys.of('jump')).toUpperCase()) + '</kbd>Open glider early'; pr.style.setProperty('--pc', '#3aa8ff'); this.last.pr = null; }
     else if (a.alive && a.state === 'glide' && a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) > GLIDER_AUTO + 1) { pr.style.display = 'block'; const k = (Input.pad.on ? 'A' : Input.touch.on ? 'JUMP' : esc(Keys.of('jump')).toUpperCase()); if (this.last.pr !== 'gl' + k) { this.last.pr = 'gl' + k; pr.innerHTML = '<kbd>' + k + '</kbd>Close glider and skydive · opens for good at ' + GLIDER_AUTO + ' m'; } pr.style.setProperty('--pc', '#3aa8ff'); }
     else if (c && a.alive) { pr.style.display = 'block'; const k = (Input.pad.on ? 'X' : Input.touch.on ? 'USE' : Keys.of('use')); if (this.last.pr !== c.label + k) { this.last.pr = c.label + k; pr.innerHTML = '<kbd>' + k + '</kbd>' + esc(c.label); } pr.style.setProperty('--pc', c.color); }
@@ -250,7 +249,7 @@ function drawBigMap() {
 // ---------------------------------------------------------------- item pictures for the hotbar, rendered once from the 3D models
 const Icons = {
   cache: new Map(), rt: null, scene: null, cam: null,
-  key(it) { return it.kind === 'weapon' ? 'w' + it.wid + '|' + it.rarity + '|' + Profile.d.eq.wrap + gunLook(it) : it.kind === 'pick' ? 'p' + Profile.d.eq.pickaxe : 'h' + it.hid; },
+  key(it) { return it.kind === 'weapon' ? 'w' + it.wid + '|' + it.rarity + '|' + Profile.d.eq.wrap : it.kind === 'pick' ? 'p' + Profile.d.eq.pickaxe : 'h' + it.hid; },
   get(it) {
     const k = this.key(it); if (this.cache.has(k)) return this.cache.get(k);
     let url = ''; try { url = this.render(it); } catch (e) { console.warn('icon', e); }

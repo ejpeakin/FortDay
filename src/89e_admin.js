@@ -31,7 +31,6 @@ const Admin = {
     const sb = Social.sb; if (!sb) return;
     const { data, error } = await sb.rpc('am_admin');
     this.on = !error && data === true;
-    if (this.on) DevSkins.grant();   // admins get the dev skins (Redline)
     if (error) console.warn('FortDay admin: run supabase/schema.sql again', error.message);
     Lobby.refresh();
     this.claim();

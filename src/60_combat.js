@@ -161,7 +161,7 @@ function fireWeapon(a) {
   if (st.melee) { slash(a, it, st); return; }
   if (st.voidg) { VoidG.volley(a, it); return; }   // Gauntlets of the Void Whisperer (src/86c_voidgauntlets.js)
   if (it.mag <= 0) { startReload(a); return; }
-  if (!st.inf) it.mag--; a.fireCD = 1 / st.rate;   // (inf: Redline's M4 never runs out, src/41b_redlinem4.js) a.emote = null; a.lastShotT = Match.time; SHOT_N++;
+  if (!st.inf) it.mag--; a.fireCD = 1 / st.rate;   // (inf: a weapon that never runs out) a.emote = null; a.lastShotT = Match.time; SHOT_N++;
   aimRay(a, AIM);
   const moving = Math.hypot(a.vel.x, a.vel.z) > 1.5;
   let spread = a.input.ads ? st.ads : st.spread;
@@ -333,7 +333,7 @@ function lootOf(t) {
   const items = [];
   const tag = Reboot.tagFor(t); if (tag) items.push(tag);   // Duos/Squads: a Rescue Tag for your team
   if (t.tags && t.tags.length) { for (const g of t.tags) items.push({ kind: 'tag', aid: g.aid, team: g.team, name: g.name }); t.tags = []; }
-  for (let i = 1; i < 6; i++) if (t.inv[i] && !t.inv[i].locked) items.push(t.inv[i]);   // (Redline's M4 stays his: src/41b_redlinem4.js)
+  for (let i = 1; i < 6; i++) if (t.inv[i] && !t.inv[i].locked) items.push(t.inv[i]);   // (locked items stay with their owner)
   if (t.isPlayer) { for (const k in t.ammo) if (t.ammo[k] > 0) items.push({ kind: 'ammo', ammo: k, count: t.ammo[k] }); }
   else for (let i = 1; i < 6; i++) if (t.inv[i] && t.inv[i].kind === 'weapon') items.push(ammoFor(t.inv[i].wid, 1.5));
   for (const m of MAT_ORDER) if (t.mats[m] > 0) items.push({ kind: 'mats', mat: m, count: t.mats[m] });

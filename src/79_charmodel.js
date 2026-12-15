@@ -859,7 +859,6 @@ const CharModel = {
   animate(R, a, dt) {
     const st = R.st, L = R.L, U = R.U;
     Guard.run('mixamo clips', () => ExtraClips.track(R, a, dt));   // drops, hits and blades coming out (src/79n_mixclips.js)
-    if (R._rlHand) RedlineModel.restoreHand(R);   // (Redline carried the pickaxe in his own hand last frame: put the hidden hand back)
     Guard.run('cel shading', () => Toon.rig(R));   // flat bands of light and a dark outline (src/79z_toon.js)
     // bots turn smoothly instead of snapping to a new target; the player's body follows the aim exactly
     if (st.vy == null || a.isPlayer || st.fresh) st.vy = a.yaw;
@@ -870,7 +869,7 @@ const CharModel = {
     const it = a.inv[a.slot], gun = !!it && it.kind === 'weapon', held = (it && it.hid) || null;
     let base = 'Idle_A', ts = 1, full = null, legYaw = 0, aim = false, showGun = false, showPick = false, showHeld = false, glider = false, oy = 0;
     if (!a.alive) full = 'Death_A';
-    else if (a.state === 'sky' && !a.rlFly) full = 'Flying_Forward';   // (flying Redline floats on his idle instead: src/79l_redlinefly.js)
+    else if (a.state === 'sky') full = 'Flying_Forward';
     else if (a.state === 'glide') { full = 'Glide'; glider = true; oy = 0.04; }
     else if (a.emote) { full = this.emoteClip[a.emote] || 'Dance_Simple'; if (!this.clips[full]) full = 'Dance_Simple'; ts = this.emoteSpeed[a.emote] || 1; }
     else if (a.mantleT > 0) full = 'ClimbUp_1m_RM';
@@ -960,12 +959,11 @@ const CharModel = {
     }
     // ---- running stays on the ground: the walk, jog and sprint clips bound high (the hips rise and fall up to a quarter of
     // a metre and both feet leave the ground for much of each stride, like a jump on the moon), so while running the lower
-    // foot is held down by most of how far it lifts (a little of the hop stays). Redline's own run does the same for him
-    // (src/79h_redline.js), so this eases off while his clips lead; BIG CHUNGUS runs on his own model.
+    // foot is held down by most of how far it lifts (a little of the hop stays). BIG CHUNGUS runs on his own model.
     {
       const run = !full && a.alive && a.state === 'ground' && a.onGround && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !R.bunny && (base === 'Walk' || base === 'Jog' || base === 'Sprint' || base === 'Walk_Mx' || base === 'Run_Mx');
       st.runK = (st.runK || 0) + ((run ? 1 : 0) - (st.runK || 0)) * Math.min(1, dt * 8);
-      const k = st.runK * RUN_HOP_KEEP * (1 - (R.redlineBody ? R.redlineBody.wo || 0 : 0));
+      const k = st.runK * RUN_HOP_KEEP;
       if (k > 0.005 && B.foot_l && B.foot_r) {
         R.body.position.set(0, oy, 0); R.body.rotation.x = 0; R.root.updateMatrixWorld(true);
         const sc = R.root.scale.y, ground = R.root.matrixWorld.elements[13] + LEAP_ANKLE * sc;
@@ -1062,12 +1060,12 @@ const CharModel = {
     else if (winPitch != null) { const h = 0.95; R.body.rotation.x = winPitch; R.body.position.set(0, winHip - h * Math.cos(winPitch), -h * Math.sin(winPitch)); }   // (the dive tips the whole body about the hips, held lower for the roll)
     else { const h = 0.95; R.body.rotation.x = leapPitch; R.body.position.set(0, oy + h - h * Math.cos(leapPitch), -h * Math.sin(leapPitch)); }   // (a leap tips the whole body about the hips)
     R.root.updateMatrixWorld(true);
-    if (a.state === 'sky' && !a.rlFly && !R.lite) skyDivePose(R);   // head-first dive: arms swept back, legs straight together
+    if (a.state === 'sky' && !R.lite) skyDivePose(R);   // head-first dive: arms swept back, legs straight together
     // ---- held things
     if (R.lite) {
       const gk = gun ? it.wid + it.rarity : -1; if (R.gunKey !== gk) { R.gunKey = gk; if (gun) R.gunBox.geometry = gunGeo(WEAPONS[it.wid].type, it.rarity, 0x3a3a42, true, WEAPONS[it.wid].vis); }
     } else {
-      const gk = gun ? it.wid + it.rarity + R.eq.wrap + gunLook(it) : null;
+      const gk = gun ? it.wid + it.rarity + R.eq.wrap : null;
       if (gk !== R.gunKey) {
         if (gk && R.gunKey !== undefined && !WEAPONS[it.wid].melee && !WEAPONS[it.wid].voidg) R.drawT = GUN_DRAW_T;   // a gun: pulled from the back
         R.gunKey = gk; while (R.gun.children.length) R.gun.remove(R.gun.children[0]); if (gk) { const gm = WEAPONS[it.wid].voidg ? VoidG.orbModel() : gunModel(it, cosById('wrap', R.eq.wrap).c); gm.scale.setScalar(0.85); gm.traverse(m => { if (m.isMesh) m.castShadow = true; }); R.gun.add(gm); } }
@@ -1176,7 +1174,6 @@ const CharModel = {
     SantaModel.sync(R, a);
     GrinchModel.sync(R, a);
     OperatorModel.sync(R, a);   // Night Operator (src/79m_operator.js)
-    RedlineModel.sync(R, a);   // Redline, the dev skin, with his own animations (src/79h_redline.js)
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
@@ -1185,7 +1182,7 @@ const CharModel = {
 // the feet a little up. Each limb is aimed in the body's own frame (read from its bones: along the spine, across the
 // shoulders, belly and back), so it holds whatever the clip under it does.
 const SKY_TILT = 0.45, SKY_TILT_DIVE = 0.75;
-function skyTilt(a) { return a.rlFly ? 0.08 + (a.dive || 0) * 1.05 : SKY_TILT + (a.dive || 0) * SKY_TILT_DIVE; }   // (flying Redline stays upright: src/79l_redlinefly.js)
+function skyTilt(a) { return SKY_TILT + (a.dive || 0) * SKY_TILT_DIVE; }
 const _sdA = new THREE.Vector3(), _sdB = new THREE.Vector3(), _sdS = new THREE.Vector3(), _sdL = new THREE.Vector3(), _sdN = new THREE.Vector3(), _sdD = new THREE.Vector3(), _sdQ = new THREE.Quaternion(), _sdQ2 = new THREE.Quaternion(), _sdQ3 = new THREE.Quaternion();
 // [upper bone, lower bone, end, along the body (toward the feet), out to the side, toward the back] for each part
 const SKY_DIVE_AIM = [['upperarm', 'lowerarm', 1, 0.3, 0.06], ['lowerarm', 'hand', 1, 0.16, 0.14], ['thigh', 'calf', 1, 0.07, 0.06], ['calf', 'foot', 1, 0.05, 0.3]];

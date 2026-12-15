@@ -21,7 +21,7 @@ const Trails = {
   update() {
     const cp = camera.position;
     for (const a of actors) {
-      const near = a.alive && a.pos.distanceToSquared(cp) < 170 * 170, gliding = near && a.state === 'glide', falling = near && a.state === 'sky' && !this.ownFire(a);
+      const near = a.alive && a.pos.distanceToSquared(cp) < 170 * 170, gliding = near && a.state === 'glide', falling = near && a.state === 'sky';
       let t = this.list.get(a);
       if (!t) { if (!(gliding || falling) || this.list.size >= this.max) continue; t = this.make(); this.list.set(a, t); }
       if (falling) {
@@ -48,8 +48,6 @@ const Trails = {
     }
     for (const [a, t] of this.list) if (!actors.includes(a)) this.drop(a, t);
   },
-  // Redline streams gold fire of his own while he skydives instead (src/79j_redlinesky.js)
-  ownFire(a) { const R = a === player ? PlayerRig : a._cm; return !!(R && R.redlineBody && R.redlineBody.hsky); },
   // hands and feet of a skydiver: read from the animated body when there is one, otherwise from the dive pose
   limbs(a) {
     const R = a === player && PlayerRig && PlayerRig.skinned ? PlayerRig : a._cm, out = [];
