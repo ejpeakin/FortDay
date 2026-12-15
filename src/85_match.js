@@ -300,7 +300,7 @@ const Match = {
   // so the match doesn't stutter in its first seconds. The bar fills over that time.
   warmUp() {
     const ser = this.ldSerial, t0 = this.ldT0 || performance.now(), msgs = ['Planting the trees…', 'Hiding the loot…', 'Fuelling the Sky Coach…', 'Brewing the storm…', 'Getting everyone ready…'];
-    Guard.run('preload', () => { for (const m of [RedlineM4, TraderModel]) if (m.state === 'idle' && m.load) m.load(); });
+    Guard.run('preload', () => { for (const m of [RedlineM4, TraderModel, ExtraClips]) if (m.state === 'idle' && m.load) m.load(); });
     let compiled = false;
     const tick = () => {
       if (this.state !== 'loading' || this.ldSerial !== ser) return;   // left for the lobby meanwhile
@@ -309,7 +309,7 @@ const Match = {
       else if (compiled && el > 2 && el < LOAD_MIN_S - 1 && Math.floor(el * 2) % 4 === 0) Guard.run('frame warm-up', () => { camera.position.set(player.pos.x, player.pos.y + 30, player.pos.z); camera.lookAt(0, 0, 0); renderer.render(scene, camera); });
       $('ldFill').style.width = Math.round(20 + 80 * k) + '%';
       $('ldMsg').textContent = msgs[Math.min(msgs.length - 1, Math.floor(k * msgs.length))];
-      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel, OperatorModel, SkyBus].some(m => m.state === 'loading');
+      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel, OperatorModel, SkyBus, ExtraClips].some(m => m.state === 'loading');
       if (k >= 1 && (!busy || el > LOAD_MIN_S + 15)) { try { this.begin(); } catch (e) { console.error(e); $('ldMsg').textContent = 'Something went wrong while starting the match: ' + e.message; } return; }
       setTimeout(tick, 250);
     };

@@ -380,6 +380,7 @@ function updatePlayer(dt) {
       else if (i === 9) { togglePause(); P.clear(); return; }
       else if (i === 10) pd.sprint = !pd.sprint;
       else if (i === 11) pd.crouch = !pd.crouch;   // right stick click: crouch on / off
+      else if (i === 13) P.add('KeyJ');   // d-pad down: the Hip Hop emote
       else if (i === 14) P.add(!Build.active && VoidG.holding(a) ? 'KeyH' : 'KeyG');   // d-pad left: Shadow Shroud with the gauntlets
       else if (i === 15) P.add('TouchBuild');
     }
@@ -407,7 +408,7 @@ function updatePlayer(dt) {
   inp.ads = H('ads') || tc.ads || (pd.ads && !!padK) || Input.scoped;
   if (a.state === 'bus') { inp.f = inp.r = 0; inp.fire = false; if (P.has('Space')) busJump(a); }
   else if (a.state === 'sky') { if (P.has('Space') && !a.rlFly) a.state = 'glide'; }   // (flying Redline rises on Space instead)
-  else if (a.state === 'glide') { if (P.has('Space') && a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) > GLIDER_AUTO + 1) a.state = 'sky'; }   // above the auto-open height you can close the glider and dive again
+  else if (a.state === 'glide') { if (P.has('Space')) { a.state = 'sky'; a.chuteOff = a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) < GLIDER_AUTO + 1; } }   // close the glider: high up you dive again (it opens by itself lower down); below that it stays shut and you land hard
   for (let i = 1; i <= 6; i++) if (P.has('Digit' + i)) { switchSlot(a, i - 1); Build.active = false; }
   if (Input.wheel) {
     const dir = Input.wheel > 0 ? 1 : -1; let s = a.slot;
@@ -416,6 +417,7 @@ function updatePlayer(dt) {
   }
   if (P.has('KeyR')) startReload(a);
   if (P.has('KeyH')) VoidG.ability(a);
+  if (P.has('KeyJ') && a.state === 'ground' && !a.vehicle && !a.crawl) { a.emote = a.emote ? null : 'hiphop'; a.emoteT = 0; Build.active = false; }   // the Hip Hop emote (src/79n_mixclips.js)
   if (P.has('KeyB')) RedlineFly.toggle(a);   // Redline flies (src/79l_redlinefly.js)
   if (P.has('KeyE')) { if (Trader.on) Trader.close(); else Interact.use(); }
   if (P.has('KeyZ')) setBuildPiece('wall');

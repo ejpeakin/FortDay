@@ -1559,7 +1559,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
       <kbd>Y</kbd><span>Swap to the harvesting tool and back</span>
       <kbd>LB / RB</kbd><span>Previous / next slot</span>
       <kbd>B</kbd><span>Build mode (RB piece, LB material)</span>
-      <kbd>D-pad</kbd><span>Up map</span>
+      <kbd>D-pad</kbd><span>Up map · down Hip Hop emote</span>
       <kbd>Start</kbd><span>Pause</span>
     </div>
     <div id="devBox" hidden>
@@ -1732,7 +1732,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1215-1602';
+const BUILD_ID = '1215-1622';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1944,7 +1944,7 @@ const KEY_ACTIONS = [
   ['slot1', 'Harvesting tool', 'Digit1'], ['slot2', 'Slot 2', 'Digit2'], ['slot3', 'Slot 3', 'Digit3'], ['slot4', 'Slot 4', 'Digit4'], ['slot5', 'Slot 5', 'Digit5'], ['slot6', 'Slot 6', 'Digit6'],
   ['build', 'Build mode on / off', 'KeyQ'], ['wall', 'Build wall', 'KeyZ'], ['ramp', 'Build ramp', 'KeyX'], ['floor', 'Build floor', 'KeyC'], ['cone', 'Build cone (roof)', 'KeyF'], ['material', 'Switch material', 'KeyG'],
   ['map', 'Full map', 'KeyM'], ['inventory', 'Inventory: items, stats, ammo and materials', 'Tab'], ['drop', 'Drop held item', 'KeyY'],
-  ['talk', 'Team voice: push to talk (hold)', 'KeyT'], ['ability', 'Weapon ability (Shadow Shroud)', 'KeyH'], ['fly', 'Fly (Redline)', 'KeyB'],
+  ['talk', 'Team voice: push to talk (hold)', 'KeyT'], ['ability', 'Weapon ability (Shadow Shroud)', 'KeyH'], ['fly', 'Fly (Redline)', 'KeyB'], ['emote', 'Hip Hop emote', 'KeyJ'],
 ];
 const KEY_DEF = Object.fromEntries(KEY_ACTIONS.map(k => [k[0], k[2]]));
 const Keys = {
@@ -2084,6 +2084,7 @@ const COS = {
     { id: 'slowmo', name: 'Slow Motion', r: 3, unlock: 'shop', price: 800 },
     { id: 'tornado', name: 'Tornado', r: 4, unlock: 'shop', price: 1200 },
     { id: 'spitbars', name: 'Spit Bars', r: 3, unlock: 'shop', price: 800, music: true },
+    { id: 'hiphop', name: 'Hip Hop', r: 2 },   // the only emote in the game: J for everyone (src/79n_mixclips.js)
   ],
 };
 const COS_CATS = [['outfit', 'Skins'], ['backpack', 'Back Bling'], ['pickaxe', 'Harvest Tool'], ['glider', 'Glider'], ['wrap', 'Weapon Wrap'], ['car', 'Car']];   // no Emote: emotes are taken out of the game (they stay listed in COS.emote, unused)
@@ -7071,6 +7072,7 @@ function physicsActor(a, dt) {
     if (a.slowT > 0) speed *= 0.5;
     if (a.boss) speed *= 0.8;
     if (a.crawl) speed = Math.min(speed, 1.8);   // crawling
+    if (a.hardT > Match.time) speed = Math.min(speed, 1.2);   // getting up from a hard landing
     if (a.crouch) speed = Math.min(speed, 3.3);   // crouch-walking
     accel = a.onGround || a.inWater ? 14 : 3.5;
     if (a.devFly) { a.vel.y = inp.jump ? 16 : inp.crouch ? -16 : 0; speed *= 2.2; accel = 10; a.onGround = false; }   // Dev tools: fly (src/89d_dev.js)
@@ -7133,26 +7135,35 @@ function physicsActor(a, dt) {
   const g = groundAt(a.pos.x, a.pos.z, Math.max(a.pos.y, prevY), a.radius * 0.7);
   const snap = wasGround && a.vel.y <= 0 && a.pos.y - g < 0.7 && a.state === 'ground';
   if (a.pos.y <= g || snap) {
-    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; onLand(a); }
-    else if (!wasGround && !a.inWater && a.vel.y < -23 && !(a.noFallT > Match.time)) damageActor(a, (-a.vel.y - 23) * 4.5, null, { raw: true, fall: true });
+    if (a.state === 'sky' || a.state === 'glide') {
+      const hard = a.state === 'sky' && a.chuteOff && !a.rlFly, vy = a.vel.y; a.state = 'ground'; a.rlFly = false; a.chuteOff = false; onLand(a);
+      if (hard) { hardLand(a); damageActor(a, clamp(20 + (-vy - 30) * 0.9, 20, 55), null, { raw: true, fall: true }); }   // landed with the glider shut
+    }
+    else if (!wasGround && !a.inWater && a.vel.y < -23 && !(a.noFallT > Match.time)) { hardLand(a); damageActor(a, (-a.vel.y - 23) * 4.5, null, { raw: true, fall: true }); }
     a.pos.y = g; if (a.vel.y < 0) a.vel.y = 0; a.onGround = true;
   } else a.onGround = false;
   // water
   a.inWater = false;
   const floatY = W.waterY - 1.05;
   if (g < floatY && a.pos.y < floatY) {
-    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; onLand(a); }
+    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; a.chuteOff = false; onLand(a); }
     a.pos.y = floatY; if (a.vel.y < 0) a.vel.y = 0; a.inWater = true; a.onGround = false;
   }
   if (!Number.isFinite(a.pos.x + a.pos.y + a.pos.z + a.vel.x + a.vel.y + a.vel.z)) { a.vel.set(0, 0, 0); a.pos.set(clamp(a.pos.x || 0, -W.half, W.half), 0, clamp(a.pos.z || 0, -W.half, W.half)); a.pos.y = topSurface(a.pos.x, a.pos.z); }
   // auto-glider
-  if (a.state === 'sky' && !a.rlFly && a.pos.y - g < GLIDER_AUTO) a.state = 'glide';   // the glider opens by itself this high above the ground
+  if (a.state === 'sky' && !a.rlFly && !a.chuteOff && a.pos.y - g < GLIDER_AUTO) a.state = 'glide';   // the glider opens by itself this high above the ground
 }
 // landing a sprint-jump: a ring of dust, a thud and a little shake
 function leapLand(a) {
   if (a !== player && Sfx.vol(a.pos.x, a.pos.y, a.pos.z) < 0.25) return;
   for (let i = 0; i < 10; i++) { const t = i / 10 * TAU; FX.burst(a.pos.x + Math.cos(t) * 0.4, a.pos.y + 0.08, a.pos.z + Math.sin(t) * 0.4, 0xcbbd9a, 1, 2.6, 0.5, 0.12, 0.6); }
   if (a === player) { Sfx.noise(0.18, 260, 1, 0.32, 'lowpass'); Cam.shake = Math.max(Cam.shake || 0, 0.14); }
+}
+// a hard landing (the glider shut, or a big fall): the body crumples and gets up (src/79n_mixclips.js); slow until then
+const HARD_LAND_T = 1.2;
+function hardLand(a) {
+  a.hardT = Match.time + HARD_LAND_T; a.hardN = (a.hardN || 0) + 1; a.vel.x *= 0.2; a.vel.z *= 0.2;
+  if (a === player) { Sfx.noise(0.3, 160, 1, 0.5, 'lowpass'); HUD.banner('Hard landing!', 'Open your glider next time', 1.6); }
 }
 function onLand(a) {
   a.vel.x *= 0.4; a.vel.z *= 0.4; a.landT = Match.time;
@@ -7822,7 +7833,7 @@ function actorTick(a, dt) {
   if (!a.alive) return;
   a.fireCD -= dt; a.pickCD -= dt; if (a.pickAnim > 0) a.pickAnim -= dt; if (a.slashT > 0) a.slashT -= dt; if (a.slowT > 0) a.slowT -= dt; if (a.invuln > 0) a.invuln -= dt;
   if (a.state !== 'bus') a.aliveTime += dt;
-  if (a.emote) a.emote = null;   // emotes are taken out of the game: nothing may start one
+  if (a.emote && a.emote !== 'hiphop') a.emote = null;   // the other emotes are taken out of the game; only Hip Hop (J) is back
   if (a.emote) { a.emoteT += dt; if (Math.abs(a.input.f) > 0.1 || Math.abs(a.input.r) > 0.1 || a.input.fire || a.state !== 'ground') a.emote = null; }
   if (a.reloadT > 0) { a.reloadT -= dt; if (a.reloadT <= 0) finishReload(a); }
   if (a.useT > 0) { a.useT -= dt; if (a.useT <= 0) finishUse(a); }
@@ -10175,7 +10186,7 @@ const CharModel = {
   },
   TWIST: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'],   // re-set every frame (procedural turns and the two-hand grip)
   reset(R) { if (R.pure) this.TWIST.forEach((n, i) => R.B[n].quaternion.copy(R.pure[i])); R.mixer.stopAllAction(); R.L.cur = R.U.cur = null; R.L.act = R.U.act = null; R.st.fresh = true; R.st.legYaw = 0; R.st.rev = false; R.st.vy = null; },
-  emoteClip: { groove: 'Dance_Body_Roll', robot: 'Dance_Charleston', jacks: 'Jumping_Jacks', wave: 'Greeting', airguitar: 'Dance_Simple', micdrop: 'Victory',
+  emoteClip: { hiphop: 'HipHop', groove: 'Dance_Body_Roll', robot: 'Dance_Charleston', jacks: 'Jumping_Jacks', wave: 'Greeting', airguitar: 'Dance_Simple', micdrop: 'Victory',
     spin: 'Dance_Simple', bounce: 'Dance_Simple', headbang: 'Dance_Charleston', flex: 'Victory', slowmo: 'Dance_Body_Roll', tornado: 'Dance_Charleston', spitbars: 'Idle_A' },
   emoteSpeed: { bounce: 1.6, headbang: 1.35, flex: 0.55, slowmo: 0.32, tornado: 1.5, spin: 1.1, spitbars: 0.6 },
   // the move layered on top of an emote's clip: turn (yaw), lift (height) and bends at the spine, neck and arms
@@ -10208,6 +10219,7 @@ const CharModel = {
   },
   animate(R, a, dt) {
     const st = R.st, L = R.L, U = R.U;
+    Guard.run('mixamo clips', () => ExtraClips.track(R, a, dt));   // drops, hits and blades coming out (src/79n_mixclips.js)
     if (R._rlHand) RedlineModel.restoreHand(R);   // (Redline carried the pickaxe in his own hand last frame: put the hidden hand back)
     Guard.run('cel shading', () => Toon.rig(R));   // flat bands of light and a dark outline (src/79z_toon.js)
     // bots turn smoothly instead of snapping to a new target; the player's body follows the aim exactly
@@ -10221,12 +10233,14 @@ const CharModel = {
     if (!a.alive) full = 'Death_A';
     else if (a.state === 'sky' && !a.rlFly) full = 'Flying_Forward';   // (flying Redline floats on his idle instead: src/79l_redlinefly.js)
     else if (a.state === 'glide') { full = 'Glide'; glider = true; oy = 0.04; }
-    else if (a.emote) { full = this.emoteClip[a.emote] || 'Dance_Simple'; ts = this.emoteSpeed[a.emote] || 1; }
+    else if (a.emote) { full = this.emoteClip[a.emote] || 'Dance_Simple'; if (!this.clips[full]) full = 'Dance_Simple'; ts = this.emoteSpeed[a.emote] || 1; }
     else if (a.mantleT > 0) full = 'ClimbUp_1m_RM';
-    else if (a.crawl && !a.inWater) { full = 'Crawl'; ts = sp > 0.3 ? clamp(sp / 1.2, 0.6, 1.5) : 0.08; showHeld = !!held && held === 'medkit'; }
+    else if (a.crawl && !a.inWater) { const mx = ExtraClips.ok('Crawl_Low'); full = mx ? 'Crawl_Low' : 'Crawl'; ts = sp > 0.3 ? clamp(sp / (mx ? MX_CRAWL_PACE : 1.2), 0.6, mx ? 2.6 : 1.5) : 0.08; showHeld = !!held && held === 'medkit'; }
+    else if (a.hardT > Match.time && a.onGround && ExtraClips.ok('HardLand')) { full = 'HardLand'; showGun = !!gun; showPick = !it || it.kind === 'pick'; }   // crumpled from a hard landing, getting up
+    else if (st.mxLand > 0 && a.onGround && !a.inWater && ExtraClips.ok('JumpDown_Land')) { full = 'JumpDown_Land'; showGun = !!gun; showPick = !it || it.kind === 'pick'; aim = gun; }   // landing a drop
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
-      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
+      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else if (ExtraClips.dropping(R, a)) { base = 'JumpDown_Air'; ts = 0.35; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
       else if ((st.landT || 0) > 0.14) { base = 'Idle_A'; ts = 0.2; }   // landing it: both feet down for a moment, then run on
       else if (sp > 0.6) {
         // legs lean toward the run direction (at most ~40 degrees); running backwards switches with hysteresis so it never flip-flops
@@ -10234,7 +10248,9 @@ const CharModel = {
         st.rev = st.rev ? Math.abs(ph) > Math.PI / 2 + 0.1 : Math.abs(ph) > Math.PI / 2 + 0.6;
         const rev = st.rev; if (rev) ph = Math.atan2(Math.sin(ph - Math.PI), Math.cos(ph - Math.PI));
         legYaw = clamp(ph, -0.7, 0.7);
-        if (sp < 2.6) { base = 'Walk'; ts = clamp(sp / 1.2, 0.7, 1.7); } else if (sp < 5.0) { base = 'Jog'; ts = clamp(sp / 3.6, 0.7, 1.6); } else { base = 'Sprint'; ts = clamp(sp / 5.4, 0.8, 2.0); }
+        const mxW = ExtraClips.ok('Walk_Mx'), mxR = ExtraClips.ok('Run_Mx');   // the uploaded walk and run (src/79n_mixclips.js)
+        if (sp < 2.6) { base = mxW ? 'Walk_Mx' : 'Walk'; ts = clamp(sp / (mxW ? MX_WALK_PACE : 1.2), 0.7, 1.7); } else if (sp < 5.0) { base = 'Jog'; ts = clamp(sp / 3.6, 0.7, 1.6); }
+        else if (sp < 8 && mxR) { base = 'Run_Mx'; ts = clamp(sp / MX_RUN_PACE, 0.9, 1.8); } else { base = 'Sprint'; ts = clamp(sp / 5.4, 0.8, 2.0); }
         if (rev) ts = -ts;
       }
       showGun = !!gun; showPick = !it || it.kind === 'pick'; showHeld = !gun && !showPick && !!held;
@@ -10249,12 +10265,18 @@ const CharModel = {
     if (R.bunny) { const o = BunnyModel.moves(R, a, dt, base, full, ts, sp, gun); base = o.base; ts = o.ts; if (o.noTool) showPick = showHeld = false; }   // BIG CHUNGUS's own walk, crouch and idles
     this.redTint(R, a);
     // ---- lower body
-    const once = full === 'ClimbUp_1m_RM' || full === 'Death_A'; if (full === 'Death_A') ts = 1.5;
-    if (full) { this.play(R, L, full, { ts, once, fade: 0.15 }); }
-    else this.play(R, L, base, { ts, fade: base === 'Jump_air' || a.longJ ? 0.1 : 0.2 });
+    const once = full === 'ClimbUp_1m_RM' || full === 'Death_A' || full === 'JumpDown_Land' || full === 'HardLand'; if (full === 'Death_A') ts = 1.5;
+    const mxSl = !full && st.mxSlash > 0 && gun && ExtraClips.ok('SwordAttack'), mxSlRe = mxSl && st.mxSlashNew; if (mxSl) st.mxSlashNew = false;   // a blade's swing (src/79n_mixclips.js)
+    if (mxSl && sp < 1.5 && a.onGround) { base = 'SwordAttack'; ts = MX_SLASH_TS; }
+    const mxRe = (full === 'JumpDown_Land' && st.mxLandNew) || (full === 'HardLand' && st.mxHardN !== a.hardN); if (full === 'JumpDown_Land') st.mxLandNew = false; if (full === 'HardLand') st.mxHardN = a.hardN;
+    if (full) { this.play(R, L, full, { ts, once, restart: mxRe, fade: full === 'JumpDown_Land' || full === 'HardLand' ? 0.08 : 0.15 }); }
+    else this.play(R, L, base, { ts, once: base === 'JumpDown_Air' || base === 'SwordAttack', restart: base === 'SwordAttack' && mxSlRe, fade: base === 'Jump_air' || base === 'JumpDown_Air' || a.longJ ? 0.1 : 0.2 });
     if (L.act && !full) L.act.timeScale = ts;
     // ---- upper body
-    if (full) { const ua = this.play(R, U, full, { ts, once, fade: 0.15 }); if (ua && L.act) ua.time = L.act.time; }
+    if (full) { const ua = this.play(R, U, full, { ts, once, restart: mxRe, fade: 0.15 }); if (ua && L.act) ua.time = L.act.time; }
+    else if (mxSl) { const ua = this.play(R, U, 'SwordAttack', { once: true, restart: mxSlRe, ts: MX_SLASH_TS, fade: 0.05 }); if (ua && base === 'SwordAttack' && L.act) ua.time = L.act.time; }
+    else if (st.mxDraw > 0 && gun && ExtraClips.ok('DrawSword')) { this.play(R, U, 'DrawSword', { once: true, restart: st.mxDrawNew, fade: 0.06 }); st.mxDrawNew = false; }   // a blade comes out
+    else if (st.mxHit > 0 && !(st.shootT > 0) && !(a.reloadT > 0) && ExtraClips.ok('HitReact')) { this.play(R, U, 'HitReact', { once: true, restart: st.mxHitNew, ts: 1.6, fade: 0.06 }); st.mxHitNew = false; }   // a flinch when hit
     else if (gun) {
       if (a.lastShotT !== st.lastShot) { if (!st.fresh) { st.shootT = 0.24; this.play(R, U, 'Pistol_Shoot', { once: true, restart: true, ts: 1.6, fade: 0.05 }); } st.lastShot = a.lastShotT; }
       st.shootT -= dt;
@@ -10264,7 +10286,7 @@ const CharModel = {
       st.pickT = 0.44; this.play(R, U, 'Chop_Tree', { once: true, restart: true, ts: 2.1, t0: 0.08, fade: 0.06 });
     } else if (showHeld && a.useT > 0) this.play(R, U, 'Consume', { fade: 0.2 });
     st.lastPick = a.pickAnim; st.pickT -= dt;
-    if (!full && !gun && st.pickT <= 0 && !(showHeld && a.useT > 0)) {
+    if (!full && !gun && st.pickT <= 0 && !(showHeld && a.useT > 0) && !(st.mxHit > 0 && ExtraClips.ok('HitReact'))) {
       const ua = this.play(R, U, base, { ts, fade: a.longJ ? 0.1 : 0.2 }); if (ua && L.act) { ua.time = L.act.time; ua.timeScale = L.act.timeScale; }
     }
     // The mixer only rewrites a bone when its animated value changes, so a held pose (gun stances) would keep last
@@ -10302,7 +10324,7 @@ const CharModel = {
     // foot is held down by most of how far it lifts (a little of the hop stays). Redline's own run does the same for him
     // (src/79h_redline.js), so this eases off while his clips lead; BIG CHUNGUS runs on his own model.
     {
-      const run = !full && a.alive && a.state === 'ground' && a.onGround && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !R.bunny && (base === 'Walk' || base === 'Jog' || base === 'Sprint');
+      const run = !full && a.alive && a.state === 'ground' && a.onGround && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !R.bunny && (base === 'Walk' || base === 'Jog' || base === 'Sprint' || base === 'Walk_Mx' || base === 'Run_Mx');
       st.runK = (st.runK || 0) + ((run ? 1 : 0) - (st.runK || 0)) * Math.min(1, dt * 8);
       const k = st.runK * RUN_HOP_KEEP * (1 - (R.redlineBody ? R.redlineBody.wo || 0 : 0));
       if (k > 0.005 && B.foot_l && B.foot_r) {
@@ -10415,7 +10437,7 @@ const CharModel = {
     }
     // ---- katana swing: the shoulders twist into the cut, the blade travels a curved diagonal (fast, then slowing) and eases back to guard
     let sw = null;
-    if (a.slashT > 0 && gun && WEAPONS[it.wid].melee && a.state === 'ground') {
+    if (a.slashT > 0 && gun && WEAPONS[it.wid].melee && a.state === 'ground' && !ExtraClips.ok('SwordAttack')) {   // (the uploaded swing replaces it once loaded: src/79n_mixclips.js)
       const t = SLASH_T - a.slashT, sd = a.slashSide || 1, ss = x => x * x * (3 - 2 * x);
       const s = 1 - Math.pow(1 - clamp((t - 0.035) / 0.14, 0, 1), 3);   // a split second raised high, then the cut
       const w = ss(clamp(t / 0.045, 0, 1)) * (1 - ss(clamp((t - 0.2) / 0.22, 0, 1)));
@@ -12286,6 +12308,61 @@ const OperatorModel = Object.assign(Object.create(ElfModel), {
 });
 
 // =====================================================================
+//  Uploaded Mixamo animations on the normal body (and every detailed body posed from it), made by
+//  tools/mixamo_clips.py into assets/anims.glb:
+//    Walk_Mx, Run_Mx      walking, and running at the normal pace (sprinting keeps the old Sprint clip)
+//    JumpDown_Air / _Land dropping from a height: the fall pose, then a crouching landing
+//    HitReact             a flinch on the upper body when hit
+//    Crawl_Low            crawling while knocked down
+//    DrawSword            pulling out a blade (the katana and other melee weapons)
+//    SwordAttack          a blade's swing: the whole body when standing, the upper body while moving
+//    HipHop               the Hip Hop emote (J; the only emote in the game)
+//  Until the file has loaded (or where it can't), the old clips play instead.
+// =====================================================================
+const MX_WALK_PACE = 1.44, MX_RUN_PACE = 4.5, MX_CRAWL_PACE = 0.65;   // m/s each clip covers at its own speed
+const MX_DROP_H = 2.2, MX_DROP_LAND = 0.47, MX_HIT_T = 0.55, MX_DRAW_T = 0.5, MX_SLASH_TS = 1.75;   // (the swing clip's 1.2 s, sped up to about 0.69 s)
+const ExtraClips = {
+  state: 'idle', anims: null, added: false, url: 'assets/anims.glb',
+  load() {
+    if (this.state !== 'idle' || typeof THREE === 'undefined' || !THREE.GLTFLoader) return; this.state = 'loading';
+    new THREE.GLTFLoader().load(this.url, g => { this.anims = g.animations; this.state = 'ready'; this.add(); },
+      undefined, e => { this.state = 'failed'; console.warn('Extra animations failed to load', e); });
+  },
+  // split each clip into the lower- and upper-body halves the normal body plays (like its own clips)
+  add() {
+    if (this.added || this.state !== 'ready' || !CharModel.UPPER) return;
+    for (const c of this.anims) {
+      const L = [], U = [];
+      for (const t of c.tracks) (CharModel.UPPER.test(t.name.split('.')[0]) ? U : L).push(t);
+      CharModel.clips[c.name] = { L: new THREE.AnimationClip(c.name + '|L', c.duration, L), U: new THREE.AnimationClip(c.name + '|U', c.duration, U), dur: c.duration };
+    }
+    this.added = true;
+  },
+  ok(n) { return this.added && !!CharModel.clips[n]; },
+  // every frame for every animated body: drops, hits and blades coming out
+  track(R, a, dt) {
+    if (!this.added) { if (this.state === 'idle') this.load(); return; }
+    const st = R.st, air = !a.onGround && a.state === 'ground' && !a.inWater && !a.vehicle;
+    if (air) { if (!st.mxAir) { st.mxAir = true; st.mxTop = a.pos.y; } else st.mxTop = Math.max(st.mxTop, a.pos.y); }
+    else if (st.mxAir) { st.mxAir = false; if (a.alive && a.state === 'ground' && !a.inWater && st.mxTop - a.pos.y > MX_DROP_H && !a.longJ) { st.mxLand = MX_DROP_LAND; st.mxLandNew = true; } }
+    st.mxLand = Math.max(0, (st.mxLand || 0) - dt);
+    // hit: health or shield went down (works for players online too, whose numbers arrive from their games)
+    const life = a.hp + (a.shield || 0);
+    if (st.mxLife != null && life < st.mxLife - 0.5 && a.alive && !st.fresh) { st.mxHit = MX_HIT_T; st.mxHitNew = true; }
+    st.mxLife = life; st.mxHit = Math.max(0, (st.mxHit || 0) - dt);
+    // a blade comes out
+    const it = a.inv && a.inv[a.slot], w = it && it.kind === 'weapon' ? it.wid : null;
+    if (w !== st.mxWid) { if (w && WEAPONS[w].melee && st.mxWid !== undefined && a.alive) { st.mxDraw = MX_DRAW_T; st.mxDrawNew = true; } st.mxWid = w; }
+    st.mxDraw = Math.max(0, (st.mxDraw || 0) - dt);
+    // a blade swings (each swing restarts the clip)
+    if ((a.slashT || 0) > (st.mxSlashLast || 0) + 0.01 && w && WEAPONS[w].melee) { st.mxSlash = 1.2 / MX_SLASH_TS; st.mxSlashNew = true; st.mxDraw = 0; }
+    st.mxSlashLast = a.slashT || 0; st.mxSlash = Math.max(0, (st.mxSlash || 0) - dt);
+  },
+  // falling from a height (not a hop): the fall pose
+  dropping(R, a) { const st = R.st; return this.ok('JumpDown_Air') && st.mxAir && a.vel.y < -4 && st.mxTop - a.pos.y > 1.2 && !a.longJ && !(a.winQ > 0); },
+};
+
+// =====================================================================
 //  Cel-shaded characters: every character (players, bots, bosses and the detailed skins, in matches and in the
 //  lobby) is lit in three flat bands of light instead of a smooth fade, and has a dark outline drawn around them.
 //  The rest of the world keeps its normal look.
@@ -13386,7 +13463,7 @@ const Match = {
   // so the match doesn't stutter in its first seconds. The bar fills over that time.
   warmUp() {
     const ser = this.ldSerial, t0 = this.ldT0 || performance.now(), msgs = ['Planting the trees…', 'Hiding the loot…', 'Fuelling the Sky Coach…', 'Brewing the storm…', 'Getting everyone ready…'];
-    Guard.run('preload', () => { for (const m of [RedlineM4, TraderModel]) if (m.state === 'idle' && m.load) m.load(); });
+    Guard.run('preload', () => { for (const m of [RedlineM4, TraderModel, ExtraClips]) if (m.state === 'idle' && m.load) m.load(); });
     let compiled = false;
     const tick = () => {
       if (this.state !== 'loading' || this.ldSerial !== ser) return;   // left for the lobby meanwhile
@@ -13395,7 +13472,7 @@ const Match = {
       else if (compiled && el > 2 && el < LOAD_MIN_S - 1 && Math.floor(el * 2) % 4 === 0) Guard.run('frame warm-up', () => { camera.position.set(player.pos.x, player.pos.y + 30, player.pos.z); camera.lookAt(0, 0, 0); renderer.render(scene, camera); });
       $('ldFill').style.width = Math.round(20 + 80 * k) + '%';
       $('ldMsg').textContent = msgs[Math.min(msgs.length - 1, Math.floor(k * msgs.length))];
-      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel, OperatorModel, SkyBus].some(m => m.state === 'loading');
+      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel, OperatorModel, SkyBus, ExtraClips].some(m => m.state === 'loading');
       if (k >= 1 && (!busy || el > LOAD_MIN_S + 15)) { try { this.begin(); } catch (e) { console.error(e); $('ldMsg').textContent = 'Something went wrong while starting the match: ' + e.message; } return; }
       setTimeout(tick, 250);
     };
@@ -15149,7 +15226,7 @@ const Net = {
     }
     a.hp = clamp(+s[8] || 0, 0, a.maxHp); a.shield = clamp(+s[9] || 0, 0, 100);
     { const wq = (+s[11] || 0) | 0; a.winQ = clamp((wq & 63) / 20, 0, 3); a.winRoll = !(wq & 64); if (a.winQ > 0 && Math.hypot(n.vx, n.vz) > 0.8) a.winYaw = Math.atan2(n.vx, n.vz); }
-    a.emote = null;   // emotes are taken out of the game, even from players on an older copy
+    { const em = s[10] === 'hiphop' ? 'hiphop' : null; if (em !== a.emote) { a.emote = em; a.emoteT = 0; } }   // only the Hip Hop emote is in the game
     if (alive && !a.alive) { a.alive = true; a.respawnT = 0; a._dissolveAt = 0; Match.recount(); }
     else if (!alive && a.alive && gap < 5 && !a.human) { a.alive = false; Match.recount(); }   // missed the elimination itself: just mark it
   },
@@ -16793,6 +16870,7 @@ function updatePlayer(dt) {
       else if (i === 9) { togglePause(); P.clear(); return; }
       else if (i === 10) pd.sprint = !pd.sprint;
       else if (i === 11) pd.crouch = !pd.crouch;   // right stick click: crouch on / off
+      else if (i === 13) P.add('KeyJ');   // d-pad down: the Hip Hop emote
       else if (i === 14) P.add(!Build.active && VoidG.holding(a) ? 'KeyH' : 'KeyG');   // d-pad left: Shadow Shroud with the gauntlets
       else if (i === 15) P.add('TouchBuild');
     }
@@ -16820,7 +16898,7 @@ function updatePlayer(dt) {
   inp.ads = H('ads') || tc.ads || (pd.ads && !!padK) || Input.scoped;
   if (a.state === 'bus') { inp.f = inp.r = 0; inp.fire = false; if (P.has('Space')) busJump(a); }
   else if (a.state === 'sky') { if (P.has('Space') && !a.rlFly) a.state = 'glide'; }   // (flying Redline rises on Space instead)
-  else if (a.state === 'glide') { if (P.has('Space') && a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) > GLIDER_AUTO + 1) a.state = 'sky'; }   // above the auto-open height you can close the glider and dive again
+  else if (a.state === 'glide') { if (P.has('Space')) { a.state = 'sky'; a.chuteOff = a.pos.y - groundAt(a.pos.x, a.pos.z, a.pos.y) < GLIDER_AUTO + 1; } }   // close the glider: high up you dive again (it opens by itself lower down); below that it stays shut and you land hard
   for (let i = 1; i <= 6; i++) if (P.has('Digit' + i)) { switchSlot(a, i - 1); Build.active = false; }
   if (Input.wheel) {
     const dir = Input.wheel > 0 ? 1 : -1; let s = a.slot;
@@ -16829,6 +16907,7 @@ function updatePlayer(dt) {
   }
   if (P.has('KeyR')) startReload(a);
   if (P.has('KeyH')) VoidG.ability(a);
+  if (P.has('KeyJ') && a.state === 'ground' && !a.vehicle && !a.crawl) { a.emote = a.emote ? null : 'hiphop'; a.emoteT = 0; Build.active = false; }   // the Hip Hop emote (src/79n_mixclips.js)
   if (P.has('KeyB')) RedlineFly.toggle(a);   // Redline flies (src/79l_redlinefly.js)
   if (P.has('KeyE')) { if (Trader.on) Trader.close(); else Interact.use(); }
   if (P.has('KeyZ')) setBuildPiece('wall');
@@ -18767,6 +18846,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T17:10Z', kind: 'large', title: 'New moves: walk, run, landings, sword swings and a dance', notes: ['Characters walk and run with new animations, flinch when they are hit, crawl low when knocked down, and pull a blade out before using it.', 'Katana swings are a big leaping slam now.', 'Dropping from a height plays a falling pose and a crouching landing.', 'You can close your glider at any height with Space. Land with it shut and it is a hard landing: you crumple, lose 20 to 55 health and get up slowly. Big falls land hard too.', 'Emotes are back with one dance: press J (d-pad down on a controller) for Hip Hop.'] },
   { date: '2026-12-15T03:40Z', kind: 'small', title: 'New health and shield bars', notes: ['Health and shield now have slanted bars split into four parts, with icons and big numbers beside them, and a shine running along them.', 'At low health the bar turns red and its icon beats like a heart; a full shield glows.', 'The bars flash when you heal or shield up, and your shield shatters into pieces when it breaks.'] },
   { date: '2026-12-15T15:55Z', kind: 'small', title: 'Head-first skydive and a clearer picture', notes: [
     'Skydiving is now a real dive: you tip head first towards the island with your arms swept back along your sides and your legs straight. Hold forward to dive steeper.',

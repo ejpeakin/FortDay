@@ -19,6 +19,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T17:10Z', kind: 'large', title: 'New moves: walk, run, landings, sword swings and a dance', notes: ['Characters walk and run with new animations, flinch when they are hit, crawl low when knocked down, and pull a blade out before using it.', 'Katana swings are a big leaping slam now.', 'Dropping from a height plays a falling pose and a crouching landing.', 'You can close your glider at any height with Space. Land with it shut and it is a hard landing: you crumple, lose 20 to 55 health and get up slowly. Big falls land hard too.', 'Emotes are back with one dance: press J (d-pad down on a controller) for Hip Hop.'] },
   { date: '2026-12-15T03:40Z', kind: 'small', title: 'New health and shield bars', notes: ['Health and shield now have slanted bars split into four parts, with icons and big numbers beside them, and a shine running along them.', 'At low health the bar turns red and its icon beats like a heart; a full shield glows.', 'The bars flash when you heal or shield up, and your shield shatters into pieces when it breaks.'] },
   { date: '2026-12-15T15:55Z', kind: 'small', title: 'Head-first skydive and a clearer picture', notes: [
     'Skydiving is now a real dive: you tip head first towards the island with your arms swept back along your sides and your legs straight. Hold forward to dive steeper.',

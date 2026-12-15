@@ -825,7 +825,7 @@ const CharModel = {
   },
   TWIST: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'],   // re-set every frame (procedural turns and the two-hand grip)
   reset(R) { if (R.pure) this.TWIST.forEach((n, i) => R.B[n].quaternion.copy(R.pure[i])); R.mixer.stopAllAction(); R.L.cur = R.U.cur = null; R.L.act = R.U.act = null; R.st.fresh = true; R.st.legYaw = 0; R.st.rev = false; R.st.vy = null; },
-  emoteClip: { groove: 'Dance_Body_Roll', robot: 'Dance_Charleston', jacks: 'Jumping_Jacks', wave: 'Greeting', airguitar: 'Dance_Simple', micdrop: 'Victory',
+  emoteClip: { hiphop: 'HipHop', groove: 'Dance_Body_Roll', robot: 'Dance_Charleston', jacks: 'Jumping_Jacks', wave: 'Greeting', airguitar: 'Dance_Simple', micdrop: 'Victory',
     spin: 'Dance_Simple', bounce: 'Dance_Simple', headbang: 'Dance_Charleston', flex: 'Victory', slowmo: 'Dance_Body_Roll', tornado: 'Dance_Charleston', spitbars: 'Idle_A' },
   emoteSpeed: { bounce: 1.6, headbang: 1.35, flex: 0.55, slowmo: 0.32, tornado: 1.5, spin: 1.1, spitbars: 0.6 },
   // the move layered on top of an emote's clip: turn (yaw), lift (height) and bends at the spine, neck and arms
@@ -858,6 +858,7 @@ const CharModel = {
   },
   animate(R, a, dt) {
     const st = R.st, L = R.L, U = R.U;
+    Guard.run('mixamo clips', () => ExtraClips.track(R, a, dt));   // drops, hits and blades coming out (src/79n_mixclips.js)
     if (R._rlHand) RedlineModel.restoreHand(R);   // (Redline carried the pickaxe in his own hand last frame: put the hidden hand back)
     Guard.run('cel shading', () => Toon.rig(R));   // flat bands of light and a dark outline (src/79z_toon.js)
     // bots turn smoothly instead of snapping to a new target; the player's body follows the aim exactly
@@ -871,12 +872,14 @@ const CharModel = {
     if (!a.alive) full = 'Death_A';
     else if (a.state === 'sky' && !a.rlFly) full = 'Flying_Forward';   // (flying Redline floats on his idle instead: src/79l_redlinefly.js)
     else if (a.state === 'glide') { full = 'Glide'; glider = true; oy = 0.04; }
-    else if (a.emote) { full = this.emoteClip[a.emote] || 'Dance_Simple'; ts = this.emoteSpeed[a.emote] || 1; }
+    else if (a.emote) { full = this.emoteClip[a.emote] || 'Dance_Simple'; if (!this.clips[full]) full = 'Dance_Simple'; ts = this.emoteSpeed[a.emote] || 1; }
     else if (a.mantleT > 0) full = 'ClimbUp_1m_RM';
-    else if (a.crawl && !a.inWater) { full = 'Crawl'; ts = sp > 0.3 ? clamp(sp / 1.2, 0.6, 1.5) : 0.08; showHeld = !!held && held === 'medkit'; }
+    else if (a.crawl && !a.inWater) { const mx = ExtraClips.ok('Crawl_Low'); full = mx ? 'Crawl_Low' : 'Crawl'; ts = sp > 0.3 ? clamp(sp / (mx ? MX_CRAWL_PACE : 1.2), 0.6, mx ? 2.6 : 1.5) : 0.08; showHeld = !!held && held === 'medkit'; }
+    else if (a.hardT > Match.time && a.onGround && ExtraClips.ok('HardLand')) { full = 'HardLand'; showGun = !!gun; showPick = !it || it.kind === 'pick'; }   // crumpled from a hard landing, getting up
+    else if (st.mxLand > 0 && a.onGround && !a.inWater && ExtraClips.ok('JumpDown_Land')) { full = 'JumpDown_Land'; showGun = !!gun; showPick = !it || it.kind === 'pick'; aim = gun; }   // landing a drop
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
-      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
+      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else if (ExtraClips.dropping(R, a)) { base = 'JumpDown_Air'; ts = 0.35; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
       else if ((st.landT || 0) > 0.14) { base = 'Idle_A'; ts = 0.2; }   // landing it: both feet down for a moment, then run on
       else if (sp > 0.6) {
         // legs lean toward the run direction (at most ~40 degrees); running backwards switches with hysteresis so it never flip-flops
@@ -884,7 +887,9 @@ const CharModel = {
         st.rev = st.rev ? Math.abs(ph) > Math.PI / 2 + 0.1 : Math.abs(ph) > Math.PI / 2 + 0.6;
         const rev = st.rev; if (rev) ph = Math.atan2(Math.sin(ph - Math.PI), Math.cos(ph - Math.PI));
         legYaw = clamp(ph, -0.7, 0.7);
-        if (sp < 2.6) { base = 'Walk'; ts = clamp(sp / 1.2, 0.7, 1.7); } else if (sp < 5.0) { base = 'Jog'; ts = clamp(sp / 3.6, 0.7, 1.6); } else { base = 'Sprint'; ts = clamp(sp / 5.4, 0.8, 2.0); }
+        const mxW = ExtraClips.ok('Walk_Mx'), mxR = ExtraClips.ok('Run_Mx');   // the uploaded walk and run (src/79n_mixclips.js)
+        if (sp < 2.6) { base = mxW ? 'Walk_Mx' : 'Walk'; ts = clamp(sp / (mxW ? MX_WALK_PACE : 1.2), 0.7, 1.7); } else if (sp < 5.0) { base = 'Jog'; ts = clamp(sp / 3.6, 0.7, 1.6); }
+        else if (sp < 8 && mxR) { base = 'Run_Mx'; ts = clamp(sp / MX_RUN_PACE, 0.9, 1.8); } else { base = 'Sprint'; ts = clamp(sp / 5.4, 0.8, 2.0); }
         if (rev) ts = -ts;
       }
       showGun = !!gun; showPick = !it || it.kind === 'pick'; showHeld = !gun && !showPick && !!held;
@@ -899,12 +904,18 @@ const CharModel = {
     if (R.bunny) { const o = BunnyModel.moves(R, a, dt, base, full, ts, sp, gun); base = o.base; ts = o.ts; if (o.noTool) showPick = showHeld = false; }   // BIG CHUNGUS's own walk, crouch and idles
     this.redTint(R, a);
     // ---- lower body
-    const once = full === 'ClimbUp_1m_RM' || full === 'Death_A'; if (full === 'Death_A') ts = 1.5;
-    if (full) { this.play(R, L, full, { ts, once, fade: 0.15 }); }
-    else this.play(R, L, base, { ts, fade: base === 'Jump_air' || a.longJ ? 0.1 : 0.2 });
+    const once = full === 'ClimbUp_1m_RM' || full === 'Death_A' || full === 'JumpDown_Land' || full === 'HardLand'; if (full === 'Death_A') ts = 1.5;
+    const mxSl = !full && st.mxSlash > 0 && gun && ExtraClips.ok('SwordAttack'), mxSlRe = mxSl && st.mxSlashNew; if (mxSl) st.mxSlashNew = false;   // a blade's swing (src/79n_mixclips.js)
+    if (mxSl && sp < 1.5 && a.onGround) { base = 'SwordAttack'; ts = MX_SLASH_TS; }
+    const mxRe = (full === 'JumpDown_Land' && st.mxLandNew) || (full === 'HardLand' && st.mxHardN !== a.hardN); if (full === 'JumpDown_Land') st.mxLandNew = false; if (full === 'HardLand') st.mxHardN = a.hardN;
+    if (full) { this.play(R, L, full, { ts, once, restart: mxRe, fade: full === 'JumpDown_Land' || full === 'HardLand' ? 0.08 : 0.15 }); }
+    else this.play(R, L, base, { ts, once: base === 'JumpDown_Air' || base === 'SwordAttack', restart: base === 'SwordAttack' && mxSlRe, fade: base === 'Jump_air' || base === 'JumpDown_Air' || a.longJ ? 0.1 : 0.2 });
     if (L.act && !full) L.act.timeScale = ts;
     // ---- upper body
-    if (full) { const ua = this.play(R, U, full, { ts, once, fade: 0.15 }); if (ua && L.act) ua.time = L.act.time; }
+    if (full) { const ua = this.play(R, U, full, { ts, once, restart: mxRe, fade: 0.15 }); if (ua && L.act) ua.time = L.act.time; }
+    else if (mxSl) { const ua = this.play(R, U, 'SwordAttack', { once: true, restart: mxSlRe, ts: MX_SLASH_TS, fade: 0.05 }); if (ua && base === 'SwordAttack' && L.act) ua.time = L.act.time; }
+    else if (st.mxDraw > 0 && gun && ExtraClips.ok('DrawSword')) { this.play(R, U, 'DrawSword', { once: true, restart: st.mxDrawNew, fade: 0.06 }); st.mxDrawNew = false; }   // a blade comes out
+    else if (st.mxHit > 0 && !(st.shootT > 0) && !(a.reloadT > 0) && ExtraClips.ok('HitReact')) { this.play(R, U, 'HitReact', { once: true, restart: st.mxHitNew, ts: 1.6, fade: 0.06 }); st.mxHitNew = false; }   // a flinch when hit
     else if (gun) {
       if (a.lastShotT !== st.lastShot) { if (!st.fresh) { st.shootT = 0.24; this.play(R, U, 'Pistol_Shoot', { once: true, restart: true, ts: 1.6, fade: 0.05 }); } st.lastShot = a.lastShotT; }
       st.shootT -= dt;
@@ -914,7 +925,7 @@ const CharModel = {
       st.pickT = 0.44; this.play(R, U, 'Chop_Tree', { once: true, restart: true, ts: 2.1, t0: 0.08, fade: 0.06 });
     } else if (showHeld && a.useT > 0) this.play(R, U, 'Consume', { fade: 0.2 });
     st.lastPick = a.pickAnim; st.pickT -= dt;
-    if (!full && !gun && st.pickT <= 0 && !(showHeld && a.useT > 0)) {
+    if (!full && !gun && st.pickT <= 0 && !(showHeld && a.useT > 0) && !(st.mxHit > 0 && ExtraClips.ok('HitReact'))) {
       const ua = this.play(R, U, base, { ts, fade: a.longJ ? 0.1 : 0.2 }); if (ua && L.act) { ua.time = L.act.time; ua.timeScale = L.act.timeScale; }
     }
     // The mixer only rewrites a bone when its animated value changes, so a held pose (gun stances) would keep last
@@ -952,7 +963,7 @@ const CharModel = {
     // foot is held down by most of how far it lifts (a little of the hop stays). Redline's own run does the same for him
     // (src/79h_redline.js), so this eases off while his clips lead; BIG CHUNGUS runs on his own model.
     {
-      const run = !full && a.alive && a.state === 'ground' && a.onGround && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !R.bunny && (base === 'Walk' || base === 'Jog' || base === 'Sprint');
+      const run = !full && a.alive && a.state === 'ground' && a.onGround && !a.longJ && !(a.winQ > 0) && !(st.landT > 0) && !R.bunny && (base === 'Walk' || base === 'Jog' || base === 'Sprint' || base === 'Walk_Mx' || base === 'Run_Mx');
       st.runK = (st.runK || 0) + ((run ? 1 : 0) - (st.runK || 0)) * Math.min(1, dt * 8);
       const k = st.runK * RUN_HOP_KEEP * (1 - (R.redlineBody ? R.redlineBody.wo || 0 : 0));
       if (k > 0.005 && B.foot_l && B.foot_r) {
@@ -1065,7 +1076,7 @@ const CharModel = {
     }
     // ---- katana swing: the shoulders twist into the cut, the blade travels a curved diagonal (fast, then slowing) and eases back to guard
     let sw = null;
-    if (a.slashT > 0 && gun && WEAPONS[it.wid].melee && a.state === 'ground') {
+    if (a.slashT > 0 && gun && WEAPONS[it.wid].melee && a.state === 'ground' && !ExtraClips.ok('SwordAttack')) {   // (the uploaded swing replaces it once loaded: src/79n_mixclips.js)
       const t = SLASH_T - a.slashT, sd = a.slashSide || 1, ss = x => x * x * (3 - 2 * x);
       const s = 1 - Math.pow(1 - clamp((t - 0.035) / 0.14, 0, 1), 3);   // a split second raised high, then the cut
       const w = ss(clamp(t / 0.045, 0, 1)) * (1 - ss(clamp((t - 0.2) / 0.22, 0, 1)));

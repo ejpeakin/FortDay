@@ -407,7 +407,7 @@ const Net = {
     }
     a.hp = clamp(+s[8] || 0, 0, a.maxHp); a.shield = clamp(+s[9] || 0, 0, 100);
     { const wq = (+s[11] || 0) | 0; a.winQ = clamp((wq & 63) / 20, 0, 3); a.winRoll = !(wq & 64); if (a.winQ > 0 && Math.hypot(n.vx, n.vz) > 0.8) a.winYaw = Math.atan2(n.vx, n.vz); }
-    a.emote = null;   // emotes are taken out of the game, even from players on an older copy
+    { const em = s[10] === 'hiphop' ? 'hiphop' : null; if (em !== a.emote) { a.emote = em; a.emoteT = 0; } }   // only the Hip Hop emote is in the game
     if (alive && !a.alive) { a.alive = true; a.respawnT = 0; a._dissolveAt = 0; Match.recount(); }
     else if (!alive && a.alive && gap < 5 && !a.human) { a.alive = false; Match.recount(); }   // missed the elimination itself: just mark it
   },

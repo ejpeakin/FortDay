@@ -100,6 +100,7 @@ function physicsActor(a, dt) {
     if (a.slowT > 0) speed *= 0.5;
     if (a.boss) speed *= 0.8;
     if (a.crawl) speed = Math.min(speed, 1.8);   // crawling
+    if (a.hardT > Match.time) speed = Math.min(speed, 1.2);   // getting up from a hard landing
     if (a.crouch) speed = Math.min(speed, 3.3);   // crouch-walking
     accel = a.onGround || a.inWater ? 14 : 3.5;
     if (a.devFly) { a.vel.y = inp.jump ? 16 : inp.crouch ? -16 : 0; speed *= 2.2; accel = 10; a.onGround = false; }   // Dev tools: fly (src/89d_dev.js)
@@ -162,26 +163,35 @@ function physicsActor(a, dt) {
   const g = groundAt(a.pos.x, a.pos.z, Math.max(a.pos.y, prevY), a.radius * 0.7);
   const snap = wasGround && a.vel.y <= 0 && a.pos.y - g < 0.7 && a.state === 'ground';
   if (a.pos.y <= g || snap) {
-    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; onLand(a); }
-    else if (!wasGround && !a.inWater && a.vel.y < -23 && !(a.noFallT > Match.time)) damageActor(a, (-a.vel.y - 23) * 4.5, null, { raw: true, fall: true });
+    if (a.state === 'sky' || a.state === 'glide') {
+      const hard = a.state === 'sky' && a.chuteOff && !a.rlFly, vy = a.vel.y; a.state = 'ground'; a.rlFly = false; a.chuteOff = false; onLand(a);
+      if (hard) { hardLand(a); damageActor(a, clamp(20 + (-vy - 30) * 0.9, 20, 55), null, { raw: true, fall: true }); }   // landed with the glider shut
+    }
+    else if (!wasGround && !a.inWater && a.vel.y < -23 && !(a.noFallT > Match.time)) { hardLand(a); damageActor(a, (-a.vel.y - 23) * 4.5, null, { raw: true, fall: true }); }
     a.pos.y = g; if (a.vel.y < 0) a.vel.y = 0; a.onGround = true;
   } else a.onGround = false;
   // water
   a.inWater = false;
   const floatY = W.waterY - 1.05;
   if (g < floatY && a.pos.y < floatY) {
-    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; onLand(a); }
+    if (a.state === 'sky' || a.state === 'glide') { a.state = 'ground'; a.rlFly = false; a.chuteOff = false; onLand(a); }
     a.pos.y = floatY; if (a.vel.y < 0) a.vel.y = 0; a.inWater = true; a.onGround = false;
   }
   if (!Number.isFinite(a.pos.x + a.pos.y + a.pos.z + a.vel.x + a.vel.y + a.vel.z)) { a.vel.set(0, 0, 0); a.pos.set(clamp(a.pos.x || 0, -W.half, W.half), 0, clamp(a.pos.z || 0, -W.half, W.half)); a.pos.y = topSurface(a.pos.x, a.pos.z); }
   // auto-glider
-  if (a.state === 'sky' && !a.rlFly && a.pos.y - g < GLIDER_AUTO) a.state = 'glide';   // the glider opens by itself this high above the ground
+  if (a.state === 'sky' && !a.rlFly && !a.chuteOff && a.pos.y - g < GLIDER_AUTO) a.state = 'glide';   // the glider opens by itself this high above the ground
 }
 // landing a sprint-jump: a ring of dust, a thud and a little shake
 function leapLand(a) {
   if (a !== player && Sfx.vol(a.pos.x, a.pos.y, a.pos.z) < 0.25) return;
   for (let i = 0; i < 10; i++) { const t = i / 10 * TAU; FX.burst(a.pos.x + Math.cos(t) * 0.4, a.pos.y + 0.08, a.pos.z + Math.sin(t) * 0.4, 0xcbbd9a, 1, 2.6, 0.5, 0.12, 0.6); }
   if (a === player) { Sfx.noise(0.18, 260, 1, 0.32, 'lowpass'); Cam.shake = Math.max(Cam.shake || 0, 0.14); }
+}
+// a hard landing (the glider shut, or a big fall): the body crumples and gets up (src/79n_mixclips.js); slow until then
+const HARD_LAND_T = 1.2;
+function hardLand(a) {
+  a.hardT = Match.time + HARD_LAND_T; a.hardN = (a.hardN || 0) + 1; a.vel.x *= 0.2; a.vel.z *= 0.2;
+  if (a === player) { Sfx.noise(0.3, 160, 1, 0.5, 'lowpass'); HUD.banner('Hard landing!', 'Open your glider next time', 1.6); }
 }
 function onLand(a) {
   a.vel.x *= 0.4; a.vel.z *= 0.4; a.landT = Match.time;
