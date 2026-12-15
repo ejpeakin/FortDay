@@ -19,6 +19,9 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T03:53Z', kind: 'small', title: 'New camera view', notes: [
+    'The camera now sits further behind you and a little higher, so you see your whole character just left of the middle of the screen, with more of the island ahead of you.',
+  ] },
   { date: '2026-12-15T03:48Z', kind: 'small', title: 'Closer camera', notes: [
     'The camera sits closer over your shoulder when you walk around, so your character is bigger on screen.',
   ] },
