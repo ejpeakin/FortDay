@@ -19,6 +19,12 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T01:36Z', kind: 'large', title: 'Big buildings, fewer trees and rocks', notes: [
+    'New big buildings: two- and three-storey brick and concrete blocks you can go inside, with window gaps on every floor, a ramp up each floor and a flat roof with a low wall round it.',
+    'There is loot on every floor (sometimes on the roof too), and crates inside for cover.',
+    'About a third of every town is now big buildings, and six more stand on their own around the island.',
+    'Half as many trees and fewer rocks, for more open ground between the towns.',
+  ] },
   { date: '2026-12-15T01:31Z', kind: 'small', title: 'Smoother frame rate', notes: [
     'The island now draws far fewer shapes each frame (about a third of before), so matches should run smoother, especially on slower computers.',
     'Faraway cabins are drawn as simple snowy log huts, and cabins behind you are not drawn at all.',

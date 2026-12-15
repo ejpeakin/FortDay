@@ -214,6 +214,7 @@ function treeDefs(type) {
 // The far look of a tree or rock, for patches of the forest far from the camera (made once per shape, in the browser):
 // see-through leaf and needle cards keep about a third of themselves (the biggest), each grown so the crown stays as
 // full; trunks and rocks are simplified by merging corners that lie close together.
+const MAP_TREE_K = 0.5, MAP_ROCK_K = 0.45;   // how much forest and how many rocks the islands have, next to before (fewer, for more open ground)
 const _natLod = new WeakMap();
 function natLodGeo(geo, cards) {
   if (_natLod.has(geo)) return _natLod.get(geo);
@@ -268,7 +269,7 @@ function clearGround(x, z, pad) { if (pathDist(x, z) < pad + 2) return false; fo
 function scatterForest(R) {
   const th = W.theme, defs = MapModels.trees(), lists = defs.map(() => []), wsum = defs.reduce((a, d) => a + d.w, 0);   // the same snowy trees on every island (src/32b_mapmodels.js)
   // (the weights add up to how big the forest is next to what the island used to have: half the oaks, a few pines)
-  const nT = Math.round(th.trees.n * 1.3 * W.R * W.R / (330 * 330) * wsum); let placed = 0, tries = 0;
+  const nT = Math.round(th.trees.n * 1.3 * W.R * W.R / (330 * 330) * wsum * MAP_TREE_K); let placed = 0, tries = 0;
   while (placed < nT && tries < nT * 14) {
     tries++;
     const a = R() * TAU, r = Math.sqrt(R()) * W.R, x = Math.cos(a) * r, z = Math.sin(a) * r, h = groundH(x, z);
@@ -311,7 +312,7 @@ function rockGeo(seed, top, strata, baseHex) {
 }
 function scatterBoulders(R) {
   // the uploaded rocks on every island, taking turns so each one shows up spread across the map (src/32b_mapmodels.js)
-  const th = W.theme, n = Math.round(th.rocks * W.R * W.R / (330 * 330)), kinds = MapModels.rocks(), geos = kinds.map(k => k.geo), lists = kinds.map(() => []); let tries = 0, cnt = 0, turn = 0;
+  const th = W.theme, n = Math.round(th.rocks * W.R * W.R / (330 * 330) * MAP_ROCK_K), kinds = MapModels.rocks(), geos = kinds.map(k => k.geo), lists = kinds.map(() => []); let tries = 0, cnt = 0, turn = 0;
   const mat = Nature.matRock || (Nature.matRock = new THREE.MeshLambertMaterial({ vertexColors: true }));
   while (cnt < n && tries < n * 12) {
     tries++;

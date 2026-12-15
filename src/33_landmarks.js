@@ -2,13 +2,13 @@
 //  Landmarks out in the wild: farms, camps, turbines, lighthouses, piers, ruins, roadside poles
 // =====================================================================
 const LMK = {
-  town: [['farm', 3], ['camp', 4], ['turbine', 4], ['light', 1], ['pier', 3]],
-  flood: [['camp', 5], ['turbine', 3], ['light', 1], ['pier', 5]],
-  city: [['mast', 5], ['board', 6], ['pier', 2]],
-  temple: [['ruin', 5], ['camp', 3], ['farm', 2], ['light', 1], ['pier', 2]],
-  desert: [['camp', 4], ['pump', 4], ['bones', 3], ['ruin', 2]],
+  town: [['block', BIG_LONE], ['farm', 3], ['camp', 4], ['turbine', 4], ['light', 1], ['pier', 3]],
+  flood: [['block', BIG_LONE], ['camp', 5], ['turbine', 3], ['light', 1], ['pier', 5]],
+  city: [['block', BIG_LONE], ['mast', 5], ['board', 6], ['pier', 2]],
+  temple: [['block', BIG_LONE], ['ruin', 5], ['camp', 3], ['farm', 2], ['light', 1], ['pier', 2]],
+  desert: [['block', BIG_LONE], ['camp', 4], ['pump', 4], ['bones', 3], ['ruin', 2]],
 };
-const LMR = { farm: 25, camp: 9, turbine: 5, light: 6, pier: 8, mast: 5, board: 6, ruin: 11, pump: 6, bones: 10 };
+const LMR = { block: 15, farm: 25, camp: 9, turbine: 5, light: 6, pier: 8, mast: 5, board: 6, ruin: 11, pump: 6, bones: 10 };
 function flattenAt(x, z, r, h) {
   const n1 = W.N + 1, H = W.heights, c = W.cell, i0 = Math.max(0, Math.floor((x - r - 12 + W.half) / c)), i1 = Math.min(W.N, Math.ceil((x + r + 12 + W.half) / c)), j0 = Math.max(0, Math.floor((z - r - 12 + W.half) / c)), j1 = Math.min(W.N, Math.ceil((z + r + 12 + W.half) / c));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot(-W.half + i * c - x, -W.half + j * c - z); if (d < r + 12) H[j * n1 + i] = lerp(H[j * n1 + i], h, smooth(r + 12, r + 1, d)); }
@@ -247,7 +247,7 @@ function buildRoadside(R, b, eb) {
   if (wires.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); W.disp.push(g); W.group.add(new THREE.LineSegments(g, Nature.matWire || (Nature.matWire = new THREE.LineBasicMaterial({ color: 0x1c1c1c })))); }
 }
 function buildLandmarks(R, b, eb) {
-  const F = { camp: buildCamp, farm: buildFarm, turbine: buildTurbine, pump: buildPump, mast: buildMast, board: buildBoard, light: buildLight, pier: buildPier, ruin: buildRuin, bones: buildBones };
+  const F = { block: buildBlock, camp: buildCamp, farm: buildFarm, turbine: buildTurbine, pump: buildPump, mast: buildMast, board: buildBoard, light: buildLight, pier: buildPier, ruin: buildRuin, bones: buildBones };
   for (const s of W.spots) { s.h = s.type === 'pier' ? s.h : groundH(s.x, s.z); F[s.type](s, R, b, eb); }
   buildRoadside(R, b, eb);
 }

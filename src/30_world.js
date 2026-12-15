@@ -534,7 +534,8 @@ function buildPOI(p, b, eb, R) {
     const x = p.x + gx * 19 + (R() - 0.5) * 3, z = p.z + gz * 19 + (R() - 0.5) * 3;
     if (Math.hypot(x - p.x, z - p.z) > p.r) continue;
     if (R() < 0.22) continue;
-    if (s === 'city' && R() < 0.55) buildTower(b, eb, p, x, z, R); else buildHouse(b, eb, p, x, z, R);
+    if (R() < BIG_IN_TOWN && Math.hypot(x - p.x, z - p.z) > 12) { const dx = p.x - x, dz = p.z - z; buildBigBuilding(b, eb, p, x, z, R, Math.abs(dz) >= Math.abs(dx) ? (dz > 0 ? '+z' : '-z') : (dx > 0 ? '+x' : '-x')); }   // a big building (src/32c_bigbuild.js)
+    else if (s === 'city' && R() < 0.55) buildTower(b, eb, p, x, z, R); else buildHouse(b, eb, p, x, z, R);
   }
   buildCenterpiece(b, eb, p, R);
   if (W.theme.cars) {
