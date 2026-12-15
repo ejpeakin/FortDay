@@ -19,6 +19,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T02:25Z', kind: 'small', title: 'New skin: Night Operator', notes: [
+    'A masked special-forces soldier in green camouflage, with a helmet, night-vision goggles, gloves, boots and magazine pouches on his vest.',
+    'In the Item Shop for 1,500 coins.',
+  ] },
   { date: '2026-12-15T02:17Z', kind: 'small', title: 'Green ground again, finer ground', notes: [
     'No more snow on the ground: the island is back to grass, sand, dirt and paths. The roofs keep their snow and snow still falls now and then for Christmas.',
     'The grass ground is a more natural green that matches the new grass clumps, with fine blade and earth detail up close.',

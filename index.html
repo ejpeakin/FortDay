@@ -1697,7 +1697,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1215-0213';
+const BUILD_ID = '1215-0225';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1994,6 +1994,8 @@ const COS = {
     // retro showman: black fedora with a gold band, black silk shirt printed with gold moons and stars, gold moon chain
     { id: 'bruno', build: 'slim', name: 'Bruno Moon', r: 4, shirt: 0x16141d, pants: 0xefe6d2, skin: 0xb07a52, sleeve: 0x16141d, hair: 0x15100c, shoes: 0xf4f4f2, sneakers: 0xf6f6f4,
       hat: 'fedora', hatC: 0x17171c, band: 0xd4a72c, print: 0xd8b04a, chain: 'gold', shades: 0x0b0b0e, mustache: true, back: 'MOON', backFill: '#d8b04a', backEdge: '#16141d', personal: true, unlock: 'shop', price: 1500, music: true },
+    // a masked special-forces soldier in green camouflage on a detailed body of his own (src/79m_operator.js); far away a plain camo body
+    { id: 'operator', build: 'muscular', name: 'Night Operator', r: 4, shirt: 0x4b5a3a, pants: 0x46523a, skin: 0x262624, sleeve: 0x4b5a3a, shoes: 0x7a6040, hat: 'helmet', hatC: 0x46503a, personal: true, unlock: 'shop', price: 1500 },
     // a big round white rabbit with long ears, on a detailed body of its own (src/79f_bunnymodel.js); far away a plain white heavy body
     { id: 'bigbun', build: 'heavy', name: 'BIG CHUNGUS', r: 4, shirt: 0xf2f1ee, pants: 0xf2f1ee, skin: 0xf2e4e2, sleeve: 0xf2f1ee, shoes: 0xf2f1ee, hat: 'none', personal: true, unlock: 'shop', price: 2000 },
   ],
@@ -10455,6 +10457,7 @@ const CharModel = {
     ElfModel.sync(R, a);
     SantaModel.sync(R, a);
     GrinchModel.sync(R, a);
+    OperatorModel.sync(R, a);   // Night Operator (src/79m_operator.js)
     RedlineModel.sync(R, a);   // Redline, the dev skin, with his own animations (src/79h_redline.js)
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
@@ -12187,6 +12190,19 @@ const RedlineFly = {
 };
 
 // =====================================================================
+//  Night Operator, a shop skin with its own detailed body: a masked special-forces soldier in green camouflage with a
+//  helmet, night-vision goggles, gloves, boots and magazine pouches on his vest (assets/operator.glb, made by
+//  tools/operator_model.py from the uploaded rigged soldier; his rifle and the badge patches are left out).
+//  It works like the Christmas skins' bodies (src/79g_elfmodel.js): its bones copy the hidden normal body's every frame
+//  and its hands and feet reach for the normal body's, so it runs, builds, holds guns and dances like everyone else.
+// =====================================================================
+const OperatorModel = Object.assign(Object.create(ElfModel), {
+  state: 'idle', geos: [], key: 'operatorBody', url: 'assets/operator.glb', height: 1.86, label: 'Night Operator', map: null,
+  alias: null, ownFeet: false, packScale: 1, packBack: 0.01, packDown: 0,
+  wanted(R) { return !R.lite && R.outfitId === 'operator'; },
+});
+
+// =====================================================================
 //  Cel-shaded characters: every character (players, bots, bosses and the detailed skins, in matches and in the
 //  lobby) is lit in three flat bands of light instead of a smooth fade, and has a dark outline drawn around them.
 //  The rest of the world keeps its normal look.
@@ -13272,7 +13288,7 @@ const Match = {
       else if (compiled && el > 2 && el < LOAD_MIN_S - 1 && Math.floor(el * 2) % 4 === 0) Guard.run('frame warm-up', () => { camera.position.set(player.pos.x, player.pos.y + 30, player.pos.z); camera.lookAt(0, 0, 0); renderer.render(scene, camera); });
       $('ldFill').style.width = Math.round(20 + 80 * k) + '%';
       $('ldMsg').textContent = msgs[Math.min(msgs.length - 1, Math.floor(k * msgs.length))];
-      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel].some(m => m.state === 'loading');
+      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel, OperatorModel].some(m => m.state === 'loading');
       if (k >= 1 && (!busy || el > LOAD_MIN_S + 15)) { try { this.begin(); } catch (e) { console.error(e); $('ldMsg').textContent = 'Something went wrong while starting the match: ' + e.message; } return; }
       setTimeout(tick, 250);
     };
@@ -17700,7 +17716,7 @@ const Players = {
 // the move each skin shows off with when you equip it (or try it on) in the lobby
 // The Item Shop only sells these (while they're on sale: the Christmas ones leave after the Christmas Takeover).
 // Everything else stays with the players who own it. Battle Pass holders pick their free skin from these too.
-const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'pickaxe:treeaxe', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
+const SHOP_ONLY = ['outfit:bigbun', 'outfit:operator', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'pickaxe:treeaxe', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)
@@ -18634,6 +18650,10 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T02:25Z', kind: 'small', title: 'New skin: Night Operator', notes: [
+    'A masked special-forces soldier in green camouflage, with a helmet, night-vision goggles, gloves, boots and magazine pouches on his vest.',
+    'In the Item Shop for 1,500 coins.',
+  ] },
   { date: '2026-12-15T02:17Z', kind: 'small', title: 'Green ground again, finer ground', notes: [
     'No more snow on the ground: the island is back to grass, sand, dirt and paths. The roofs keep their snow and snow still falls now and then for Christmas.',
     'The grass ground is a more natural green that matches the new grass clumps, with fine blade and earth detail up close.',

@@ -4,7 +4,7 @@
 // the move each skin shows off with when you equip it (or try it on) in the lobby
 // The Item Shop only sells these (while they're on sale: the Christmas ones leave after the Christmas Takeover).
 // Everything else stays with the players who own it. Battle Pass holders pick their free skin from these too.
-const SHOP_ONLY = ['outfit:bigbun', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'pickaxe:treeaxe', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
+const SHOP_ONLY = ['outfit:bigbun', 'outfit:operator', 'outfit:santa', 'outfit:santaslave', 'outfit:grinch', 'pickaxe:candycane', 'pickaxe:treeaxe', 'backpack:giftsack', 'backpack:gingerbread', 'car:sleigh', 'car:plow'];
 function shopSells(c) { return !!c && SHOP_ONLY.includes(c.cat + ':' + c.id) && !Xmas.gone(c); }
 function passFree(c) { return Profile.canClaim(c) && shopSells(c); }   // a skin the Battle Pass gives you free
 // the lobby stage's colours (sky top to horizon, the two neon arches, light beams, sparkles, screen text)

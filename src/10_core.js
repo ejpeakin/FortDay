@@ -294,6 +294,8 @@ const COS = {
     // retro showman: black fedora with a gold band, black silk shirt printed with gold moons and stars, gold moon chain
     { id: 'bruno', build: 'slim', name: 'Bruno Moon', r: 4, shirt: 0x16141d, pants: 0xefe6d2, skin: 0xb07a52, sleeve: 0x16141d, hair: 0x15100c, shoes: 0xf4f4f2, sneakers: 0xf6f6f4,
       hat: 'fedora', hatC: 0x17171c, band: 0xd4a72c, print: 0xd8b04a, chain: 'gold', shades: 0x0b0b0e, mustache: true, back: 'MOON', backFill: '#d8b04a', backEdge: '#16141d', personal: true, unlock: 'shop', price: 1500, music: true },
+    // a masked special-forces soldier in green camouflage on a detailed body of his own (src/79m_operator.js); far away a plain camo body
+    { id: 'operator', build: 'muscular', name: 'Night Operator', r: 4, shirt: 0x4b5a3a, pants: 0x46523a, skin: 0x262624, sleeve: 0x4b5a3a, shoes: 0x7a6040, hat: 'helmet', hatC: 0x46503a, personal: true, unlock: 'shop', price: 1500 },
     // a big round white rabbit with long ears, on a detailed body of its own (src/79f_bunnymodel.js); far away a plain white heavy body
     { id: 'bigbun', build: 'heavy', name: 'BIG CHUNGUS', r: 4, shirt: 0xf2f1ee, pants: 0xf2f1ee, skin: 0xf2e4e2, sleeve: 0xf2f1ee, shoes: 0xf2f1ee, hat: 'none', personal: true, unlock: 'shop', price: 2000 },
   ],

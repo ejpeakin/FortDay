@@ -1163,6 +1163,7 @@ const CharModel = {
     ElfModel.sync(R, a);
     SantaModel.sync(R, a);
     GrinchModel.sync(R, a);
+    OperatorModel.sync(R, a);   // Night Operator (src/79m_operator.js)
     RedlineModel.sync(R, a);   // Redline, the dev skin, with his own animations (src/79h_redline.js)
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
