@@ -878,7 +878,7 @@ const CharModel = {
     else if (st.mxLand > 0 && a.onGround && !a.inWater && ExtraClips.ok('JumpDown_Land')) { full = 'JumpDown_Land'; showGun = !!gun; showPick = !it || it.kind === 'pick'; aim = gun; }   // landing a drop
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
-      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else if (ExtraClips.dropping(R, a)) { base = 'JumpDown_Air'; ts = 0.35; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
+      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else if (ExtraClips.dropping(R, a)) { base = 'JumpDown_Air'; ts = 0.35; } else if (st.mxJump && ExtraClips.ok('Jump_Mx')) { base = 'Jump_Mx'; ts = MX_JUMP_TS; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
       else if ((st.landT || 0) > 0.14) { base = 'Idle_A'; ts = 0.2; }   // landing it: both feet down for a moment, then run on
       else if (sp > 0.6) {
         // legs lean toward the run direction (at most ~40 degrees); running backwards switches with hysteresis so it never flip-flops
@@ -891,6 +891,7 @@ const CharModel = {
         else if (sp < 8 && mxR) { base = 'Run_Mx'; ts = clamp(sp / MX_RUN_PACE, 0.9, 1.8); } else { base = 'Sprint'; ts = clamp(sp / 5.4, 0.8, 2.0); }
         if (rev) ts = -ts;
       }
+      else if (!R.bunny && ExtraClips.ok('Idle_Mx')) base = 'Idle_Mx';   // standing still: the uploaded idle (src/79n_mixclips.js)
       showGun = !!gun; showPick = !it || it.kind === 'pick'; showHeld = !gun && !showPick && !!held;
       aim = gun;
     }
@@ -906,9 +907,10 @@ const CharModel = {
     const once = full === 'ClimbUp_1m_RM' || full === 'Death_A' || full === 'JumpDown_Land' || full === 'HardLand'; if (full === 'Death_A') ts = 1.5;
     const mxSl = !full && st.mxSlash > 0 && gun && ExtraClips.ok('SwordAttack'), mxSlRe = mxSl && st.mxSlashNew; if (mxSl) st.mxSlashNew = false;   // a blade's swing (src/79n_mixclips.js)
     if (mxSl && sp < 1.5 && a.onGround) { base = 'SwordAttack'; ts = MX_SLASH_TS; }
+    const mxJRe = base === 'Jump_Mx' && st.mxJumpNew; if (base === 'Jump_Mx') st.mxJumpNew = false;   // (each jump starts the clip again)
     const mxRe = (full === 'JumpDown_Land' && st.mxLandNew) || (full === 'HardLand' && st.mxHardN !== a.hardN); if (full === 'JumpDown_Land') st.mxLandNew = false; if (full === 'HardLand') st.mxHardN = a.hardN;
     if (full) { this.play(R, L, full, { ts, once, restart: mxRe, fade: full === 'JumpDown_Land' || full === 'HardLand' ? 0.08 : 0.15 }); }
-    else this.play(R, L, base, { ts, once: base === 'JumpDown_Air' || base === 'SwordAttack', restart: base === 'SwordAttack' && mxSlRe, fade: base === 'Jump_air' || base === 'JumpDown_Air' || a.longJ ? 0.1 : 0.2 });
+    else this.play(R, L, base, { ts, once: base === 'JumpDown_Air' || base === 'SwordAttack' || base === 'Jump_Mx', restart: (base === 'SwordAttack' && mxSlRe) || mxJRe, fade: base === 'Jump_air' || base === 'Jump_Mx' || base === 'JumpDown_Air' || a.longJ ? 0.1 : 0.2 });
     if (L.act && !full) L.act.timeScale = ts;
     // ---- upper body
     if (full) { const ua = this.play(R, U, full, { ts, once, restart: mxRe, fade: 0.15 }); if (ua && L.act) ua.time = L.act.time; }
@@ -1174,6 +1176,7 @@ const CharModel = {
     SantaModel.sync(R, a);
     GrinchModel.sync(R, a);
     OperatorModel.sync(R, a);   // Night Operator (src/79m_operator.js)
+    RemyModel.sync(R, a);   // Remy, the starting skin (src/79o_remy.js)
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };

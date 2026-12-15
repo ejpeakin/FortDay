@@ -259,6 +259,8 @@ const STYLES = {
 // ---------------------------------------------------------------- cosmetics (all original, all purely visual)
 const COS = {
   outfit: [
+    // the starting skin: Remy's detailed body (src/79o_remy.js); far away a plain body in his colours
+    { id: 'remy', build: 'average', hair: 0x4a3526, name: 'Remy', r: 0, shirt: 0x4a4a4c, pants: 0x8a887e, skin: 0xd19f8c, sleeve: 0xd19f8c, shoes: 0xe8e8ea, hat: 'none', personal: true },
     { id: 'rae', build: 'average', hair: 0x1a120c, name: 'Rookie Rae', r: 0, shirt: 0xe85d75, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0xf3f3f3, hat: 'bun', hatC: 0x2b1a12 },
     { id: 'ranger', build: 'average', hair: 0x5a3a1a, name: 'Rookie Ranger', r: 0, shirt: 0x2fa3a0, pants: 0x5b4a3a, skin: 0xe0b48c, sleeve: 0x2fa3a0, hat: 'cap', hatC: 0xff8a3d, badge: 0xff8a3d },
     { id: 'moss', build: 'heavy', hair: 0x3f6a2a, name: 'Moss Golem', r: 1, shirt: 0x4f7a3a, pants: 0x3e2f22, skin: 0x6f9a4c, sleeve: 0x4f7a3a, hat: 'leaves', hatC: 0x8bc34a, unlock: 'tier:3' },
@@ -422,7 +424,7 @@ function passRewards() {
 const Profile = {
   d: {
     xp: 0, wins: 0, matches: 0, kills: 0, top10: 0, chests: 0, rp: 0, umbrella: false, coins: 0, owned: {},
-    eq: { outfit: 'rae', body: 'woman', backpack: 'ruck', pickaxe: 'pick', glider: 'sail', wrap: 'none', emote: 'groove', car: 'street' },
+    eq: { outfit: 'remy', body: 'woman', backpack: 'ruck', pickaxe: 'pick', glider: 'sail', wrap: 'none', emote: 'groove', car: 'street' },
     sens: 1, shadows: !IS_TOUCH, mode: 'solo', build: true, theme: 'greenvale', ranked: false, novaGiven: true,
     season: -1, seasonXp: 0, firstBonus: false, thankSeason: -1, ticketSeason: -1, bagSkin: 0, bagTool: 0, bagsFound: 0, passSeason: -1, passPick: -1, skinsPaid: true, keys: {}, gfxV: 2, perf: false,
   },
@@ -439,6 +441,7 @@ const Profile = {
         // El Grinch used to come with his Snowplow: players who have him keep it now that it is sold on its own
         if (this.d.owned['outfit:grinch']) this.d.owned['car:plow'] = true;
         if (this.d.eq.outfit === 'redline') this.d.eq.outfit = COS.outfit[0].id;   // Redline is deleted
+        if (!o.remyDef) { if (this.d.eq.outfit === 'rae') this.d.eq.outfit = 'remy'; this.d.remyDef = true; }   // Remy took over from Rookie Rae as the starting skin (once: Rae can still be picked)
         if (this.d.eq.outfit === 'lilcarti') this.d.eq.outfit = this.d.owned['outfit:nightwarden'] ? 'nightwarden' : 'rae';
         if (!o.skinsPaid) { for (const id of ['nova', 'tripy', 'uzi', 'week']) this.d.owned['outfit:' + id] = true; this.d.skinsPaid = true; this.save(); } }
     } catch (e) { /* storage unavailable */ }

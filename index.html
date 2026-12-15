@@ -1729,7 +1729,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1215-1630';
+const BUILD_ID = '1215-1638';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -1991,6 +1991,8 @@ const STYLES = {
 // ---------------------------------------------------------------- cosmetics (all original, all purely visual)
 const COS = {
   outfit: [
+    // the starting skin: Remy's detailed body (src/79o_remy.js); far away a plain body in his colours
+    { id: 'remy', build: 'average', hair: 0x4a3526, name: 'Remy', r: 0, shirt: 0x4a4a4c, pants: 0x8a887e, skin: 0xd19f8c, sleeve: 0xd19f8c, shoes: 0xe8e8ea, hat: 'none', personal: true },
     { id: 'rae', build: 'average', hair: 0x1a120c, name: 'Rookie Rae', r: 0, shirt: 0xe85d75, pants: 0x2c3e66, skin: 0x8d5a3b, sleeve: 0xf3f3f3, hat: 'bun', hatC: 0x2b1a12 },
     { id: 'ranger', build: 'average', hair: 0x5a3a1a, name: 'Rookie Ranger', r: 0, shirt: 0x2fa3a0, pants: 0x5b4a3a, skin: 0xe0b48c, sleeve: 0x2fa3a0, hat: 'cap', hatC: 0xff8a3d, badge: 0xff8a3d },
     { id: 'moss', build: 'heavy', hair: 0x3f6a2a, name: 'Moss Golem', r: 1, shirt: 0x4f7a3a, pants: 0x3e2f22, skin: 0x6f9a4c, sleeve: 0x4f7a3a, hat: 'leaves', hatC: 0x8bc34a, unlock: 'tier:3' },
@@ -2154,7 +2156,7 @@ function passRewards() {
 const Profile = {
   d: {
     xp: 0, wins: 0, matches: 0, kills: 0, top10: 0, chests: 0, rp: 0, umbrella: false, coins: 0, owned: {},
-    eq: { outfit: 'rae', body: 'woman', backpack: 'ruck', pickaxe: 'pick', glider: 'sail', wrap: 'none', emote: 'groove', car: 'street' },
+    eq: { outfit: 'remy', body: 'woman', backpack: 'ruck', pickaxe: 'pick', glider: 'sail', wrap: 'none', emote: 'groove', car: 'street' },
     sens: 1, shadows: !IS_TOUCH, mode: 'solo', build: true, theme: 'greenvale', ranked: false, novaGiven: true,
     season: -1, seasonXp: 0, firstBonus: false, thankSeason: -1, ticketSeason: -1, bagSkin: 0, bagTool: 0, bagsFound: 0, passSeason: -1, passPick: -1, skinsPaid: true, keys: {}, gfxV: 2, perf: false,
   },
@@ -2171,6 +2173,7 @@ const Profile = {
         // El Grinch used to come with his Snowplow: players who have him keep it now that it is sold on its own
         if (this.d.owned['outfit:grinch']) this.d.owned['car:plow'] = true;
         if (this.d.eq.outfit === 'redline') this.d.eq.outfit = COS.outfit[0].id;   // Redline is deleted
+        if (!o.remyDef) { if (this.d.eq.outfit === 'rae') this.d.eq.outfit = 'remy'; this.d.remyDef = true; }   // Remy took over from Rookie Rae as the starting skin (once: Rae can still be picked)
         if (this.d.eq.outfit === 'lilcarti') this.d.eq.outfit = this.d.owned['outfit:nightwarden'] ? 'nightwarden' : 'rae';
         if (!o.skinsPaid) { for (const id of ['nova', 'tripy', 'uzi', 'week']) this.d.owned['outfit:' + id] = true; this.d.skinsPaid = true; this.save(); } }
     } catch (e) { /* storage unavailable */ }
@@ -10170,7 +10173,7 @@ const CharModel = {
     else if (st.mxLand > 0 && a.onGround && !a.inWater && ExtraClips.ok('JumpDown_Land')) { full = 'JumpDown_Land'; showGun = !!gun; showPick = !it || it.kind === 'pick'; aim = gun; }   // landing a drop
     else if (a.inWater) { full = sp > 1 ? 'Swim_Fwd' : 'Swim_Idle'; ts = sp > 1 ? clamp(sp / 2.5, 0.7, 1.6) : 1; oy = sp > 1 ? -0.1 : -0.55; }
     else {
-      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else if (ExtraClips.dropping(R, a)) { base = 'JumpDown_Air'; ts = 0.35; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
+      if (!a.onGround) { if (a.longJ || a.winQ > 0) { base = 'Idle_A'; ts = 0.2; } else if (ExtraClips.dropping(R, a)) { base = 'JumpDown_Air'; ts = 0.35; } else if (st.mxJump && ExtraClips.ok('Jump_Mx')) { base = 'Jump_Mx'; ts = MX_JUMP_TS; } else base = 'Jump_air'; }   // a sprint-jump poses from a neutral stance (the jump clip throws the arms out sideways)
       else if ((st.landT || 0) > 0.14) { base = 'Idle_A'; ts = 0.2; }   // landing it: both feet down for a moment, then run on
       else if (sp > 0.6) {
         // legs lean toward the run direction (at most ~40 degrees); running backwards switches with hysteresis so it never flip-flops
@@ -10183,6 +10186,7 @@ const CharModel = {
         else if (sp < 8 && mxR) { base = 'Run_Mx'; ts = clamp(sp / MX_RUN_PACE, 0.9, 1.8); } else { base = 'Sprint'; ts = clamp(sp / 5.4, 0.8, 2.0); }
         if (rev) ts = -ts;
       }
+      else if (!R.bunny && ExtraClips.ok('Idle_Mx')) base = 'Idle_Mx';   // standing still: the uploaded idle (src/79n_mixclips.js)
       showGun = !!gun; showPick = !it || it.kind === 'pick'; showHeld = !gun && !showPick && !!held;
       aim = gun;
     }
@@ -10198,9 +10202,10 @@ const CharModel = {
     const once = full === 'ClimbUp_1m_RM' || full === 'Death_A' || full === 'JumpDown_Land' || full === 'HardLand'; if (full === 'Death_A') ts = 1.5;
     const mxSl = !full && st.mxSlash > 0 && gun && ExtraClips.ok('SwordAttack'), mxSlRe = mxSl && st.mxSlashNew; if (mxSl) st.mxSlashNew = false;   // a blade's swing (src/79n_mixclips.js)
     if (mxSl && sp < 1.5 && a.onGround) { base = 'SwordAttack'; ts = MX_SLASH_TS; }
+    const mxJRe = base === 'Jump_Mx' && st.mxJumpNew; if (base === 'Jump_Mx') st.mxJumpNew = false;   // (each jump starts the clip again)
     const mxRe = (full === 'JumpDown_Land' && st.mxLandNew) || (full === 'HardLand' && st.mxHardN !== a.hardN); if (full === 'JumpDown_Land') st.mxLandNew = false; if (full === 'HardLand') st.mxHardN = a.hardN;
     if (full) { this.play(R, L, full, { ts, once, restart: mxRe, fade: full === 'JumpDown_Land' || full === 'HardLand' ? 0.08 : 0.15 }); }
-    else this.play(R, L, base, { ts, once: base === 'JumpDown_Air' || base === 'SwordAttack', restart: base === 'SwordAttack' && mxSlRe, fade: base === 'Jump_air' || base === 'JumpDown_Air' || a.longJ ? 0.1 : 0.2 });
+    else this.play(R, L, base, { ts, once: base === 'JumpDown_Air' || base === 'SwordAttack' || base === 'Jump_Mx', restart: (base === 'SwordAttack' && mxSlRe) || mxJRe, fade: base === 'Jump_air' || base === 'Jump_Mx' || base === 'JumpDown_Air' || a.longJ ? 0.1 : 0.2 });
     if (L.act && !full) L.act.timeScale = ts;
     // ---- upper body
     if (full) { const ua = this.play(R, U, full, { ts, once, restart: mxRe, fade: 0.15 }); if (ua && L.act) ua.time = L.act.time; }
@@ -10466,6 +10471,7 @@ const CharModel = {
     SantaModel.sync(R, a);
     GrinchModel.sync(R, a);
     OperatorModel.sync(R, a);   // Night Operator (src/79m_operator.js)
+    RemyModel.sync(R, a);   // Remy, the starting skin (src/79o_remy.js)
     Guard.run('void gauntlets', () => VoidG.dress(R, a));   // gauntlets on both hands, Shadow Shroud see-through (src/86c_voidgauntlets.js)
   },
 };
@@ -11163,9 +11169,11 @@ const OperatorModel = Object.assign(Object.create(ElfModel), {
 // =====================================================================
 //  Uploaded Mixamo animations on the normal body (and every detailed body posed from it), made by
 //  tools/mixamo_clips.py into assets/anims.glb:
+//    Idle_Mx              standing still (BIG CHUNGUS keeps his own)
 //    Walk_Mx, Run_Mx      walking, and running at the normal pace (sprinting keeps the old Sprint clip)
 //    JumpDown_Air / _Land dropping from a height: the fall pose, then a crouching landing
-//    HitReact             a flinch on the upper body when hit
+//    Jump_Mx              a jump: knees tucked up in the air, legs down again to land
+//    HitReact             a flinch when hit
 //    Crawl_Low            crawling while knocked down
 //    DrawSword            pulling out a blade (the katana and other melee weapons)
 //    SwordAttack          a blade's swing: the whole body when standing, the upper body while moving
@@ -11173,7 +11181,8 @@ const OperatorModel = Object.assign(Object.create(ElfModel), {
 //  Until the file has loaded (or where it can't), the old clips play instead.
 // =====================================================================
 const MX_WALK_PACE = 1.44, MX_RUN_PACE = 4.5, MX_CRAWL_PACE = 0.65;   // m/s each clip covers at its own speed
-const MX_DROP_H = 2.2, MX_DROP_LAND = 0.47, MX_HIT_T = 0.55, MX_DRAW_T = 0.5, MX_SLASH_TS = 1.75;   // (the swing clip's 1.2 s, sped up to about 0.69 s)
+const MX_JUMP_TS = 1.1;   // (the jump clip's 0.67 s in the air, a little quicker)
+const MX_DROP_H = 2.2, MX_DROP_LAND = 0.47, MX_HIT_T = 0.73, MX_DRAW_T = 0.5, MX_SLASH_TS = 1.75;   // (the swing clip's 1.2 s, sped up to about 0.69 s)
 const ExtraClips = {
   state: 'idle', anims: null, added: false, url: 'assets/anims.glb',
   load() {
@@ -11196,7 +11205,7 @@ const ExtraClips = {
   track(R, a, dt) {
     if (!this.added) { if (this.state === 'idle') this.load(); return; }
     const st = R.st, air = !a.onGround && a.state === 'ground' && !a.inWater && !a.vehicle;
-    if (air) { if (!st.mxAir) { st.mxAir = true; st.mxTop = a.pos.y; } else st.mxTop = Math.max(st.mxTop, a.pos.y); }
+    if (air) { if (!st.mxAir) { st.mxAir = true; st.mxTop = a.pos.y; st.mxJump = a.vel.y > 1; st.mxJumpNew = st.mxJump; } else st.mxTop = Math.max(st.mxTop, a.pos.y); }
     else if (st.mxAir) { st.mxAir = false; if (a.alive && a.state === 'ground' && !a.inWater && st.mxTop - a.pos.y > MX_DROP_H && !a.longJ) { st.mxLand = MX_DROP_LAND; st.mxLandNew = true; } }
     st.mxLand = Math.max(0, (st.mxLand || 0) - dt);
     // hit: health or shield went down (works for players online too, whose numbers arrive from their games)
@@ -11214,6 +11223,30 @@ const ExtraClips = {
   // falling from a height (not a hop): the fall pose
   dropping(R, a) { const st = R.st; return this.ok('JumpDown_Air') && st.mxAir && a.vel.y < -4 && st.mxTop - a.pos.y > 1.2 && !a.longJ && !(a.winQ > 0); },
 };
+
+// =====================================================================
+//  Remy, the starting skin, with his own detailed body: a young man in a grey tank top, khaki shorts and white sneakers
+//  (assets/remy.glb, made by tools/remy_model.py from the uploaded Mixamo character). It works like the Night Operator's
+//  body (src/79m_operator.js): its bones copy the hidden normal body's every frame and its hands and feet reach for the
+//  normal body's, so it runs, builds, holds guns and dances like everyone else. His hair is a second piece whose
+//  see-through picture edges are cut out (alphaTest) so its strands don't show as solid cards.
+// =====================================================================
+const RemyModel = Object.assign(Object.create(ElfModel), {
+  state: 'idle', geos: [], key: 'remyBody', url: 'assets/remy.glb', height: 1.8, label: 'Remy', map: null,
+  alias: null, ownFeet: false, packScale: 0.95, packBack: 0.02, packDown: 0, hairMap: null,
+  wanted(R) { return !R.lite && R.outfitId === 'remy'; },
+  prepare(g) {
+    JuiceModel.prepare.call(this, g);
+    const meshes = []; g.scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
+    const h = meshes[1] && meshes[1].material && meshes[1].material.map; if (h) { h.encoding = THREE.LinearEncoding; this.hairMap = h; }
+  },
+  attach(R) {
+    JuiceModel.attach.call(this, R);
+    const J = R[this.key], hm = J.meshes[1]; if (!hm || !this.hairMap) return;
+    J.hairMat = new THREE.MeshLambertMaterial({ map: this.hairMap, alphaTest: 0.5, side: THREE.DoubleSide, skinning: true });
+    hm.material = J.hairMat; hm.castShadow = true;
+  },
+});
 
 // =====================================================================
 //  Cel-shaded characters: every character (players, bots, bosses and the detailed skins, in matches and in the
@@ -12325,7 +12358,7 @@ const Match = {
       else if (compiled && el > 2 && el < LOAD_MIN_S - 1 && Math.floor(el * 2) % 4 === 0) Guard.run('frame warm-up', () => { camera.position.set(player.pos.x, player.pos.y + 30, player.pos.z); camera.lookAt(0, 0, 0); renderer.render(scene, camera); });
       $('ldFill').style.width = Math.round(20 + 80 * k) + '%';
       $('ldMsg').textContent = msgs[Math.min(msgs.length - 1, Math.floor(k * msgs.length))];
-      const busy = [TraderModel, JuiceModel, OperatorModel, SkyBus, ExtraClips].some(m => m.state === 'loading');
+      const busy = [TraderModel, JuiceModel, OperatorModel, RemyModel, SkyBus, ExtraClips].some(m => m.state === 'loading');
       if (k >= 1 && (!busy || el > LOAD_MIN_S + 15)) { try { this.begin(); } catch (e) { console.error(e); $('ldMsg').textContent = 'Something went wrong while starting the match: ' + e.message; } return; }
       setTimeout(tick, 250);
     };
@@ -17694,6 +17727,7 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T18:30Z', kind: 'large', title: 'Meet Remy, the new starting skin', notes: ['Remy is the new skin everyone starts in: a detailed body in a grey tank top, khaki shorts and white sneakers. If you were in Rookie Rae, you are in Remy now (Rae is still in your Locker).', 'New animations for everyone: a new idle when standing still, a real jump with your knees tucked up, and a bigger flinch when you get hit.'] },
   { date: '2026-12-15T17:45Z', kind: 'small', title: 'Redline removed', notes: ['The Redline skin is gone from the game, along with his M4, his flying and his fast sprint.', 'If you were wearing him, you are back in the starting skin.'] },
   { date: '2026-12-15T17:10Z', kind: 'large', title: 'New moves: walk, run, landings, sword swings and a dance', notes: ['Characters walk and run with new animations, flinch when they are hit, crawl low when knocked down, and pull a blade out before using it.', 'Katana swings are a big leaping slam now.', 'Dropping from a height plays a falling pose and a crouching landing.', 'You can close your glider at any height with Space. Land with it shut and it is a hard landing: you crumple, lose 20 to 55 health and get up slowly. Big falls land hard too.', 'Emotes are back with one dance: press J (d-pad down on a controller) for Hip Hop.'] },
   { date: '2026-12-15T03:40Z', kind: 'small', title: 'New health and shield bars', notes: ['Health and shield now have slanted bars split into four parts, with icons and big numbers beside them, and a shine running along them.', 'At low health the bar turns red and its icon beats like a heart; a full shield glows.', 'The bars flash when you heal or shield up, and your shield shatters into pieces when it breaks.'] },

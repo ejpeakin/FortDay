@@ -1,9 +1,11 @@
 // =====================================================================
 //  Uploaded Mixamo animations on the normal body (and every detailed body posed from it), made by
 //  tools/mixamo_clips.py into assets/anims.glb:
+//    Idle_Mx              standing still (BIG CHUNGUS keeps his own)
 //    Walk_Mx, Run_Mx      walking, and running at the normal pace (sprinting keeps the old Sprint clip)
 //    JumpDown_Air / _Land dropping from a height: the fall pose, then a crouching landing
-//    HitReact             a flinch on the upper body when hit
+//    Jump_Mx              a jump: knees tucked up in the air, legs down again to land
+//    HitReact             a flinch when hit
 //    Crawl_Low            crawling while knocked down
 //    DrawSword            pulling out a blade (the katana and other melee weapons)
 //    SwordAttack          a blade's swing: the whole body when standing, the upper body while moving
@@ -11,7 +13,8 @@
 //  Until the file has loaded (or where it can't), the old clips play instead.
 // =====================================================================
 const MX_WALK_PACE = 1.44, MX_RUN_PACE = 4.5, MX_CRAWL_PACE = 0.65;   // m/s each clip covers at its own speed
-const MX_DROP_H = 2.2, MX_DROP_LAND = 0.47, MX_HIT_T = 0.55, MX_DRAW_T = 0.5, MX_SLASH_TS = 1.75;   // (the swing clip's 1.2 s, sped up to about 0.69 s)
+const MX_JUMP_TS = 1.1;   // (the jump clip's 0.67 s in the air, a little quicker)
+const MX_DROP_H = 2.2, MX_DROP_LAND = 0.47, MX_HIT_T = 0.73, MX_DRAW_T = 0.5, MX_SLASH_TS = 1.75;   // (the swing clip's 1.2 s, sped up to about 0.69 s)
 const ExtraClips = {
   state: 'idle', anims: null, added: false, url: 'assets/anims.glb',
   load() {
@@ -34,7 +37,7 @@ const ExtraClips = {
   track(R, a, dt) {
     if (!this.added) { if (this.state === 'idle') this.load(); return; }
     const st = R.st, air = !a.onGround && a.state === 'ground' && !a.inWater && !a.vehicle;
-    if (air) { if (!st.mxAir) { st.mxAir = true; st.mxTop = a.pos.y; } else st.mxTop = Math.max(st.mxTop, a.pos.y); }
+    if (air) { if (!st.mxAir) { st.mxAir = true; st.mxTop = a.pos.y; st.mxJump = a.vel.y > 1; st.mxJumpNew = st.mxJump; } else st.mxTop = Math.max(st.mxTop, a.pos.y); }
     else if (st.mxAir) { st.mxAir = false; if (a.alive && a.state === 'ground' && !a.inWater && st.mxTop - a.pos.y > MX_DROP_H && !a.longJ) { st.mxLand = MX_DROP_LAND; st.mxLandNew = true; } }
     st.mxLand = Math.max(0, (st.mxLand || 0) - dt);
     // hit: health or shield went down (works for players online too, whose numbers arrive from their games)
