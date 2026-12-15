@@ -64,10 +64,11 @@ const Storm = {
 // ---------------------------------------------------------------- the flying bus ("Sky Coach")
 // The Sky Coach: a blue bus slung under a blue airship.
 function buildBusModel() {
-  const g = new THREE.Group();
-  const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.userData.body = body;
+  let P = body;   // (the bus's own parts go in body, so SkyBus.dress can swap them for the detailed bus)
+  const add = (geo, mat, x, y, z, parent = P) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  // bus
+  // bus (a plain stand-in until the detailed one has loaded)
   add(B(3.4, 3.0, 11), lam(0x2a6fe0), 0, 0, 0);
   add(B(3.45, 0.9, 11.05), lam(0xfff1d6), 0, -0.8, 0);
   add(B(3.5, 0.9, 9.4), basic(0x1d2a3a), 0, 0.55, -0.4);
@@ -79,6 +80,7 @@ function buildBusModel() {
     add(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 12).rotateZ(Math.PI / 2), lam(0x18181c), sx * 1.5, -1.6, 3.4);
     add(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 12).rotateZ(Math.PI / 2), lam(0x18181c), sx * 1.5, -1.6, -3.4);
   }
+  P = g;
   // airship
   const ship = new THREE.Group(); ship.position.y = 10.2; g.add(ship);
   const sph = new THREE.SphereGeometry(1, 28, 18);
@@ -105,16 +107,38 @@ function buildBusModel() {
   add(B(2.2, 0.3, 9.5), lam(0x2a2a30), 0, 6.15, 0);
   return g;
 }
+// The Sky Coach's detailed bus: the uploaded coach bus, painted in Sky Coach blue by tools/skybus_model.py
+// (assets/skybus.glb). It takes the place of the plain stand-in under the airship once it has loaded.
+const SkyBus = {
+  state: 'idle', geo: null, mat: null,
+  load() {
+    if (this.state !== 'idle' || !THREE.GLTFLoader) return; this.state = 'loading';
+    new THREE.GLTFLoader().load('assets/skybus.glb', gl => {
+      let m = null; gl.scene.traverse(o => { if (!m && o.isMesh) m = o; });
+      if (!m) { this.state = 'failed'; return; }
+      this.geo = m.geometry; this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x1c2640 }); this.state = 'ready';   // (a little glow, like the airship's, so its blue shows in shade)
+    }, undefined, e => { this.state = 'failed'; console.warn('Sky Coach bus model failed to load', e); });
+  },
+  dress(g) {
+    const body = g.userData.body; if (!body || this.state !== 'ready') return;
+    for (const c of body.children.slice()) { body.remove(c); if (c.geometry) c.geometry.dispose(); }
+    const m = new THREE.Mesh(this.geo, this.mat); m.castShadow = true; body.add(m); g.userData.dressed = true;
+  },
+};
+// how high the Sky Coach flies (m): high above the clouds, so the skydive is long
+const BUS_ALT = 800;
 const Bus = {
   pos: new THREE.Vector3(), dir: new THREE.Vector3(1, 0, 0), start: new THREE.Vector3(), speed: 40, dur: 30, t: 0, mesh: null, active: false,
   init() {
     if (!this.mesh) { this.mesh = buildBusModel(); scene.add(this.mesh); }
+    SkyBus.load();
     const a = Math.random() * TAU; this.dir.set(Math.cos(a), 0, Math.sin(a));
     const off = rnd(-170, 170), px = -this.dir.z, pz = this.dir.x;
-    this.start.set(-this.dir.x * 730 + px * off, 450, -this.dir.z * 730 + pz * off);
+    this.start.set(-this.dir.x * 730 + px * off, BUS_ALT, -this.dir.z * 730 + pz * off);
     this.dur = 1460 / this.speed; this.t = 0; this.active = true; this.mesh.visible = true; this.update(0);
   },
   update(dt) {
+    if (this.mesh && !this.mesh.userData.dressed && SkyBus.state === 'ready') SkyBus.dress(this.mesh);   // (the detailed bus, once loaded)
     this.t += dt; this.pos.copy(this.start).addScaledVector(this.dir, this.speed * this.t);
     this.mesh.position.set(this.pos.x, this.pos.y + Math.sin(this.t * 1.3) * 0.6, this.pos.z);
     this.mesh.rotation.set(0, Math.atan2(this.dir.x, this.dir.z), Math.sin(this.t * 0.9) * 0.04);
@@ -285,7 +309,7 @@ const Match = {
       else if (compiled && el > 2 && el < LOAD_MIN_S - 1 && Math.floor(el * 2) % 4 === 0) Guard.run('frame warm-up', () => { camera.position.set(player.pos.x, player.pos.y + 30, player.pos.z); camera.lookAt(0, 0, 0); renderer.render(scene, camera); });
       $('ldFill').style.width = Math.round(20 + 80 * k) + '%';
       $('ldMsg').textContent = msgs[Math.min(msgs.length - 1, Math.floor(k * msgs.length))];
-      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel, OperatorModel].some(m => m.state === 'loading');
+      const busy = [RedlineM4, TraderModel, JuiceModel, RedlineModel, OperatorModel, SkyBus].some(m => m.state === 'loading');
       if (k >= 1 && (!busy || el > LOAD_MIN_S + 15)) { try { this.begin(); } catch (e) { console.error(e); $('ldMsg').textContent = 'Something went wrong while starting the match: ' + e.message; } return; }
       setTimeout(tick, 250);
     };

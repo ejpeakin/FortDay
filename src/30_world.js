@@ -142,11 +142,11 @@ function buildTerrain() {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals(); W.disp.push(g);
   const m = new THREE.Mesh(g, MAT.terrain); m.receiveShadow = true; W.group.add(m);
-  const wg = new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2); W.disp.push(wg);
+  const wg = new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2); W.disp.push(wg);
   waterMesh = new THREE.Mesh(wg, waterMaterial());
   waterMesh.position.y = W.waterY; waterMesh.renderOrder = 1; W.group.add(waterMesh);
   // sea floor past the edge of the terrain, so the open ocean has no square seam
-  const fg = new THREE.PlaneGeometry(5000, 5000).rotateX(-Math.PI / 2); W.disp.push(fg);
+  const fg = new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2); W.disp.push(fg);
   const floor = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ color: W.TC.deep })); floor.position.y = -12.3; W.group.add(floor);
 }
 
@@ -731,7 +731,7 @@ const LIGHT_WARM = new THREE.Color(0xffdcae), LIGHT_BOUNCE = new THREE.Color(0x7
 function applyTheme(th) {
   W.skyTop = new THREE.Color(th.skyTop); W.skyHor = new THREE.Color(th.skyHor); setSky(W.skyTop, W.skyHor);
   const fogC = new THREE.Color(th.fog).lerp(W.skyHor, th.night ? 0.25 : 0.55);
-  scene.fog = new THREE.Fog(fogC, th.fogNear, th.fogFar); scene.background = fogC.clone();
+  scene.fog = new THREE.Fog(fogC, th.fogNear, th.fogFar); scene.background = fogC.clone(); W.fogC = fogC.clone();
   const day = !th.night && th.style !== 'city';
   sun.color.setHex(th.sun); if (day) sun.color.lerp(LIGHT_WARM, 0.45); sun.intensity = th.sunI * (day ? 0.8 : 0.85);
   hemi.color.setHex(th.hemiS); if (day) hemi.color.lerp(_ltC.copy(W.skyTop).lerp(W.skyHor, 0.35), 0.5);

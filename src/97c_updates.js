@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T13:46Z', kind: 'small', title: 'Higher skydive and a new Sky Coach bus', notes: [
+    'The Sky Coach flies much higher (800 m, up from 450 m), so you drop through the clouds and the skydive lasts longer.',
+    'From up high you see the whole island below you: the haze and the view reach further the higher you are, and the sea no longer ends in a hard edge.',
+    'The Sky Coach carries a new, detailed coach bus in Sky Coach blue, with windows all round, a white roof, wheels and lights.',
+  ] },
   { date: '2026-12-15T03:53Z', kind: 'small', title: 'New camera view', notes: [
     'The camera now sits further behind you and a little higher, so you see your whole character just left of the middle of the screen, with more of the island ahead of you.',
   ] },

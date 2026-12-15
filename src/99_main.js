@@ -180,7 +180,12 @@ function step(now) {
     const inStorm = v && v.alive && Storm.state !== 'idle' && Storm.outside(v.pos.x, v.pos.z) && v.state !== 'bus';
     const fs = Perf.on ? 0.5 : 1;   // Performance Mode: closer fog, so far-away things are skipped
     scene.fog.near = lerp(inStorm ? 25 : th.fogNear * fs, 600 * fs, hk); scene.fog.far = lerp(inStorm ? 140 : th.fogFar * fs, Perf.on ? 1000 : 1500, hk);
-    scene.fog.color.setHex(inStorm ? 0x1e0a3c : th.fog);
+    if (inStorm) scene.fog.color.setHex(0x1e0a3c); else if (W.fogC) scene.fog.color.copy(W.fogC); else scene.fog.color.setHex(th.fog);   // (the horizon-coloured haze from applyTheme)
+    // very high up (the Sky Coach flies at BUS_ALT): the haze and the view reach further the higher you are, so the whole
+    // island shows below you instead of fading into the sky, and the sea doesn't end in a hard edge
+    const alt = Math.max(0, camera.position.y - 400);
+    if (!inStorm && alt > 0) { scene.fog.near += alt * 0.9; scene.fog.far = Math.min(scene.fog.far + alt * 1.7, 2400); }
+    const camFar = Math.max(1700, scene.fog.far + 120); if (Math.abs(camera.far - camFar) > 20) { camera.far = camFar; camera.updateProjectionMatrix(); }
     if (inStorm) { scene.fog.near = Math.min(scene.fog.near, 18); scene.fog.far = Math.min(scene.fog.far, 110); }
     if (hemi) hemi.intensity = th.hemiI * (inStorm ? 0.7 : 1) + Lightning.flash * 0.3 * Lightning.near;
   }
