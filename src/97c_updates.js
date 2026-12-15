@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T02:17Z', kind: 'small', title: 'Green ground again, finer ground', notes: [
+    'No more snow on the ground: the island is back to grass, sand, dirt and paths. The roofs keep their snow and snow still falls now and then for Christmas.',
+    'The grass ground is a more natural green that matches the new grass clumps, with fine blade and earth detail up close.',
+    'Shadows have softer edges (when Shadows are on and Graphics is not Fast).',
+  ] },
   { date: '2026-12-15T02:06Z', kind: 'small', title: 'Real grass on the ground', notes: [
     'The ground grass is now made of real-looking grass clumps (green blades with a touch of dry yellow), poking up through the snow and swaying in the wind.',
     'It is drawn as flat cards, so it costs about the same as the old grass.',

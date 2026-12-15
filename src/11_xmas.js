@@ -21,22 +21,19 @@ const Xmas = {
   // an item from the Christmas Takeover shop that can't be bought any more (owned ones stay yours)
   gone(it) { return !!(it && it.xmas && !this.live); },
 
-  // ---- the island in snow: same layout, heights, water level and seed; only colours change
+  // ---- the island at Christmas: a wintry sky and light, snow on the roofs; the ground keeps its own colours
   theme(th) {
     if (!this.live) return th;
     const n = th.night;
     return Object.assign({}, th, {
       skyTop: n ? 0x140d3c : 0x5873d0, skyHor: n ? 0x4a3a8c : 0xdcd6f6, fog: n ? 0x2c2660 : 0xd9def4,
       sun: n ? 0xc8b8ff : 0xfff0dc, hemiS: n ? 0x8a7ae0 : 0xdce6ff, hemiG: n ? 0x2a2450 : 0x8a93b8,
-      grass: n ? 0xc4cce4 : 0xf1f5fb, grass2: n ? 0xb4bed8 : 0xe2eaf5, sand: n ? 0xb8bccc : 0xe6e8ee, rock: 0x8f97a8,
-      snow: 0xffffff, plaza: n ? 0x5a5f78 : 0xc3ccda, water: 0x6fb8e0, xmas: true,
+      xmas: true,   // (the ground keeps its own grass, sand, rock and water colours: no snow on the ground)
     });
   },
   // the ground colours that come from the island's style (dry grass, dirt, forest floor, roads)
   tc(TC) {
-    if (!this.live) return;
-    const n = W.theme.night, C = h => new THREE.Color(h);
-    TC.dry = C(n ? 0xc8d0e6 : 0xf6f9ff); TC.dirt = C(n ? 0x8a90a8 : 0xc8d0dc); TC.floor = C(n ? 0xaab4d0 : 0xd8e2ee); TC.path = C(n ? 0x4a4e64 : 0xa8b2c4);
+    // (no snow on the ground any more: dry grass, dirt, forest floor and roads keep their own colours)
   },
   // swap the style's nature colours (grass tufts, bushes, flowers, moss on rocks, clouds) for frosty ones, or put them back
   _nat0: {},
@@ -44,7 +41,7 @@ const Xmas = {
     if (!this._nat0[style]) this._nat0[style] = NAT[style];
     const o = this._nat0[style];
     NAT[style] = !this.live ? o : Object.assign({}, o, {
-      path: 0xa8b2c4, dirt: 0xc8d0dc, dry: 0xf2f6fc, moss: 0xffffff, tuft: [0xe8eef8, 0xd6e2ef, 0xf6f9fd], bush: [0x2f6a4a, 0x3a7a52, 0x285e42],
+      bush: [0x2f6a4a, 0x3a7a52, 0x285e42],   // (the ground's own path, dirt, dry grass, moss and tufts: no snow on the ground)
       berry: 0xd8202e, flowers: [0xd8202e, 0xffffff, 0xffd84a, 0x2f9a5a], cloud: o.glow ? 0x5a4a8a : 0xeef0fa, motes: 0xffffff,
     });
     return NAT[style];

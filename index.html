@@ -1697,7 +1697,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1215-0202';
+const BUILD_ID = '1215-0213';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -2325,22 +2325,19 @@ const Xmas = {
   // an item from the Christmas Takeover shop that can't be bought any more (owned ones stay yours)
   gone(it) { return !!(it && it.xmas && !this.live); },
 
-  // ---- the island in snow: same layout, heights, water level and seed; only colours change
+  // ---- the island at Christmas: a wintry sky and light, snow on the roofs; the ground keeps its own colours
   theme(th) {
     if (!this.live) return th;
     const n = th.night;
     return Object.assign({}, th, {
       skyTop: n ? 0x140d3c : 0x5873d0, skyHor: n ? 0x4a3a8c : 0xdcd6f6, fog: n ? 0x2c2660 : 0xd9def4,
       sun: n ? 0xc8b8ff : 0xfff0dc, hemiS: n ? 0x8a7ae0 : 0xdce6ff, hemiG: n ? 0x2a2450 : 0x8a93b8,
-      grass: n ? 0xc4cce4 : 0xf1f5fb, grass2: n ? 0xb4bed8 : 0xe2eaf5, sand: n ? 0xb8bccc : 0xe6e8ee, rock: 0x8f97a8,
-      snow: 0xffffff, plaza: n ? 0x5a5f78 : 0xc3ccda, water: 0x6fb8e0, xmas: true,
+      xmas: true,   // (the ground keeps its own grass, sand, rock and water colours: no snow on the ground)
     });
   },
   // the ground colours that come from the island's style (dry grass, dirt, forest floor, roads)
   tc(TC) {
-    if (!this.live) return;
-    const n = W.theme.night, C = h => new THREE.Color(h);
-    TC.dry = C(n ? 0xc8d0e6 : 0xf6f9ff); TC.dirt = C(n ? 0x8a90a8 : 0xc8d0dc); TC.floor = C(n ? 0xaab4d0 : 0xd8e2ee); TC.path = C(n ? 0x4a4e64 : 0xa8b2c4);
+    // (no snow on the ground any more: dry grass, dirt, forest floor and roads keep their own colours)
   },
   // swap the style's nature colours (grass tufts, bushes, flowers, moss on rocks, clouds) for frosty ones, or put them back
   _nat0: {},
@@ -2348,7 +2345,7 @@ const Xmas = {
     if (!this._nat0[style]) this._nat0[style] = NAT[style];
     const o = this._nat0[style];
     NAT[style] = !this.live ? o : Object.assign({}, o, {
-      path: 0xa8b2c4, dirt: 0xc8d0dc, dry: 0xf2f6fc, moss: 0xffffff, tuft: [0xe8eef8, 0xd6e2ef, 0xf6f9fd], bush: [0x2f6a4a, 0x3a7a52, 0x285e42],
+      bush: [0x2f6a4a, 0x3a7a52, 0x285e42],   // (the ground's own path, dirt, dry grass, moss and tufts: no snow on the ground)
       berry: 0xd8202e, flowers: [0xd8202e, 0xffffff, 0xffd84a, 0x2f9a5a], cloud: o.glow ? 0x5a4a8a : 0xeef0fa, motes: 0xffffff,
     });
     return NAT[style];
@@ -2559,7 +2556,7 @@ function initEngine() {
   GFX.apply();
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); checkGL(); });
   canvas.addEventListener('webglcontextrestored', () => { const el = document.getElementById('problemBar'); if (el && el.dataset.gl) el.remove(); });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = GFX.fast ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;   // (soft-edged shadows unless Graphics is Fast)
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1700);
   hemi = new THREE.HemisphereLight(0xffffff, 0x445533, 0.6); scene.add(hemi);
@@ -2597,12 +2594,27 @@ function initEngine() {
   MAT.ghostLineBad = new THREE.LineBasicMaterial({ color: 0xff8a94, transparent: true, opacity: 0.95, depthWrite: false });
   MAT.batch = new THREE.MeshLambertMaterial({ vertexColors: true });
   MAT.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
-  // ground: vertex colours times a fine grain texture, so it reads as earth up close instead of flat paint
-  { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), im = g.createImageData(256, 256), r = mulberry32(99);
-    for (let i = 0; i < 256 * 256; i++) { const v = 205 + r() * 50 - (r() < 0.06 ? 38 : 0) + (r() < 0.04 ? 14 : 0); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = Math.min(255, v); im.data[i * 4 + 3] = 255; }
-    g.putImageData(im, 0, 0); g.globalAlpha = 0.5; g.drawImage(c, 0, 0, 128, 128, 0, 0, 256, 256); g.globalAlpha = 1;
+  // ground: vertex colours times a grey pattern drawn here (grain, earth specks and thousands of tiny blade strokes), so it
+  // reads as a lawn or earth up close instead of flat paint. The shader also reads the pattern at a second, larger
+  // scale, so its repeats don't show across a field.
+  { const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), r = mulberry32(99);
+    for (let i = 0; i < S * S; i++) { const v = 208 + r() * 40 - (r() < 0.05 ? 34 : 0) + (r() < 0.03 ? 12 : 0); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = Math.min(255, v); im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    const wrap = (f) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };   // draws across the edges so the pattern tiles
+    for (let k = 0; k < 40; k++) { const x = r() * S, y = r() * S, rad = 20 + r() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rad), d = r() < 0.5; gr.addColorStop(0, d ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.10)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); wrap(() => { g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }); }
+    g.lineCap = 'round';
+    for (let k = 0; k < 9000; k++) {
+      const x = r() * S, y = r() * S, a = r() * Math.PI * 2, L = 3 + r() * 7, sh = r(), col = sh < 0.55 ? 'rgba(40,40,40,' + (0.07 + r() * 0.12) + ')' : 'rgba(255,255,255,' + (0.06 + r() * 0.1) + ')';
+      g.strokeStyle = col; g.lineWidth = 0.8 + r() * 0.9; const bx = Math.cos(a) * L, by = Math.sin(a) * L, cx = -by * 0.25 * (r() - 0.5);
+      if (x < 12 || y < 12 || x > S - 12 || y > S - 12) wrap(() => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + bx / 2 + cx, y + by / 2 - cx, x + bx, y + by); g.stroke(); });
+      else { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + bx / 2 + cx, y + by / 2 - cx, x + bx, y + by); g.stroke(); }
+    }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-    MAT.terrain = new THREE.MeshLambertMaterial({ vertexColors: true, map: t }); }
+    MAT.terrain = new THREE.MeshLambertMaterial({ vertexColors: true, map: t });
+    MAT.terrain.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+        vec4 tFine = texture2D(map, vUv), tWide = texture2D(map, vUv * 0.137 + vec2(0.31, 0.77));
+        diffuseColor.rgb *= tFine.rgb * (0.82 + 0.3 * tWide.r);
+      #endif`); }; }
   MAT.beam = {}; for (let r = 0; r < RARITY.length; r++) MAT.beam[r] = new THREE.MeshBasicMaterial({ color: RARITY[r].hex, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending });
 
   const S2 = Math.hypot(T, TH);   // build pieces follow the tile size in 70_build.js
@@ -2877,6 +2889,7 @@ function computeHeights() {
 }
 
 // Colour of a patch of ground. Returns its class: 0 water, 1 sand, 2 grass, 3 rock, 4 plaza, 5 snow.
+const TERRAIN_OLIVE = new THREE.Color(0x7a873c);
 function terrainColor(x, h, z, ny, out) {
   const th = W.theme, TC = W.TC, wy = W.waterY, n = W.noise; let cls = 2;
   if (h < wy - 0.15) { cls = 0; out.copy(TC.under).lerp(TC.deep, clamp((wy - h - 1.5) / 8, 0, 1)); }
@@ -2891,6 +2904,7 @@ function terrainColor(x, h, z, ny, out) {
     if (h < wy + 2.6) out.lerp(TC.sand, smooth(wy + 2.6, wy + 1.1, h) * 0.65);
     if (ny < 0.85) out.lerp(TC.rock, smooth(0.85, 0.74, ny) * 0.6);
     if (th.snowLine && h > th.snowLine - 7) out.lerp(TC.snow, smooth(th.snowLine - 7, th.snowLine, h) * 0.5);
+    if (th.style === 'town' || th.style === 'flood' || th.style === 'temple') out.lerp(TERRAIN_OLIVE, 0.5);   // a more natural green, matching the grass clumps
   }
   if (h >= wy - 1) for (const p of W.sites) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < (p.r + 4) * (p.r + 4)) { out.copy(TC.plaza); cls = 4; break; } }
   if (cls === 2 || cls === 1 || cls === 3) { const pd = pathDist(x, z); if (pd < 6.5) out.lerp(TC.path, smooth(6.5, 1.5, pd) * 0.5); }
@@ -18620,6 +18634,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T02:17Z', kind: 'small', title: 'Green ground again, finer ground', notes: [
+    'No more snow on the ground: the island is back to grass, sand, dirt and paths. The roofs keep their snow and snow still falls now and then for Christmas.',
+    'The grass ground is a more natural green that matches the new grass clumps, with fine blade and earth detail up close.',
+    'Shadows have softer edges (when Shadows are on and Graphics is not Fast).',
+  ] },
   { date: '2026-12-15T02:06Z', kind: 'small', title: 'Real grass on the ground', notes: [
     'The ground grass is now made of real-looking grass clumps (green blades with a touch of dry yellow), poking up through the snow and swaying in the wind.',
     'It is drawn as flat cards, so it costs about the same as the old grass.',

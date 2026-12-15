@@ -102,7 +102,7 @@ function initEngine() {
   GFX.apply();
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); checkGL(); });
   canvas.addEventListener('webglcontextrestored', () => { const el = document.getElementById('problemBar'); if (el && el.dataset.gl) el.remove(); });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = GFX.fast ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;   // (soft-edged shadows unless Graphics is Fast)
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1700);
   hemi = new THREE.HemisphereLight(0xffffff, 0x445533, 0.6); scene.add(hemi);
@@ -140,12 +140,27 @@ function initEngine() {
   MAT.ghostLineBad = new THREE.LineBasicMaterial({ color: 0xff8a94, transparent: true, opacity: 0.95, depthWrite: false });
   MAT.batch = new THREE.MeshLambertMaterial({ vertexColors: true });
   MAT.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
-  // ground: vertex colours times a fine grain texture, so it reads as earth up close instead of flat paint
-  { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), im = g.createImageData(256, 256), r = mulberry32(99);
-    for (let i = 0; i < 256 * 256; i++) { const v = 205 + r() * 50 - (r() < 0.06 ? 38 : 0) + (r() < 0.04 ? 14 : 0); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = Math.min(255, v); im.data[i * 4 + 3] = 255; }
-    g.putImageData(im, 0, 0); g.globalAlpha = 0.5; g.drawImage(c, 0, 0, 128, 128, 0, 0, 256, 256); g.globalAlpha = 1;
+  // ground: vertex colours times a grey pattern drawn here (grain, earth specks and thousands of tiny blade strokes), so it
+  // reads as a lawn or earth up close instead of flat paint. The shader also reads the pattern at a second, larger
+  // scale, so its repeats don't show across a field.
+  { const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), r = mulberry32(99);
+    for (let i = 0; i < S * S; i++) { const v = 208 + r() * 40 - (r() < 0.05 ? 34 : 0) + (r() < 0.03 ? 12 : 0); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = Math.min(255, v); im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    const wrap = (f) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };   // draws across the edges so the pattern tiles
+    for (let k = 0; k < 40; k++) { const x = r() * S, y = r() * S, rad = 20 + r() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rad), d = r() < 0.5; gr.addColorStop(0, d ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.10)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); wrap(() => { g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }); }
+    g.lineCap = 'round';
+    for (let k = 0; k < 9000; k++) {
+      const x = r() * S, y = r() * S, a = r() * Math.PI * 2, L = 3 + r() * 7, sh = r(), col = sh < 0.55 ? 'rgba(40,40,40,' + (0.07 + r() * 0.12) + ')' : 'rgba(255,255,255,' + (0.06 + r() * 0.1) + ')';
+      g.strokeStyle = col; g.lineWidth = 0.8 + r() * 0.9; const bx = Math.cos(a) * L, by = Math.sin(a) * L, cx = -by * 0.25 * (r() - 0.5);
+      if (x < 12 || y < 12 || x > S - 12 || y > S - 12) wrap(() => { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + bx / 2 + cx, y + by / 2 - cx, x + bx, y + by); g.stroke(); });
+      else { g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + bx / 2 + cx, y + by / 2 - cx, x + bx, y + by); g.stroke(); }
+    }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
-    MAT.terrain = new THREE.MeshLambertMaterial({ vertexColors: true, map: t }); }
+    MAT.terrain = new THREE.MeshLambertMaterial({ vertexColors: true, map: t });
+    MAT.terrain.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+        vec4 tFine = texture2D(map, vUv), tWide = texture2D(map, vUv * 0.137 + vec2(0.31, 0.77));
+        diffuseColor.rgb *= tFine.rgb * (0.82 + 0.3 * tWide.r);
+      #endif`); }; }
   MAT.beam = {}; for (let r = 0; r < RARITY.length; r++) MAT.beam[r] = new THREE.MeshBasicMaterial({ color: RARITY[r].hex, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending });
 
   const S2 = Math.hypot(T, TH);   // build pieces follow the tile size in 70_build.js

@@ -98,6 +98,7 @@ function computeHeights() {
 }
 
 // Colour of a patch of ground. Returns its class: 0 water, 1 sand, 2 grass, 3 rock, 4 plaza, 5 snow.
+const TERRAIN_OLIVE = new THREE.Color(0x7a873c);
 function terrainColor(x, h, z, ny, out) {
   const th = W.theme, TC = W.TC, wy = W.waterY, n = W.noise; let cls = 2;
   if (h < wy - 0.15) { cls = 0; out.copy(TC.under).lerp(TC.deep, clamp((wy - h - 1.5) / 8, 0, 1)); }
@@ -112,6 +113,7 @@ function terrainColor(x, h, z, ny, out) {
     if (h < wy + 2.6) out.lerp(TC.sand, smooth(wy + 2.6, wy + 1.1, h) * 0.65);
     if (ny < 0.85) out.lerp(TC.rock, smooth(0.85, 0.74, ny) * 0.6);
     if (th.snowLine && h > th.snowLine - 7) out.lerp(TC.snow, smooth(th.snowLine - 7, th.snowLine, h) * 0.5);
+    if (th.style === 'town' || th.style === 'flood' || th.style === 'temple') out.lerp(TERRAIN_OLIVE, 0.5);   // a more natural green, matching the grass clumps
   }
   if (h >= wy - 1) for (const p of W.sites) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < (p.r + 4) * (p.r + 4)) { out.copy(TC.plaza); cls = 4; break; } }
   if (cls === 2 || cls === 1 || cls === 3) { const pd = pathDist(x, z); if (pd < 6.5) out.lerp(TC.path, smooth(6.5, 1.5, pd) * 0.5); }
