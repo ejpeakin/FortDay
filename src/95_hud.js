@@ -85,6 +85,16 @@ const HUD = {
     this.lastV = v;
     const txt = (id, s) => { if (this.last[id] !== s) { const had = this.last[id] != null; this.last[id] = s; const el = $(id); el.textContent = s; if (had && HUD_POP.includes(id)) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } } };
     set('hpFill', v.hp / v.maxHp * 100); txt('hpTxt', Math.ceil(v.hp)); set('shFill', v.shield); txt('shTxt', Math.ceil(v.shield) + (!Match.build && v.over > 0.5 ? ' +' + Math.ceil(v.over) : ''));
+    // the bars' moods: red heartbeat at low health, glow at full shield, a flash when healed, shards when the shield breaks
+    { const hpP = v.hp / v.maxHp, sh = v.shield, k = (hpP <= 0.3 && v.hp > 0 ? 'L' : '') + (sh >= 99.5 ? 'F' : '') + (sh <= 0.5 ? 'E' : '');
+      if (this.last.vk !== k) { this.last.vk = k; $('hpRow').classList.toggle('low', k.includes('L')); $('shRow').classList.toggle('full', k.includes('F')); $('shRow').classList.toggle('empty', k.includes('E')); }
+      const flash = (id, c) => { const el = $(id); el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+      if (this.vWho === v) {
+        if (v.hp > this.vHp + 0.5) flash('hpRow', 'gain');
+        if (sh > this.vSh + 0.5) flash('shRow', 'gain');
+        if (this.vSh > 0.5 && sh <= 0.5) { flash('shRow', 'brk'); if (v === player) Sfx.tone(1500, 0.2, 'triangle', 0.07, -1100); }
+      }
+      this.vWho = v; this.vHp = v.hp; this.vSh = sh; }
     // hotbar + ammo
     const it = v.inv[v.slot];
     for (let i = 0; i < 6; i++) this.setSlot(i, v.inv[i], i === v.slot && !Build.active);

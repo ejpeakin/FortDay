@@ -528,12 +528,54 @@ body.touch #chatHint,body.pad #chatHint{display:none}
 #bossbar .bn{font-family:var(--f-display);font-weight:800;font-size:17px;color:var(--r5);text-shadow:0 2px 0 #000}
 #bossbar .bb{height:10px;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden;margin-top:4px;border:1px solid rgba(255,224,102,.5)}
 #bossbar .bb i{display:block;height:100%;background:linear-gradient(90deg,#ff7a2f,var(--r5))}
-#vitals{position:absolute;left:max(18px,var(--sl));bottom:calc(18px + var(--sb));width:min(320px,40vw);display:flex;flex-direction:column;gap:4px}
-.vbar{position:relative;height:16px;border-radius:5px;background:rgba(5,14,36,.7);overflow:hidden;border:1px solid rgba(255,255,255,.15)}
-.vbar i{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .12s}
-.vbar s{position:absolute;left:0;top:0;bottom:0;width:100%;background:rgba(255,255,255,.75);transition:width .55s cubic-bezier(.4,0,.2,1)}
+#vitals{position:absolute;left:max(22px,var(--sl));bottom:calc(18px + var(--sb));width:min(340px,42vw);display:flex;flex-direction:column;gap:6px}
+.vrow{position:relative;display:flex;align-items:center;gap:7px}
+.vic{flex:none;width:28px;height:28px;display:grid;place-items:center;transform:skewX(-12deg);border-radius:7px;border:2px solid rgba(255,255,255,.92);box-shadow:0 3px 0 rgba(0,0,0,.45);background:linear-gradient(160deg,#2b62c4,#0b1d48)}
+.vic svg{width:18px;height:18px;transform:skewX(12deg);filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+.vrow.hp .vic{background:linear-gradient(160deg,#36a94a,#0d3d18)}
+.vnum{flex:none;min-width:40px;font-family:var(--f-display);font-weight:900;font-style:italic;font-size:21px;line-height:1;text-align:right;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.65),0 0 10px rgba(0,0,0,.35);white-space:nowrap}
+.vbar{position:relative;flex:1;height:18px;border-radius:3px;transform:skewX(-14deg);background:rgba(5,14,36,.78);overflow:hidden;border:2px solid rgba(255,255,255,.9);box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 0 0 1px rgba(0,0,0,.55)}
+.vbar::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 2px),rgba(5,14,36,.9) calc(25% - 2px) 25%)}
+.vbar i{position:absolute;left:0;top:0;bottom:0;width:100%;overflow:hidden;transition:width .12s;background-size:100% 100%,24px 24px;animation:vFlow 1.4s linear infinite}
+.vbar i::after{content:'';position:absolute;top:0;bottom:0;left:-45%;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:vShine 3.2s ease-in-out infinite}
+.vbar s{position:absolute;left:0;top:0;bottom:0;width:100%;background:rgba(255,255,255,.8);transition:width .55s cubic-bezier(.4,0,.2,1)}
+.vbar.sh i{background-image:linear-gradient(180deg,#b8e6ff 0,#5ab9ff 42%,#1f7ee8 58%,#2a64d0 100%),repeating-linear-gradient(-45deg,rgba(255,255,255,.14) 0 6px,transparent 6px 12px)}
+.vbar.hp i{background-image:linear-gradient(180deg,#c4ffc8 0,#6be27a 42%,#2fb045 58%,#2a9a3e 100%),repeating-linear-gradient(-45deg,rgba(255,255,255,.12) 0 6px,transparent 6px 12px)}
+@keyframes vFlow{to{background-position:0 0,24px 0}}
+@keyframes vShine{0%,55%{left:-45%}100%{left:115%}}
 .vbar.hit{animation:barHit .35s ease-out}
-@keyframes barHit{0%{box-shadow:0 0 0 2px rgba(255,70,70,.9),0 0 12px rgba(255,60,60,.7)}100%{box-shadow:0 0 0 0 rgba(255,70,70,0)}}
+@keyframes barHit{0%{transform:skewX(-14deg) translateX(-4px);box-shadow:0 0 0 2px rgba(255,70,70,.95),0 0 14px rgba(255,60,60,.8)}25%{transform:skewX(-14deg) translateX(4px)}50%{transform:skewX(-14deg) translateX(-2px)}100%{transform:skewX(-14deg);box-shadow:0 3px 0 rgba(0,0,0,.4)}}
+.vrow.hp.low .vbar.hp i{background-image:linear-gradient(180deg,#ffc0b0 0,#ff6a50 42%,#e0342a 58%,#c42a22 100%),repeating-linear-gradient(-45deg,rgba(255,255,255,.14) 0 6px,transparent 6px 12px)}
+.vrow.hp.low .vbar{animation:vLow .8s ease-in-out infinite}
+.vrow.hp.low .vic{background:linear-gradient(160deg,#e0483a,#5a0e0a);animation:vBeat .8s ease-in-out infinite}
+.vrow.hp.low .vnum{color:#ffb0a4}
+@keyframes vLow{50%{box-shadow:0 0 0 2px rgba(255,60,50,.85),0 0 16px rgba(255,40,30,.75)}}
+@keyframes vBeat{0%,100%{transform:skewX(-12deg) scale(1)}15%{transform:skewX(-12deg) scale(1.18)}30%{transform:skewX(-12deg) scale(1)}45%{transform:skewX(-12deg) scale(1.1)}}
+.vrow.sh.full .vbar{box-shadow:0 3px 0 rgba(0,0,0,.4),0 0 12px rgba(90,185,255,.75)}
+.vrow.sh.full .vic{box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 12px rgba(90,185,255,.9)}
+.vrow.sh.empty .vic{filter:grayscale(.8) brightness(.7)}
+.vrow.sh.empty .vnum{color:#9fb0c8}
+.vrow.gain .vbar{animation:vGain .5s ease-out}
+.vrow.gain .vic{animation:vPop .4s cubic-bezier(.2,1.6,.4,1)}
+.vrow.sh.gain .vbar{--gc:rgba(120,200,255,.95)}
+.vrow.hp.gain .vbar{--gc:rgba(130,255,140,.95)}
+@keyframes vGain{0%{box-shadow:0 0 0 3px var(--gc),0 0 22px var(--gc);filter:brightness(1.6)}100%{filter:none}}
+@keyframes vPop{0%{transform:skewX(-12deg) scale(1.35)}100%{transform:skewX(-12deg) scale(1)}}
+.vshards{position:absolute;left:96px;right:0;top:50%;height:0;pointer-events:none}
+.vshards i{position:absolute;left:var(--x);top:-5px;width:9px;height:9px;opacity:0;background:linear-gradient(135deg,#e8f6ff,#3aa8ff);clip-path:polygon(50% 0,100% 60%,30% 100%,0 40%)}
+.vshards i:nth-child(1){--x:6%;--dx:-26px;--dy:-34px;--r:-140deg}.vshards i:nth-child(2){--x:18%;--dx:-8px;--dy:-42px;--r:200deg}
+.vshards i:nth-child(3){--x:31%;--dx:10px;--dy:-30px;--r:-90deg}.vshards i:nth-child(4){--x:44%;--dx:-4px;--dy:28px;--r:160deg}
+.vshards i:nth-child(5){--x:57%;--dx:16px;--dy:-38px;--r:-220deg}.vshards i:nth-child(6){--x:69%;--dx:6px;--dy:30px;--r:120deg}
+.vshards i:nth-child(7){--x:82%;--dx:24px;--dy:-26px;--r:-170deg}.vshards i:nth-child(8){--x:94%;--dx:34px;--dy:18px;--r:240deg}
+.vrow.brk .vshards i{animation:vShard .6s cubic-bezier(.2,.7,.4,1) forwards}
+.vrow.brk .vbar{animation:vBrk .45s ease-out}
+@keyframes vShard{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.5)}}
+@keyframes vBrk{0%{background:rgba(180,225,255,.9);transform:skewX(-14deg) scale(1.06)}100%{transform:skewX(-14deg)}}
+.vbar.st{flex:none;height:7px;margin-left:77px;border-width:1px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.vbar.st::after{display:none}
+.vbar.st i{background:linear-gradient(90deg,#ffd23a,#ffb02e);transition:width .08s;animation:none}
+.vbar.st i::after{display:none}
+.vbar.st.tired i{background:linear-gradient(90deg,#ff6a4a,#d8402a)}
 .pop{animation:numPop .28s cubic-bezier(.2,1.6,.4,1)}
 @keyframes numPop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 #magTxt,#elimN,#aliveN{display:inline-block}
@@ -543,14 +585,6 @@ body.touch #chatHint,body.pad #chatHint{display:none}
 @keyframes stormPulse{50%{color:#e9b8ff;text-shadow:0 0 8px rgba(200,120,255,.9)}}
 .tpop{animation:toastPop .3s cubic-bezier(.2,1.5,.4,1)}
 @keyframes toastPop{0%{transform:translateX(-50%) translateY(10px) scale(.9)}100%{transform:translateX(-50%)}}
-.vbar b{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
-.vbar.sh i{background:linear-gradient(180deg,#6cc4ff,var(--shield))}
-.vbar.hp i{background:linear-gradient(180deg,#8ff09a,var(--hp))}
-.vbar.ov{height:7px}
-.vbar.st{height:7px}
-.vbar.st i{background:linear-gradient(90deg,#ffd23a,#ffb02e);transition:width .08s}
-.vbar.st.tired i{background:linear-gradient(90deg,#ff6a4a,#d8402a)}
-.vbar.ov i{background:linear-gradient(90deg,#c7e6ff,var(--over))}
 #hotbar{position:absolute;right:max(14px,var(--sr));bottom:calc(18px + var(--sb));display:flex;gap:5px}
 .slot{position:relative;width:66px;height:62px;border-radius:10px;border:2px solid rgba(255,255,255,.18);background:rgba(5,14,36,.62);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:3px;box-sizing:border-box;overflow:hidden;pointer-events:auto}
 .slot.r{background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 75%,#fff 5%),color-mix(in srgb,var(--rc) 50%,#000 45%))}
@@ -733,7 +767,8 @@ body.touch #chatHint,body.pad #chatHint{display:none}
   .logo{font-size:24px}
   #mapbox{width:132px}
   #minimap{width:132px;height:132px}
-  #vitals{width:min(240px,50vw);left:max(14px,var(--sl));transform:none;bottom:calc(70px + var(--sb))}
+  #vitals{width:min(250px,54vw);left:max(16px,var(--sl));transform:none;bottom:calc(70px + var(--sb))}
+  .vic{width:22px;height:22px}.vic svg{width:14px;height:14px}.vnum{font-size:17px;min-width:32px}.vbar{height:14px}.vbar.st{margin-left:65px}.vshards{left:80px}
   #hotbar{gap:3px}
   .slot{width:44px;height:44px}
   .slot .ic{font-size:9px}
