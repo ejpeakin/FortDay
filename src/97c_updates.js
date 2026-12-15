@@ -19,6 +19,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T01:31Z', kind: 'small', title: 'Smoother frame rate', notes: [
+    'The island now draws far fewer shapes each frame (about a third of before), so matches should run smoother, especially on slower computers.',
+    'Faraway cabins are drawn as simple snowy log huts, and cabins behind you are not drawn at all.',
+    'Faraway trees and rocks use lighter versions. Up close everything looks the same as before.',
+  ] },
   { date: '2026-12-14T20:34Z', kind: 'small', title: 'New loading screen', notes: [
     'Matches now load on a brand new FortDay loading screen.',
     'Loading takes about 15 seconds: the game uses that time to get the island, skins and guns fully ready, so the match runs smoother from the very first second.',

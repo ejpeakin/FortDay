@@ -8,6 +8,7 @@
 //  buildHouse (src/30_world.js); this file only draws the cabins. All of them share a few instanced meshes:
 //  a detailed look near you and a lighter one further off, swapped a few times a second.
 // =====================================================================
+const _cabFr = new THREE.Frustum(), _cabPM = new THREE.Matrix4(), _cabSp = new THREE.Sphere();
 const Cabins = {
   KY: 6.6,       // metres per unit of height: the walls are about 4 m tall, the ridge about 5 m
   list: [], sets: null, _geo: null, _mat: null, t: 0,
@@ -21,7 +22,7 @@ const Cabins = {
     this.list.push({ m, x: cx, y: fy, z: cz, r: Math.max(along, across), dead: false });
     return this.list.length - 1;
   },
-  hide(i) { const c = this.list[i]; if (c) { c.dead = true; this.t = 0; } },
+  hide(i) { const c = this.list[i]; if (c) { c.dead = true; c.lv = -1; this.t = 0; } },
   geo() {
     if (this._geo) return this._geo;
     const bin = atob(CABIN_B64), u8 = new Uint8Array(bin.length);
@@ -49,7 +50,22 @@ const Cabins = {
       g.computeBoundingSphere(); return g;
     };
     const look = L => { const o = {}; for (const k in CABIN_MODEL[L]) o[k] = part(CABIN_MODEL[L][k]); if (o.glass) { Object.assign(o, CabinWin.splitGlass(o.glass)); delete o.glass; } return o; };   // (one pane per window, so a broken one can go: src/34k_cabinwindows.js)
-    return (this._geo = { near: look('near'), far: look('far') });
+    return (this._geo = { near: look('near'), far: look('far'), dist: this.distLook() });
+  },
+  // the look for cabins far off: a plain log box with gable ends and a snowy roof, a few dozen triangles
+  // instead of thousands (at that distance the logs, trim and lanterns are a few pixels anyway)
+  distLook() {
+    const M = CABIN_MODEL, b = M.base, e = M.eaves, r = M.ridge, rs = M.roofSide, ox = rs.x, z0 = rs.z0, z1 = rs.z1, ey = r + rs.slope * ox;
+    const tri = (A, P) => { const a = new THREE.Vector3(...P[0]), c = new THREE.Vector3(...P[1]), d = new THREE.Vector3(...P[2]), n = c.clone().sub(a).cross(d.clone().sub(a)).normalize(); for (const v of [a, c, d]) A.push(v.x, v.y, v.z, n.x, n.y, n.z); };
+    const quad = (A, p, q, u, v) => { tri(A, [p, q, u]); tri(A, [p, u, v]); };
+    const L = [], R = [];
+    quad(L, [-0.5, b, 0.5], [0.5, b, 0.5], [0.5, e, 0.5], [-0.5, e, 0.5]); quad(L, [0.5, b, -0.5], [-0.5, b, -0.5], [-0.5, e, -0.5], [0.5, e, -0.5]);   // gable ends (front with the door, back)
+    quad(L, [0.5, b, 0.5], [0.5, b, -0.5], [0.5, e, -0.5], [0.5, e, 0.5]); quad(L, [-0.5, b, -0.5], [-0.5, b, 0.5], [-0.5, e, 0.5], [-0.5, e, -0.5]);   // long walls
+    tri(L, [[-0.5, e, 0.5], [0.5, e, 0.5], [0, r, 0.5]]); tri(L, [[0.5, e, -0.5], [-0.5, e, -0.5], [0, r, -0.5]]);   // the triangles under the roof
+    quad(R, [0, r, z1], [ox, ey, z1], [ox, ey, z0], [0, r, z0]); quad(R, [0, r, z0], [-ox, ey, z0], [-ox, ey, z1], [0, r, z1]);   // the two roof slopes
+    quad(R, [ox, ey - 0.03, z1], [ox, ey - 0.03, z0], [ox, ey, z0], [ox, ey, z1]); quad(R, [-ox, ey - 0.03, z0], [-ox, ey - 0.03, z1], [-ox, ey, z1], [-ox, ey, z0]);   // roof edges
+    const geo = A => { const f = new Float32Array(A), g = new THREE.BufferGeometry(); const P = [], N = []; for (let i = 0; i < f.length; i += 6) { P.push(f[i], f[i + 1], f[i + 2]); N.push(f[i + 3], f[i + 4], f[i + 5]); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.computeBoundingSphere(); return g; };
+    return { distLogs: geo(L), distRoof: geo(R) };
   },
   mats() {
     if (this._mat) return this._mat;
@@ -62,35 +78,43 @@ const Cabins = {
       floor: lam({ map: tex('floor') }), logs: lam({ map: tex('logs') }), roof: lam({ map: tex('roof'), color: 0xd8c8b8 }),
       trim: lam({ vertexColors: true }), glass: lam({ color: 0xcfe6ff, transparent: true, opacity: 0.28, depthWrite: false }),
       snow: lam({ color: 0xf6f9ff, emissive: 0x2a3440 }),
+      distLogs: lam({ color: 0x6e4a2c }), distRoof: lam({ color: 0xeef3fa, emissive: 0x2a3440 }),   // (the far look's plain colours: the log texture's average, and the snow)
     });
   },
   // after the island is built: one instanced mesh per part and look, big enough for every cabin
   build(group) {
     if (!this.list.length) return;
     const G = this.geo(), M = this.mats(), n = this.list.length; this.sets = {};
-    for (const L of ['near', 'far']) {
+    for (const L of ['near', 'far', 'dist']) {
       const s = this.sets[L] = [];
       for (const k in G[L]) {
         const gl = k.startsWith('glass'), im = new THREE.InstancedMesh(G[L][k], M[gl ? 'glass' : k], n); im.count = 0; im.frustumCulled = false;
-        im.castShadow = !gl && k !== 'snow'; im.receiveShadow = !gl; im.userData.win = gl ? parseInt(k.slice(5), 10) : -1;
+        im.castShadow = L === 'near' && !gl && k !== 'snow';   // (the sun's shadows only reach ~70 m, inside the near look's range) im.receiveShadow = !gl; im.userData.win = gl ? parseInt(k.slice(5), 10) : -1;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); s.push(im);
       }
     }
     this.t = 0; this.update(0);
   },
-  // a few times a second: cabins near the camera get the detailed look, the rest the light one, the far-off none
+  // every frame: cabins near the camera get the detailed look, further off the lighter one, far off the plain box,
+  // past the fog none; cabins outside the camera's view aren't drawn at all. Which look each cabin gets is decided
+  // a few times a second; the view test is cheap enough to run every frame, so turning round never shows a gap.
   update(dt) {
-    if (!this.sets || (this.t -= dt) > 0) return; this.t = 0.3;
-    const cp = camera.position, nearD = Perf.on ? 55 : 85, farD = Math.min(View.far + 30, Perf.on ? 260 : 420);
-    const near = this.sets.near, cn = near.map(() => 0); let nf = 0;
+    if (!this.sets) return;
+    if ((this.t -= dt) <= 0) {
+      this.t = 0.3; const cp = camera.position, nearD = Perf.on ? 55 : 85, farD = Perf.on ? 120 : 170, distD = Math.min(View.far + 30, Perf.on ? 260 : 420);
+      for (const c of this.list) { const d = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r * 0.5; c.lv = c.dead || d > distD ? -1 : d < nearD ? 0 : d < farD ? 1 : 2; }
+    }
+    camera.updateMatrixWorld(); _cabPM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _cabFr.setFromProjectionMatrix(_cabPM);
+    const near = this.sets.near, cn = near.map(() => 0); let nf = 0, nd = 0;
     for (const c of this.list) {
-      if (c.dead) continue;
-      const d = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r * 0.5;
-      if (d > farD) continue;
-      if (d < nearD) { for (let j = 0; j < near.length; j++) { const im = near[j], wi = im.userData.win; if (wi >= 0 && c.broken && c.broken[wi]) continue; im.setMatrixAt(cn[j]++, c.m); } }   // (a broken window's pane is left out)
-      else { for (const im of this.sets.far) im.setMatrixAt(nf, c.m); nf++; }
+      if (c.lv == null || c.lv < 0) continue;
+      _cabSp.center.set(c.x, c.y + 3, c.z); _cabSp.radius = c.r * 0.75 + 4; if (!_cabFr.intersectsSphere(_cabSp)) continue;
+      if (c.lv === 0) { for (let j = 0; j < near.length; j++) { const im = near[j], wi = im.userData.win; if (wi >= 0 && c.broken && c.broken[wi]) continue; im.setMatrixAt(cn[j]++, c.m); } }   // (a broken window's pane is left out)
+      else if (c.lv === 1) { for (const im of this.sets.far) im.setMatrixAt(nf, c.m); nf++; }
+      else { for (const im of this.sets.dist) im.setMatrixAt(nd, c.m); nd++; }
     }
     near.forEach((im, j) => { im.count = cn[j]; im.instanceMatrix.needsUpdate = true; });
     for (const im of this.sets.far) { im.count = nf; im.instanceMatrix.needsUpdate = true; }
+    for (const im of this.sets.dist) { im.count = nd; im.instanceMatrix.needsUpdate = true; }
   },
 };

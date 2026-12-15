@@ -211,7 +211,41 @@ function treeDefs(type) {
   const pear = (() => { const b = new GB(), c = 0x5a9a4a; for (const [x, y, z, r, rz] of [[0, 0.7, 0, 0.7, 0], [0.6, 1.5, 0.1, 0.55, -0.5], [-0.55, 1.6, -0.1, 0.5, 0.5], [0.9, 2.3, 0.2, 0.4, -0.3], [-0.2, 2.4, 0, 0.42, 0.2]]) { b.add(new THREE.SphereGeometry(r, 8, 6).scale(1, 1.15, 0.3).rotateZ(rz).rotateY(x).translate(x, y, z), c, { jit: 0.08, flat: true }); b.add(gBlob(0.11, x, y + r * 1.1, z), 0xff5fa2); } return { geo: b.build(), h: 2.9, r: 0.6 }; })();
   return [{ ...sag, w: 0.4 }, { ...josh, w: 0.22 }, { ...dead, w: 0.16 }, { ...pear, w: 0.22 }];
 }
-const NCH = 6;
+// The far look of a tree or rock, for patches of the forest far from the camera (made once per shape, in the browser):
+// see-through leaf and needle cards keep about a third of themselves (the biggest), each grown so the crown stays as
+// full; trunks and rocks are simplified by merging corners that lie close together.
+const _natLod = new WeakMap();
+function natLodGeo(geo, cards) {
+  if (_natLod.has(geo)) return _natLod.get(geo);
+  const P = geo.attributes.position.array, I = geo.index ? geo.index.array : null, nT = (I ? I.length : P.length / 3) / 3, vi = k => I ? I[k] : k;
+  const names = Object.keys(geo.attributes), out = {}; for (const k of names) out[k] = [];
+  const outI = [], push = (src, scaleAbout, sc) => { const id = out.position.length / 3; for (const k of names) { const a = geo.attributes[k], n = a.itemSize; for (let j = 0; j < n; j++) out[k].push(a.array[src * n + j]); }
+    if (scaleAbout) { const o = id * 3; for (let j = 0; j < 3; j++) out.position[o + j] = scaleAbout[j] + (out.position[o + j] - scaleAbout[j]) * sc; } return id; };
+  if (cards) {
+    // cards: triangles that share corners belong to one card
+    const nv = P.length / 3, par = new Int32Array(nv).map((_, i) => i), f = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+    for (let t = 0; t < nT; t++) { const a = f(vi(t * 3)); par[f(vi(t * 3 + 1))] = a; par[f(vi(t * 3 + 2))] = a; }
+    const comp = new Map(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+    for (let t = 0; t < nT; t++) { const r = f(vi(t * 3)); let c = comp.get(r); if (!c) comp.set(r, c = { tris: [], area: 0 }); c.tris.push(t);
+      _a.fromArray(P, vi(t * 3) * 3); _b.fromArray(P, vi(t * 3 + 1) * 3).sub(_a); _c.fromArray(P, vi(t * 3 + 2) * 3).sub(_a); c.area += _b.cross(_c).length() / 2; }
+    const all = [...comp.values()].sort((x, y) => y.area - x.area), tot = all.reduce((s, c) => s + c.area, 0);
+    const keep = all.slice(0, Math.max(1, Math.round(all.length * 0.34))), kept = keep.reduce((s, c) => s + c.area, 0), sc = Math.min(1.6, Math.sqrt(tot / Math.max(kept, 1e-6)));
+    for (const c of keep) {
+      const vs = new Map(), cen = [0, 0, 0]; for (const t of c.tris) for (let j = 0; j < 3; j++) vs.set(vi(t * 3 + j), -1);
+      for (const v of vs.keys()) for (let j = 0; j < 3; j++) cen[j] += P[v * 3 + j] / vs.size;
+      for (const v of vs.keys()) vs.set(v, push(v, cen, sc));
+      for (const t of c.tris) for (let j = 0; j < 3; j++) outI.push(vs.get(vi(t * 3 + j)));
+    }
+  } else {
+    // solid shapes: corners in the same small cell become one
+    if (!geo.boundingSphere) geo.computeBoundingSphere(); const cell = geo.boundingSphere.radius / 7, map = new Map(), rep = [], seen = new Set();
+    for (let v = 0; v < P.length / 3; v++) { const key = Math.round(P[v * 3] / cell) + ',' + Math.round(P[v * 3 + 1] / cell) + ',' + Math.round(P[v * 3 + 2] / cell); let id = map.get(key); if (id === undefined) { id = push(v); map.set(key, id); } rep[v] = id; }
+    for (let t = 0; t < nT; t++) { const a = rep[vi(t * 3)], b = rep[vi(t * 3 + 1)], c = rep[vi(t * 3 + 2)]; if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(','); if (seen.has(k)) continue; seen.add(k); outI.push(a, b, c); }
+  }
+  const g = new THREE.BufferGeometry(); for (const k of names) g.setAttribute(k, new THREE.Float32BufferAttribute(out[k], geo.attributes[k].itemSize));
+  g.setIndex(outI); g.computeBoundingSphere(); _natLod.set(geo, g); return g;
+}
+const NCH = 10, NAT_NEAR = 90;   // forest patches whose nearest edge is within NAT_NEAR metres of the camera use the full trees
 function chunkInst(parts, items, rad, shadow) {
   const size = W.size / NCH, groups = new Map();
   for (const t of items) { const k = clamp(Math.floor((t.x + W.half) / size), 0, NCH - 1) + NCH * clamp(Math.floor((t.z + W.half) / size), 0, NCH - 1); let L = groups.get(k); if (!L) groups.set(k, L = []); L.push(t); }
@@ -224,7 +258,10 @@ function chunkInst(parts, items, rad, shadow) {
       _qq.setFromEuler(e.set(t.tx || 0, t.rot, t.tz || 0, 'YXZ')); _mm.compose(_pp.set(t.x, t.y, t.z), _qq, _ss.set(t.s, t.s * (t.sy || 1), t.s));
       for (const m of ms) { m.setMatrixAt(i, _mm); m.setColorAt(i, _c1.setRGB(t.k, t.k, t.k)); } t.meshes = ms; t.idx = i;
     });
-    Nature.chunks.push({ ms, x: sp.center.x, z: sp.center.z, r: sp.radius });
+    // the far look shares the instances (position, size, colour) so a felled tree disappears from both
+    const fm = parts.map(([geo, mat], j) => { const gv = geoView(natLodGeo(geo, mat.alphaTest > 0), sp); W.disp.push(gv); const m = new THREE.InstancedMesh(gv, mat, L.length); m.instanceMatrix = ms[j].instanceMatrix; m.instanceColor = ms[j].instanceColor; m.frustumCulled = true; m.castShadow = false; m.receiveShadow = true; m.visible = false; W.group.add(m); return m; });
+    const bx = new THREE.Box3(); for (const t of L) bx.expandByPoint(_pp.set(t.x, t.y, t.z)); bx.expandByScalar(rad);
+    Nature.chunks.push({ ms, fm, x: sp.center.x, z: sp.center.z, r: sp.radius, x0: bx.min.x, x1: bx.max.x, z0: bx.min.z, z1: bx.max.z });
   }
 }
 function clearGround(x, z, pad) { if (pathDist(x, z) < pad + 2) return false; for (const s of W.spots) if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return false; return true; }
@@ -418,7 +455,7 @@ const GroundCover = {
 const Nature = {
   uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, chunks: [], statics: [], spin: [], fires: [], cloudItems: [], cloudMeshes: [], motes: null, sunSprite: null, ct: 0,
   clear() {
-    for (const c of this.chunks) for (const m of c.ms) if (m.dispose) m.dispose();
+    for (const c of this.chunks) for (const m of c.ms.concat(c.fm || [])) if (m.dispose) m.dispose();
     for (const m of this.cloudMeshes) if (m.dispose) m.dispose();
     this._blade = null; this._fan = null;
     this.chunks = []; this.statics = []; this.spin = []; this.fires = []; this.cloudItems = []; this.cloudMeshes = []; this.motes = null; GroundCover.clear();
@@ -469,7 +506,8 @@ const Nature = {
     this.ct -= dt;
     if (this.ct <= 0) {
       this.ct = 0.3; const far = (scene.fog ? scene.fog.far : 2000) + 30;
-      for (const c of this.chunks) { const v = Math.hypot(c.x - cam.x, c.z - cam.z) - c.r < far; for (const m of c.ms) m.visible = v; }
+      const nearD = Perf.on ? 60 : NAT_NEAR;
+      for (const c of this.chunks) { const v = Math.hypot(c.x - cam.x, c.z - cam.z) - c.r < far, d = Math.hypot(Math.max(c.x0 - cam.x, 0, cam.x - c.x1), Math.max(c.z0 - cam.z, 0, cam.z - c.z1)), nr = d < nearD; for (const m of c.ms) m.visible = v && nr; for (const m of c.fm) m.visible = v && !nr; }
       for (const s of this.statics) s.o.visible = Math.hypot(s.x - cam.x, s.z - cam.z) - s.r < far;   // towns and buildings lost in the fog are not drawn
     }
     GroundCover.update(cam);

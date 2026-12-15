@@ -1696,7 +1696,7 @@ details.soc summary .w-k{display:flex;align-items:center;gap:6px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const BUILD_ID = '1214-2030';
+const BUILD_ID = '1215-0127';
 'use strict';
 // =====================================================================
 //  FORTDAY — core utilities, data tables, profile, audio
@@ -3851,7 +3851,41 @@ function treeDefs(type) {
   const pear = (() => { const b = new GB(), c = 0x5a9a4a; for (const [x, y, z, r, rz] of [[0, 0.7, 0, 0.7, 0], [0.6, 1.5, 0.1, 0.55, -0.5], [-0.55, 1.6, -0.1, 0.5, 0.5], [0.9, 2.3, 0.2, 0.4, -0.3], [-0.2, 2.4, 0, 0.42, 0.2]]) { b.add(new THREE.SphereGeometry(r, 8, 6).scale(1, 1.15, 0.3).rotateZ(rz).rotateY(x).translate(x, y, z), c, { jit: 0.08, flat: true }); b.add(gBlob(0.11, x, y + r * 1.1, z), 0xff5fa2); } return { geo: b.build(), h: 2.9, r: 0.6 }; })();
   return [{ ...sag, w: 0.4 }, { ...josh, w: 0.22 }, { ...dead, w: 0.16 }, { ...pear, w: 0.22 }];
 }
-const NCH = 6;
+// The far look of a tree or rock, for patches of the forest far from the camera (made once per shape, in the browser):
+// see-through leaf and needle cards keep about a third of themselves (the biggest), each grown so the crown stays as
+// full; trunks and rocks are simplified by merging corners that lie close together.
+const _natLod = new WeakMap();
+function natLodGeo(geo, cards) {
+  if (_natLod.has(geo)) return _natLod.get(geo);
+  const P = geo.attributes.position.array, I = geo.index ? geo.index.array : null, nT = (I ? I.length : P.length / 3) / 3, vi = k => I ? I[k] : k;
+  const names = Object.keys(geo.attributes), out = {}; for (const k of names) out[k] = [];
+  const outI = [], push = (src, scaleAbout, sc) => { const id = out.position.length / 3; for (const k of names) { const a = geo.attributes[k], n = a.itemSize; for (let j = 0; j < n; j++) out[k].push(a.array[src * n + j]); }
+    if (scaleAbout) { const o = id * 3; for (let j = 0; j < 3; j++) out.position[o + j] = scaleAbout[j] + (out.position[o + j] - scaleAbout[j]) * sc; } return id; };
+  if (cards) {
+    // cards: triangles that share corners belong to one card
+    const nv = P.length / 3, par = new Int32Array(nv).map((_, i) => i), f = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+    for (let t = 0; t < nT; t++) { const a = f(vi(t * 3)); par[f(vi(t * 3 + 1))] = a; par[f(vi(t * 3 + 2))] = a; }
+    const comp = new Map(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+    for (let t = 0; t < nT; t++) { const r = f(vi(t * 3)); let c = comp.get(r); if (!c) comp.set(r, c = { tris: [], area: 0 }); c.tris.push(t);
+      _a.fromArray(P, vi(t * 3) * 3); _b.fromArray(P, vi(t * 3 + 1) * 3).sub(_a); _c.fromArray(P, vi(t * 3 + 2) * 3).sub(_a); c.area += _b.cross(_c).length() / 2; }
+    const all = [...comp.values()].sort((x, y) => y.area - x.area), tot = all.reduce((s, c) => s + c.area, 0);
+    const keep = all.slice(0, Math.max(1, Math.round(all.length * 0.34))), kept = keep.reduce((s, c) => s + c.area, 0), sc = Math.min(1.6, Math.sqrt(tot / Math.max(kept, 1e-6)));
+    for (const c of keep) {
+      const vs = new Map(), cen = [0, 0, 0]; for (const t of c.tris) for (let j = 0; j < 3; j++) vs.set(vi(t * 3 + j), -1);
+      for (const v of vs.keys()) for (let j = 0; j < 3; j++) cen[j] += P[v * 3 + j] / vs.size;
+      for (const v of vs.keys()) vs.set(v, push(v, cen, sc));
+      for (const t of c.tris) for (let j = 0; j < 3; j++) outI.push(vs.get(vi(t * 3 + j)));
+    }
+  } else {
+    // solid shapes: corners in the same small cell become one
+    if (!geo.boundingSphere) geo.computeBoundingSphere(); const cell = geo.boundingSphere.radius / 7, map = new Map(), rep = [], seen = new Set();
+    for (let v = 0; v < P.length / 3; v++) { const key = Math.round(P[v * 3] / cell) + ',' + Math.round(P[v * 3 + 1] / cell) + ',' + Math.round(P[v * 3 + 2] / cell); let id = map.get(key); if (id === undefined) { id = push(v); map.set(key, id); } rep[v] = id; }
+    for (let t = 0; t < nT; t++) { const a = rep[vi(t * 3)], b = rep[vi(t * 3 + 1)], c = rep[vi(t * 3 + 2)]; if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(','); if (seen.has(k)) continue; seen.add(k); outI.push(a, b, c); }
+  }
+  const g = new THREE.BufferGeometry(); for (const k of names) g.setAttribute(k, new THREE.Float32BufferAttribute(out[k], geo.attributes[k].itemSize));
+  g.setIndex(outI); g.computeBoundingSphere(); _natLod.set(geo, g); return g;
+}
+const NCH = 10, NAT_NEAR = 90;   // forest patches whose nearest edge is within NAT_NEAR metres of the camera use the full trees
 function chunkInst(parts, items, rad, shadow) {
   const size = W.size / NCH, groups = new Map();
   for (const t of items) { const k = clamp(Math.floor((t.x + W.half) / size), 0, NCH - 1) + NCH * clamp(Math.floor((t.z + W.half) / size), 0, NCH - 1); let L = groups.get(k); if (!L) groups.set(k, L = []); L.push(t); }
@@ -3864,7 +3898,10 @@ function chunkInst(parts, items, rad, shadow) {
       _qq.setFromEuler(e.set(t.tx || 0, t.rot, t.tz || 0, 'YXZ')); _mm.compose(_pp.set(t.x, t.y, t.z), _qq, _ss.set(t.s, t.s * (t.sy || 1), t.s));
       for (const m of ms) { m.setMatrixAt(i, _mm); m.setColorAt(i, _c1.setRGB(t.k, t.k, t.k)); } t.meshes = ms; t.idx = i;
     });
-    Nature.chunks.push({ ms, x: sp.center.x, z: sp.center.z, r: sp.radius });
+    // the far look shares the instances (position, size, colour) so a felled tree disappears from both
+    const fm = parts.map(([geo, mat], j) => { const gv = geoView(natLodGeo(geo, mat.alphaTest > 0), sp); W.disp.push(gv); const m = new THREE.InstancedMesh(gv, mat, L.length); m.instanceMatrix = ms[j].instanceMatrix; m.instanceColor = ms[j].instanceColor; m.frustumCulled = true; m.castShadow = false; m.receiveShadow = true; m.visible = false; W.group.add(m); return m; });
+    const bx = new THREE.Box3(); for (const t of L) bx.expandByPoint(_pp.set(t.x, t.y, t.z)); bx.expandByScalar(rad);
+    Nature.chunks.push({ ms, fm, x: sp.center.x, z: sp.center.z, r: sp.radius, x0: bx.min.x, x1: bx.max.x, z0: bx.min.z, z1: bx.max.z });
   }
 }
 function clearGround(x, z, pad) { if (pathDist(x, z) < pad + 2) return false; for (const s of W.spots) if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return false; return true; }
@@ -4058,7 +4095,7 @@ const GroundCover = {
 const Nature = {
   uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, chunks: [], statics: [], spin: [], fires: [], cloudItems: [], cloudMeshes: [], motes: null, sunSprite: null, ct: 0,
   clear() {
-    for (const c of this.chunks) for (const m of c.ms) if (m.dispose) m.dispose();
+    for (const c of this.chunks) for (const m of c.ms.concat(c.fm || [])) if (m.dispose) m.dispose();
     for (const m of this.cloudMeshes) if (m.dispose) m.dispose();
     this._blade = null; this._fan = null;
     this.chunks = []; this.statics = []; this.spin = []; this.fires = []; this.cloudItems = []; this.cloudMeshes = []; this.motes = null; GroundCover.clear();
@@ -4109,7 +4146,8 @@ const Nature = {
     this.ct -= dt;
     if (this.ct <= 0) {
       this.ct = 0.3; const far = (scene.fog ? scene.fog.far : 2000) + 30;
-      for (const c of this.chunks) { const v = Math.hypot(c.x - cam.x, c.z - cam.z) - c.r < far; for (const m of c.ms) m.visible = v; }
+      const nearD = Perf.on ? 60 : NAT_NEAR;
+      for (const c of this.chunks) { const v = Math.hypot(c.x - cam.x, c.z - cam.z) - c.r < far, d = Math.hypot(Math.max(c.x0 - cam.x, 0, cam.x - c.x1), Math.max(c.z0 - cam.z, 0, cam.z - c.z1)), nr = d < nearD; for (const m of c.ms) m.visible = v && nr; for (const m of c.fm) m.visible = v && !nr; }
       for (const s of this.statics) s.o.visible = Math.hypot(s.x - cam.x, s.z - cam.z) - s.r < far;   // towns and buildings lost in the fog are not drawn
     }
     GroundCover.update(cam);
@@ -4862,6 +4900,7 @@ const GiftChest = {
 //  buildHouse (src/30_world.js); this file only draws the cabins. All of them share a few instanced meshes:
 //  a detailed look near you and a lighter one further off, swapped a few times a second.
 // =====================================================================
+const _cabFr = new THREE.Frustum(), _cabPM = new THREE.Matrix4(), _cabSp = new THREE.Sphere();
 const Cabins = {
   KY: 6.6,       // metres per unit of height: the walls are about 4 m tall, the ridge about 5 m
   list: [], sets: null, _geo: null, _mat: null, t: 0,
@@ -4875,7 +4914,7 @@ const Cabins = {
     this.list.push({ m, x: cx, y: fy, z: cz, r: Math.max(along, across), dead: false });
     return this.list.length - 1;
   },
-  hide(i) { const c = this.list[i]; if (c) { c.dead = true; this.t = 0; } },
+  hide(i) { const c = this.list[i]; if (c) { c.dead = true; c.lv = -1; this.t = 0; } },
   geo() {
     if (this._geo) return this._geo;
     const bin = atob(CABIN_B64), u8 = new Uint8Array(bin.length);
@@ -4903,7 +4942,22 @@ const Cabins = {
       g.computeBoundingSphere(); return g;
     };
     const look = L => { const o = {}; for (const k in CABIN_MODEL[L]) o[k] = part(CABIN_MODEL[L][k]); if (o.glass) { Object.assign(o, CabinWin.splitGlass(o.glass)); delete o.glass; } return o; };   // (one pane per window, so a broken one can go: src/34k_cabinwindows.js)
-    return (this._geo = { near: look('near'), far: look('far') });
+    return (this._geo = { near: look('near'), far: look('far'), dist: this.distLook() });
+  },
+  // the look for cabins far off: a plain log box with gable ends and a snowy roof, a few dozen triangles
+  // instead of thousands (at that distance the logs, trim and lanterns are a few pixels anyway)
+  distLook() {
+    const M = CABIN_MODEL, b = M.base, e = M.eaves, r = M.ridge, rs = M.roofSide, ox = rs.x, z0 = rs.z0, z1 = rs.z1, ey = r + rs.slope * ox;
+    const tri = (A, P) => { const a = new THREE.Vector3(...P[0]), c = new THREE.Vector3(...P[1]), d = new THREE.Vector3(...P[2]), n = c.clone().sub(a).cross(d.clone().sub(a)).normalize(); for (const v of [a, c, d]) A.push(v.x, v.y, v.z, n.x, n.y, n.z); };
+    const quad = (A, p, q, u, v) => { tri(A, [p, q, u]); tri(A, [p, u, v]); };
+    const L = [], R = [];
+    quad(L, [-0.5, b, 0.5], [0.5, b, 0.5], [0.5, e, 0.5], [-0.5, e, 0.5]); quad(L, [0.5, b, -0.5], [-0.5, b, -0.5], [-0.5, e, -0.5], [0.5, e, -0.5]);   // gable ends (front with the door, back)
+    quad(L, [0.5, b, 0.5], [0.5, b, -0.5], [0.5, e, -0.5], [0.5, e, 0.5]); quad(L, [-0.5, b, -0.5], [-0.5, b, 0.5], [-0.5, e, 0.5], [-0.5, e, -0.5]);   // long walls
+    tri(L, [[-0.5, e, 0.5], [0.5, e, 0.5], [0, r, 0.5]]); tri(L, [[0.5, e, -0.5], [-0.5, e, -0.5], [0, r, -0.5]]);   // the triangles under the roof
+    quad(R, [0, r, z1], [ox, ey, z1], [ox, ey, z0], [0, r, z0]); quad(R, [0, r, z0], [-ox, ey, z0], [-ox, ey, z1], [0, r, z1]);   // the two roof slopes
+    quad(R, [ox, ey - 0.03, z1], [ox, ey - 0.03, z0], [ox, ey, z0], [ox, ey, z1]); quad(R, [-ox, ey - 0.03, z0], [-ox, ey - 0.03, z1], [-ox, ey, z1], [-ox, ey, z0]);   // roof edges
+    const geo = A => { const f = new Float32Array(A), g = new THREE.BufferGeometry(); const P = [], N = []; for (let i = 0; i < f.length; i += 6) { P.push(f[i], f[i + 1], f[i + 2]); N.push(f[i + 3], f[i + 4], f[i + 5]); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.computeBoundingSphere(); return g; };
+    return { distLogs: geo(L), distRoof: geo(R) };
   },
   mats() {
     if (this._mat) return this._mat;
@@ -4916,36 +4970,44 @@ const Cabins = {
       floor: lam({ map: tex('floor') }), logs: lam({ map: tex('logs') }), roof: lam({ map: tex('roof'), color: 0xd8c8b8 }),
       trim: lam({ vertexColors: true }), glass: lam({ color: 0xcfe6ff, transparent: true, opacity: 0.28, depthWrite: false }),
       snow: lam({ color: 0xf6f9ff, emissive: 0x2a3440 }),
+      distLogs: lam({ color: 0x6e4a2c }), distRoof: lam({ color: 0xeef3fa, emissive: 0x2a3440 }),   // (the far look's plain colours: the log texture's average, and the snow)
     });
   },
   // after the island is built: one instanced mesh per part and look, big enough for every cabin
   build(group) {
     if (!this.list.length) return;
     const G = this.geo(), M = this.mats(), n = this.list.length; this.sets = {};
-    for (const L of ['near', 'far']) {
+    for (const L of ['near', 'far', 'dist']) {
       const s = this.sets[L] = [];
       for (const k in G[L]) {
         const gl = k.startsWith('glass'), im = new THREE.InstancedMesh(G[L][k], M[gl ? 'glass' : k], n); im.count = 0; im.frustumCulled = false;
-        im.castShadow = !gl && k !== 'snow'; im.receiveShadow = !gl; im.userData.win = gl ? parseInt(k.slice(5), 10) : -1;
+        im.castShadow = L === 'near' && !gl && k !== 'snow';   // (the sun's shadows only reach ~70 m, inside the near look's range) im.receiveShadow = !gl; im.userData.win = gl ? parseInt(k.slice(5), 10) : -1;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); s.push(im);
       }
     }
     this.t = 0; this.update(0);
   },
-  // a few times a second: cabins near the camera get the detailed look, the rest the light one, the far-off none
+  // every frame: cabins near the camera get the detailed look, further off the lighter one, far off the plain box,
+  // past the fog none; cabins outside the camera's view aren't drawn at all. Which look each cabin gets is decided
+  // a few times a second; the view test is cheap enough to run every frame, so turning round never shows a gap.
   update(dt) {
-    if (!this.sets || (this.t -= dt) > 0) return; this.t = 0.3;
-    const cp = camera.position, nearD = Perf.on ? 55 : 85, farD = Math.min(View.far + 30, Perf.on ? 260 : 420);
-    const near = this.sets.near, cn = near.map(() => 0); let nf = 0;
+    if (!this.sets) return;
+    if ((this.t -= dt) <= 0) {
+      this.t = 0.3; const cp = camera.position, nearD = Perf.on ? 55 : 85, farD = Perf.on ? 120 : 170, distD = Math.min(View.far + 30, Perf.on ? 260 : 420);
+      for (const c of this.list) { const d = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r * 0.5; c.lv = c.dead || d > distD ? -1 : d < nearD ? 0 : d < farD ? 1 : 2; }
+    }
+    camera.updateMatrixWorld(); _cabPM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _cabFr.setFromProjectionMatrix(_cabPM);
+    const near = this.sets.near, cn = near.map(() => 0); let nf = 0, nd = 0;
     for (const c of this.list) {
-      if (c.dead) continue;
-      const d = Math.hypot(c.x - cp.x, c.z - cp.z) - c.r * 0.5;
-      if (d > farD) continue;
-      if (d < nearD) { for (let j = 0; j < near.length; j++) { const im = near[j], wi = im.userData.win; if (wi >= 0 && c.broken && c.broken[wi]) continue; im.setMatrixAt(cn[j]++, c.m); } }   // (a broken window's pane is left out)
-      else { for (const im of this.sets.far) im.setMatrixAt(nf, c.m); nf++; }
+      if (c.lv == null || c.lv < 0) continue;
+      _cabSp.center.set(c.x, c.y + 3, c.z); _cabSp.radius = c.r * 0.75 + 4; if (!_cabFr.intersectsSphere(_cabSp)) continue;
+      if (c.lv === 0) { for (let j = 0; j < near.length; j++) { const im = near[j], wi = im.userData.win; if (wi >= 0 && c.broken && c.broken[wi]) continue; im.setMatrixAt(cn[j]++, c.m); } }   // (a broken window's pane is left out)
+      else if (c.lv === 1) { for (const im of this.sets.far) im.setMatrixAt(nf, c.m); nf++; }
+      else { for (const im of this.sets.dist) im.setMatrixAt(nd, c.m); nd++; }
     }
     near.forEach((im, j) => { im.count = cn[j]; im.instanceMatrix.needsUpdate = true; });
     for (const im of this.sets.far) { im.count = nf; im.instanceMatrix.needsUpdate = true; }
+    for (const im of this.sets.dist) { im.count = nd; im.instanceMatrix.needsUpdate = true; }
   },
 };
 
@@ -18352,6 +18414,11 @@ const UPDATE_KINDS = [
   ['season', 'New season changes', 'What a new season brings', 'No new season changes yet.', 3],
 ];
 const UPDATES = [
+  { date: '2026-12-15T01:31Z', kind: 'small', title: 'Smoother frame rate', notes: [
+    'The island now draws far fewer shapes each frame (about a third of before), so matches should run smoother, especially on slower computers.',
+    'Faraway cabins are drawn as simple snowy log huts, and cabins behind you are not drawn at all.',
+    'Faraway trees and rocks use lighter versions. Up close everything looks the same as before.',
+  ] },
   { date: '2026-12-14T20:34Z', kind: 'small', title: 'New loading screen', notes: [
     'Matches now load on a brand new FortDay loading screen.',
     'Loading takes about 15 seconds: the game uses that time to get the island, skins and guns fully ready, so the match runs smoother from the very first second.',
